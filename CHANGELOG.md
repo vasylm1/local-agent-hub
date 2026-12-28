@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.1
+
+- A skill you add is shown right away. Before, filters that were still on could hide it.
+- The question before deleting a section points to the backups on the Protection page.
+- "Add or update a secret", "Import from a file" and "Add skills" are normal buttons now, not bars across the page.
+- A new test uses every button, link, field and menu, both on this computer and over a home network.
+
 ## 1.2.0
 
 - The Protection page lists earlier versions. Restore one, or download a copy of the vault.

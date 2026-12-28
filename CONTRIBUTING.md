@@ -6,6 +6,7 @@ For larger changes, open an issue first so we can agree on the idea. By sending 
 
 - Tests: `.venv/bin/python -m pytest`. They use temporary folders and never touch your own vault.
 - Browser tests: `.venv/bin/pip install playwright && .venv/bin/playwright install chromium`, then run the tests again. Without Playwright they are skipped.
+- `tests/test_every_control.py` fails when a page has a button, link, field or menu that no step uses. Add a step there for each new one.
 - Add a test that fails before the fix and passes after it.
 - Interface texts live in `secrets_webui/static/assets/i18n/`. Every language needs every text; the tests check this.
 - Pages load nothing from outside and contain no inline scripts.

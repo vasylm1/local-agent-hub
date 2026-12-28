@@ -62,7 +62,7 @@ jobs:
           python-version: "3.13"
       - run: pip install -r requirements-dev.txt playwright==1.66.1
       - run: playwright install --with-deps chromium
-      - run: python -m pytest tests/test_browser.py tests/test_online_demo.py
+      - run: python -m pytest tests/test_browser.py tests/test_online_demo.py tests/test_every_control.py
   audit:
     runs-on: ubuntu-latest
     steps:

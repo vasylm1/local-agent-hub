@@ -263,7 +263,7 @@ pre.preview { margin: 8px 0 0; padding: 12px; background: var(--code); border: 1
   .srow .val, .srow .edit-fields { grid-column: auto; grid-row: auto; }
 }
 @media (max-width: 480px) { #sections { display: flex; } }
-.boxes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: var(--space-4); align-items: start; margin-top: var(--space-5); }
+.boxes { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: flex-start; margin-top: var(--space-5); }
 .boxes .add-box { margin: 0; }
 .parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: var(--space-4); align-items: start; margin-bottom: var(--space-4); }
 .parts .part { margin: 0; }
@@ -281,3 +281,8 @@ pre.preview { margin: 8px 0 0; padding: 12px; background: var(--code); border: 1
 .token:last-child { border-bottom: 0; }
 .srow .key .ds-badge { word-break: normal; }
 @media (max-width: 480px) { .pref { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
+/* Closed, these are buttons. Open, they are as wide as a form needs. */
+.add-box { width: fit-content; max-width: 100%; }
+.add-box[open] { width: min(100%, 620px); }
+.add-box:not([open]) > summary { padding-block: 0; }
+.add-box:not([open]):hover { border-color: var(--ring); }

@@ -69,7 +69,7 @@
   "delete_secret": "Supprimer le secret",
   "secret_deleted": "Secret supprimé",
   "delete_section_title": "Supprimer la section {name}",
-  "delete_section_body": "Toute la section sera supprimée ({keys}). Elle ne pourra ensuite être restaurée que depuis le dossier backups.",
+  "delete_section_body": "Toute la section sera supprimée ({keys}). Elle ne pourra ensuite être restaurée que depuis les sauvegardes de la page Protection.",
   "section_deleted": "Section supprimée",
   "err_section": "Le nom d’une section ne peut contenir ni point ni saut de ligne.",
   "err_key": "Le nom d’une clé ne peut contenir ni deux-points ni saut de ligne, ni commencer par #.",

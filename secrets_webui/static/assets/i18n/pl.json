@@ -71,7 +71,7 @@
   "delete_secret": "Usuń sekret",
   "secret_deleted": "Sekret usunięty",
   "delete_section_title": "Usuń sekcję {name}",
-  "delete_section_body": "Zostanie usunięta cała sekcja ({keys}). Potem można ją odzyskać tylko z folderu backups.",
+  "delete_section_body": "Zostanie usunięta cała sekcja ({keys}). Potem można ją odzyskać tylko z kopii zapasowych na stronie Ochrona.",
   "section_deleted": "Sekcja usunięta",
   "err_section": "Nazwa sekcji nie może zawierać kropki ani znaku nowej linii.",
   "err_key": "Nazwa klucza nie może zawierać dwukropka ani znaku nowej linii ani zaczynać się od #.",

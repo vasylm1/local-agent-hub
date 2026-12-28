@@ -281,6 +281,9 @@ async function add(path, body) {
   try {
     const done = await post(path, await body());
     $("linkForm").reset();
+    // Filters left on would hide what was just added.
+    for (const id of ["search", "source", "category", "risk"]) $(id).value = "";
+    $("status").value = "all"; $("recOnly").checked = false;
     await reload();
     addMsg(t("added_n", { n: done.skills }));
   } catch (e) { addMsg(t("add_failed", { error: e.message }), true); }

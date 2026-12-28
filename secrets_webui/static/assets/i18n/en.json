@@ -67,7 +67,7 @@
   "delete_secret": "Delete secret",
   "secret_deleted": "Secret deleted",
   "delete_section_title": "Delete section {name}",
-  "delete_section_body": "This removes the whole section ({keys}). After that it can only be restored from the backups folder.",
+  "delete_section_body": "This removes the whole section ({keys}). After that it can only be restored from the backups on the Protection page.",
   "section_deleted": "Section deleted",
   "err_section": "Section names can't contain a dot or a line break.",
   "err_key": "Key names can't contain a colon or a line break, or start with #.",

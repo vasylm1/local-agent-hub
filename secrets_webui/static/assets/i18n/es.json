@@ -69,7 +69,7 @@
   "delete_secret": "Eliminar secreto",
   "secret_deleted": "Secreto eliminado",
   "delete_section_title": "Eliminar la sección {name}",
-  "delete_section_body": "Se eliminará toda la sección ({keys}). Después solo se podrá recuperar desde la carpeta backups.",
+  "delete_section_body": "Se eliminará toda la sección ({keys}). Después solo se podrá recuperar desde las copias de seguridad de la página Protección.",
   "section_deleted": "Sección eliminada",
   "err_section": "El nombre de una sección no puede contener un punto ni un salto de línea.",
   "err_key": "El nombre de una clave no puede contener dos puntos ni un salto de línea, ni empezar por #.",

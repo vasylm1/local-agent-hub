@@ -330,3 +330,14 @@ def test_preferences_and_restore(open_page, tmp_path):
         expect(page.locator(".val")).to_have_text("old value")
         page.clock.run_for(16000)
         expect(page.locator(".val")).to_have_text("•" * 8)
+
+
+@pytest.mark.parametrize("path", ["/", "/skills"])
+def test_closed_panels_are_as_wide_as_their_text(open_page, path):
+    page = open_page(path, viewport={"width": 1500, "height": 1000})
+    page.wait_for_selector("#addBox")
+    page.evaluate("document.querySelectorAll('.add-box').forEach(e => { e.open = false; })")
+    for box in page.locator(".add-box").all():
+        assert box.bounding_box()["width"] < box.locator("summary span").bounding_box()["width"] + 80
+        box.locator("summary").click()
+        assert 400 < box.bounding_box()["width"] <= 640

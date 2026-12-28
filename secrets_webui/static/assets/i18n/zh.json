@@ -65,7 +65,7 @@
   "delete_secret": "删除密钥",
   "secret_deleted": "密钥已删除",
   "delete_section_title": "删除分组 {name}",
-  "delete_section_body": "将移除整个分组（{keys}），之后只能从 backups 文件夹恢复。",
+  "delete_section_body": "将移除整个分组（{keys}），之后只能从“保护”页面的备份中恢复。",
   "section_deleted": "分组已删除",
   "err_section": "分组名称不能包含句点或换行。",
   "err_key": "键名不能包含冒号或换行，也不能以 # 开头。",

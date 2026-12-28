@@ -67,7 +67,7 @@
   "delete_secret": "Secret löschen",
   "secret_deleted": "Secret gelöscht",
   "delete_section_title": "Abschnitt {name} löschen",
-  "delete_section_body": "Der ganze Abschnitt wird entfernt ({keys}). Danach lässt er sich nur aus dem Ordner backups wiederherstellen.",
+  "delete_section_body": "Der ganze Abschnitt wird entfernt ({keys}). Danach lässt er sich nur aus den Sicherungen auf der Seite „Schutz“ wiederherstellen.",
   "section_deleted": "Abschnitt gelöscht",
   "err_section": "Abschnittsnamen dürfen keinen Punkt und keinen Zeilenumbruch enthalten.",
   "err_key": "Schlüsselnamen dürfen keinen Doppelpunkt oder Zeilenumbruch enthalten und nicht mit # beginnen.",
