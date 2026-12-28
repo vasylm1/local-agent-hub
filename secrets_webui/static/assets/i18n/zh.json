@@ -128,7 +128,7 @@
   "scan_running": "安全扫描进行中：{done}/{total}",
   "scan_unavailable": "无法获取扫描状态：{error}",
   "remove_title": "从目录中移除 {id}",
-  "remove_body": "已安装的副本不受影响。可通过 data/removed.json 恢复。",
+  "remove_body": "已安装的副本不受影响。恢复方法请参阅用户指南（英文）。",
   "remove": "移除",
   "removed": "已从目录中移除 {id}。",
   "remove_failed": "移除失败：{error}",

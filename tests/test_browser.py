@@ -351,6 +351,8 @@ def test_the_look_of_a_section_follows_from_its_name(open_page):
 
     assert look("Telegram bot") == {"category": "messaging", "categoryHue": "purple", "hue": "purple", "icon": "send"}
     assert look("Proxmox", brands=["proxmox"]) == {"category": "homelab", "categoryHue": "green", "hue": "green", "brand": "proxmox"}
+    assert look("home assistant") == look("Home_Assistant") == look("homeassistant") == {
+        "category": "homelab", "categoryHue": "green", "hue": "green", "icon": "home"}
     assert look("zebra") == {"category": "other", "categoryHue": "teal", "hue": "teal", "letter": "Z"}
     assert look("\U0001d400lpha")["letter"] == "\U0001d400"  # one character, though two units in JavaScript
     own = look("Proxmox", {"category": "Work", "hue": "pink", "icon": "star"}, ["proxmox"])
@@ -388,3 +390,15 @@ def test_an_upload_with_the_same_name_asks_before_it_replaces(open_page):
     upload("second")
     page.click("dialog [value=yes]")
     expect(about).to_have_text("second")
+
+
+def test_a_deleted_section_that_comes_back_starts_closed(open_page, app):
+    put(app[0], "returning", "k", "v")
+    page = open_page()
+    page.click(".group__head:has-text('returning')")
+    page.click("[aria-label='Delete section returning']")
+    page.click("dialog [value=yes]")
+    expect(page.locator(".group__head:has-text('returning')")).to_have_count(0)
+    put(app[0], "returning", "k", "v")
+    page.reload()
+    expect(page.locator(".group__head:has-text('returning')")).to_have_attribute("aria-expanded", "false")

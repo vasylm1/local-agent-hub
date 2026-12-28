@@ -130,7 +130,7 @@
   "scan_running": "Safety scan running: {done}/{total}",
   "scan_unavailable": "Safety scan status unavailable: {error}",
   "remove_title": "Remove {id} from the catalog",
-  "remove_body": "Installed copies are not touched. You can restore it from data/removed.json.",
+  "remove_body": "Installed copies are not touched. The user guide says how to bring it back.",
   "remove": "Remove",
   "removed": "{id} removed from the catalog.",
   "remove_failed": "Remove failed: {error}",

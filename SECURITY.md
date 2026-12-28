@@ -28,5 +28,7 @@ Always:
 - **Other web apps on 127.0.0.1.** Browsers send cookies to every port of the same address, so a harmful local web app that you open could see the session cookie.
 - **Old copies.** Files you copied elsewhere, disk snapshots and exports stay as they were. The Protection page names readable copies it finds next to the vault.
 - **A network.** Traffic is not encrypted. Keep the app on 127.0.0.1.
+- **Someone who has seen your old password and an old copy of the vault.** A new password locks the same key again. If the old password leaked, remove the password and set a new one: that creates a new key.
+- **Reading the list of skills.** Every program on this computer can see which skills you added, also while the vault is locked.
 - **A forgotten password.** There is no way back into the vault.
 - **A skill that hides its intent** from a pattern search.

@@ -11,6 +11,8 @@ The app answers on `http://127.0.0.1:8766`. The complete description for tools, 
 
 A token can only read: `GET /api/sections` and `GET /api/secret`. Everything else needs the browser session you get by entering the password.
 
+Open to every program on this computer, also while the vault is locked: `GET /api/status`, `GET /api/brands`, `POST /api/lock`, and reading the skills catalog (`GET /api/skills` and below). None of them returns anything from the vault.
+
 ## Read
 
 ```bash
@@ -42,6 +44,9 @@ curl -s -X POST http://127.0.0.1:8766/api/secret -H "Content-Type: application/j
 | `GET /api/backups`, `POST /api/backups/{id}/restore` | Earlier versions |
 | `GET /api/backup` | The vault file |
 | `GET /api/log` | Activity |
+| `POST /api/lock` | Lock the vault and end all sessions |
+| `POST /api/skills/sources` | Add skills from a link: `{"url": "..."}` |
+| `POST /api/skills/upload` | Add skills from a file: `filename`, `data` as base64, and `replace` to overwrite an earlier upload with the same name |
 
 ## Answers that are not 200
 
@@ -50,6 +55,7 @@ curl -s -X POST http://127.0.0.1:8766/api/secret -H "Content-Type: application/j
 | 400, 422 | Something in the request is not valid; `detail` says what |
 | 401 | A token or session is missing or wrong |
 | 403 | The token may not read this section, you refused, or the request came from another website |
-| 404 | No such section or key |
-| 409 | This needs a master password first |
+| 404 | No such section, key, version or skill |
+| 409 | Not possible right now: this needs a master password first, or it exists already |
+| 413 | The file is too large |
 | 423 | The vault is locked; enter the password in the browser |

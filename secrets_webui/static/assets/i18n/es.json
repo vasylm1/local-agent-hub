@@ -132,7 +132,7 @@
   "scan_running": "Análisis en curso: {done}/{total}",
   "scan_unavailable": "Estado del análisis no disponible: {error}",
   "remove_title": "Quitar {id} del catálogo",
-  "remove_body": "Las copias instaladas no se tocan. Puedes recuperarla desde data/removed.json.",
+  "remove_body": "Las copias instaladas no se tocan. La guía de usuario (en inglés) explica cómo recuperarla.",
   "remove": "Quitar",
   "removed": "{id} se quitó del catálogo.",
   "remove_failed": "No se pudo quitar: {error}",

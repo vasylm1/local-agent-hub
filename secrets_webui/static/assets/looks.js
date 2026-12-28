@@ -7,15 +7,15 @@ const looks = (() => {
     'users', 'user', 'book', 'folder', 'image', 'palette', 'play', 'calendar', 'tag', 'star', 'flag', 'layers'];
   const GUESSES = [
     [/proxmox|kopia|backup|immich|database|postgres|mysql/, 'database'], [/n8n|netlify|vercel|coolify/, 'bolt'],
-    [/home_?assistant|raspberry|orange_?pi/, 'home'], [/vaultwarden|windows|keystore|ssh|gpg/, 'shield'],
-    [/git|forgejo|repo|open_?router|openai|anthropic/, 'code'], [/matrix|telegram|discord|slack|signal/, 'send'],
+    [/home[ _-]?assistant|raspberry|orange[ _-]?pi/, 'home'], [/vaultwarden|windows|keystore|ssh|gpg/, 'shield'],
+    [/git|forgejo|repo|open[ _-]?router|openai|anthropic/, 'code'], [/matrix|telegram|discord|slack|signal/, 'send'],
     [/mail|smtp|imap/, 'mail'], [/cloudflare|domain|dns/, 'globe'], [/stripe|paypal|bank/, 'coins'], [/phone|android/, 'phone'],
   ];
   const OTHER = { id: 'other', hue: 'teal' };
   const BUILT_IN = [
     { id: 'messaging', hue: 'purple', re: /matrix|discord|telegram|slack|signal|mail|smtp/ },
-    { id: 'homelab', hue: 'green', re: /proxmox|home_?assistant|raspberry|orange_?pi|kopia|backup|vaultwarden|immich|coolify|n8n|docker|router/ },
-    { id: 'services', hue: 'blue', re: /git|forgejo|netlify|vercel|open_?router|openai|anthropic|cloudflare|aws|azure|google|stripe/ },
+    { id: 'homelab', hue: 'green', re: /proxmox|home[ _-]?assistant|raspberry|orange[ _-]?pi|kopia|backup|vaultwarden|immich|coolify|n8n|docker|router/ },
+    { id: 'services', hue: 'blue', re: /git|forgejo|netlify|vercel|open[ _-]?router|openai|anthropic|cloudflare|aws|azure|google|stripe/ },
     { id: 'keys', hue: 'pink', re: /keystore|windows|ssh|gpg|offline|pass|cert/ },
     { id: 'apps', hue: 'orange', re: /vikunja|notion|jira|crm|database|postgres|mysql/ },
     OTHER,

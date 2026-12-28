@@ -15,11 +15,17 @@ For larger changes, open an issue first so we can agree on the idea. By sending 
 |---|---|
 | `app.py` | API and pages |
 | `guard.py` | Refuses other websites, sets security headers |
-| `access.py` | Sessions, tokens, questions and the activity log |
-| `vault.py`, `crypto.py`, `secretstore.py` | Storage with locks and backups; encryption; the plain file format |
+| `access.py` | Sessions, tokens and questions: who may read what |
+| `vault.py` | Everything about the vault: secrets, dates, looks, tokens, backups, password |
+| `activity.py`, `crypto.py`, `secretstore.py` | Used by the vault: the activity log, encryption, the plain file format |
+| `errors.py` | The ways to refuse, each with its HTTP code |
 | `transfer.py` | Import and export |
-| `skills_api.py`, `skills_scan.py`, `skills_install.py` | Skill catalog, safety scan, command line installer |
+| `skills_catalog.py`, `skills_scan.py` | Everything about skills: sources, index, installing; the safety scan |
+| `skills_api.py`, `skills_install.py` | The catalog over HTTP; the command line installer |
 | `client.py`, `cli.py`, `mcp_server.py` | The `secret` command and the MCP server |
 | `demo.py` | Made-up data for `--demo` |
+| `static/assets/server.js` | The only file that talks to the server: errors, unlocking, downloads |
+| `static/assets/looks.js` | Category, colour and picture of a section |
+| `static/assets/app.css` | Styles, one place per element |
 
-`demo/` builds the online demo: the same pages with a pretend server inside them. When an endpoint changes, change `demo/fake-api.js` too.
+`demo/` builds the online demo: the same pages with a pretend server inside them. `tests/test_contract.py` sends one list of requests to both and compares the answers. When an endpoint changes, add it there and change `demo/fake-api.js`.

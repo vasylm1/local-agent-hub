@@ -132,7 +132,7 @@
   "scan_running": "Analyse en cours : {done}/{total}",
   "scan_unavailable": "État de l’analyse indisponible : {error}",
   "remove_title": "Retirer {id} du catalogue",
-  "remove_body": "Les copies installées ne changent pas. Vous pouvez la rétablir depuis data/removed.json.",
+  "remove_body": "Les copies installées ne changent pas. Le guide d’utilisation (en anglais) explique comment la rétablir.",
   "remove": "Retirer",
   "removed": "{id} a été retiré du catalogue.",
   "remove_failed": "Échec du retrait : {error}",

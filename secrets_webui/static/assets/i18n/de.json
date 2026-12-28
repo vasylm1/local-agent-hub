@@ -130,7 +130,7 @@
   "scan_running": "Sicherheitsprüfung läuft: {done}/{total}",
   "scan_unavailable": "Status der Sicherheitsprüfung nicht verfügbar: {error}",
   "remove_title": "{id} aus dem Katalog entfernen",
-  "remove_body": "Installierte Kopien bleiben unverändert. Über data/removed.json lässt sich das rückgängig machen.",
+  "remove_body": "Installierte Kopien bleiben unverändert. Wie Sie ihn zurückholen, steht im Benutzerhandbuch (Englisch).",
   "remove": "Entfernen",
   "removed": "{id} wurde aus dem Katalog entfernt.",
   "remove_failed": "Entfernen fehlgeschlagen: {error}",

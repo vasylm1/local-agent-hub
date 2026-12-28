@@ -134,7 +134,7 @@
   "scan_running": "Trwa skanowanie: {done}/{total}",
   "scan_unavailable": "Stan skanu niedostępny: {error}",
   "remove_title": "Usuń {id} z katalogu",
-  "remove_body": "Zainstalowane kopie pozostają bez zmian. Można to cofnąć w data/removed.json.",
+  "remove_body": "Zainstalowane kopie pozostają bez zmian. Jak ją przywrócić, opisuje podręcznik (po angielsku).",
   "remove": "Usuń",
   "removed": "{id} usunięto z katalogu.",
   "remove_failed": "Nie udało się usunąć: {error}",

@@ -38,6 +38,8 @@ Open **Import from a file**. You see the names it found before anything is saved
 | Bitwarden | Export as `.json` (not encrypted) or `.csv` |
 | 1Password | Export as `.1pux` or `.csv` |
 
+Attachments, passkeys and older passwords in the export are not imported. If an entry holds two values with the same name, the second one is saved as, for example, `password 2`.
+
 Delete the export afterwards. Anyone who has the file can read it.
 
 ## Protect the vault
@@ -110,6 +112,16 @@ A blocked skill can only be installed after you tick the box saying that you rev
 
 **Check for updates** downloads the newest version from your links. Removing a source does not touch skills that are already installed.
 
+To update a skill that came from a file, add the file again under the same name. The app asks before it replaces the earlier one.
+
+To bring back a skill that you removed from the catalog, run this with its name:
+
+```bash
+curl -X POST http://127.0.0.1:8766/api/skills/removed/SKILL_NAME/restore
+```
+
+With a master password only the page can do this, so remove the password first or delete the name from `removed.json` in the skills folder and restart the app.
+
 ## Settings
 
 Set these as environment variables before you start the app.
@@ -118,7 +130,7 @@ Set these as environment variables before you start the app.
 |---|---|---|
 | `SECRETS_DIR` | `~/.secrets` | Folder of the vault |
 | `PORT` | `8766` | Port |
-| `HOST` | `127.0.0.1` | Address to listen on. Leave it unless you know why |
+| `SECRETS_HOST` | `127.0.0.1` | Address to listen on. Leave it unless you know why |
 | `ALLOWED_HOSTS` | empty | Extra host names to accept, separated by commas |
 | `SECRETS_BACKUPS` | `20` | Previous versions to keep; `0` turns backups off |
 | `SKILLS_DATA_DIR` | `~/.secrets/skills`, or `data` in the source folder if it exists | Skills you added |
@@ -133,7 +145,7 @@ Scripts can use the app directly: [API](API.md).
 
 ## Backups
 
-Before every change the app saves the previous version in `~/.secrets/backups`. The newest 20 are kept. With a master password they are encrypted too.
+Before every change to a secret the app saves the previous version in `~/.secrets/backups`. The newest 20 are kept. With a master password they are encrypted too.
 
 - **Go back:** open **Protection > Backups**. Each version shows which names differ from now. Choose **Restore**. The current version is kept as a backup, so you can undo it.
 - **Second place:** these backups are on the same disk as the vault. Choose **Download a copy** now and then and keep the file elsewhere, for example on a USB drive. Set a master password first, so the copy is encrypted.
