@@ -37,7 +37,7 @@ $('pwForm').onsubmit = async (e) => {
 $('pwOff').onclick = async () => {
   const ok = await ui.form({
     title: t('pw_remove'), action: t('pw_remove'), danger: true,
-    body: `<p>${esc(t('pw_remove_body'))}</p><label class="ds-field"><span class="ds-label">${esc(t('current_password'))}</span><input class="ds-input" name="password" type="password" autocomplete="current-password" required autofocus></label>`,
+    body: `<p>${esc(t('pw_remove_body'))}</p><label class="ds-field"><span class="ds-label">${esc(t('current_password'))}</span><input class="ds-input" name="password" type="password" autocomplete="current-password" required autofocus></label>${ui.showPassword()}`,
     submit: async (form) => { await server.remove('/api/protection', null, { password: form.password.value }); },
   });
   if (ok) location.reload();

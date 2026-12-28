@@ -306,6 +306,8 @@ def test_every_control_is_used_and_works(page_and_url):
     assert value("github.token")[1]["value"] == "example-old-token"
 
     page.fill("#pwForm [name=password]", "a long password")
+    page.check("#pwForm [name=show]")
+    assert page.locator("#pwForm [name=password]").get_attribute("type") == "text"
     page.fill("#pwForm [name=again]", "a long password")
     page.check("#pwForm [name=noted]")
     page.click("#pwBtn")
@@ -324,6 +326,7 @@ def test_every_control_is_used_and_works(page_and_url):
     expect(toast).to_have_text("Saved")
     page.click("#lockBtn")
     page.fill("dialog [name=password]", "another password")
+    page.check("dialog [name=show]")
     yes()
 
     page.click("a[href='/']")
@@ -361,6 +364,7 @@ def test_every_control_is_used_and_works(page_and_url):
     assert ask(None) == 401
     page.click("#pwOff")
     page.fill("dialog [name=password]", "another password")
+    page.check("dialog [name=show]")
     yes()
     expect(page.locator("#tokIntro")).to_contain_text("only with a master password")
     page.click("#themeBtn")

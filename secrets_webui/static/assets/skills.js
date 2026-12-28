@@ -64,16 +64,18 @@ function renderList() {
     const card = el("div", "ds-card skill" + (sel ? " selected" : "") + (state.open.has(s.id) ? " open" : ""));
     const head = el("div", "head");
     const cb = document.createElement("input");
-    cb.type = "checkbox"; cb.checked = sel;
+    cb.type = "checkbox"; cb.checked = sel; cb.id = "pick-" + s.id;
     cb.onchange = () => { cb.checked ? state.selected.add(s.id) : state.selected.delete(s.id); card.classList.toggle("selected", cb.checked); updateBar(); };
     const grow = el("div", "grow");
-    grow.append(el("span", "id", s.id));
+    const name = el("label", "id", s.id);
+    name.htmlFor = cb.id;
+    grow.append(name);
     if (s.recommended) {
       const star = el("span", "pill star", t("recommended"));
       star.title = s.recommended;
       grow.append(star);
     }
-    grow.append(el("span", "pill dim", s.source), el("span", "pill", s.category));
+    grow.append(...[...new Set([s.source, s.category])].map((text) => el("span", "pill", text)));
     grow.append(el("span", "pill " + (s.risk ? (s.risk === "clean" ? "ok" : s.risk) : "pending"),
       t({ clean: "scan_clean", warn: "scan_warn", block: "scan_block" }[s.risk] || "scanning")));
     for (const [key, t] of Object.entries(state.targets)) {

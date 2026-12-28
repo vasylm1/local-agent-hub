@@ -402,3 +402,28 @@ def test_a_deleted_section_that_comes_back_starts_closed(open_page, app):
     put(app[0], "returning", "k", "v")
     page.reload()
     expect(page.locator(".group__head:has-text('returning')")).to_have_attribute("aria-expanded", "false")
+
+
+def test_controls_are_named_and_large_enough_for_a_finger(open_page, app):
+    put(app[0], "touch", "k", "v")
+    page = open_page("/", viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    add, first = page.locator("#addBox").bounding_box(), page.locator(".group").first.bounding_box()
+    assert add["y"] < first["y"]  # adding comes before a list that may be long
+    page.click(".group__head:has-text('touch')")
+    sizes = page.locator(".srow .acts button").evaluate_all("all => all.map(b => [b.offsetWidth, b.offsetHeight])")
+    assert len(sizes) >= 5 and min(min(s) for s in sizes) >= 44
+    page.goto(app[0] + "/skills")
+    box = page.get_by_role("checkbox", name="good", exact=True)
+    expect(box).to_have_count(1)
+    page.locator(".skill .id", has_text="good").click()
+    expect(box).to_be_checked()
+    assert min(page.locator(".filters select").evaluate_all("all => all.map(s => s.offsetHeight)")) >= 44
+
+
+def test_a_password_can_be_shown_while_typing(open_page):
+    page = open_page("/access")
+    page.fill("#pwForm [name=password]", "typed blind")
+    page.check("#pwForm [name=show]")
+    assert page.locator("#pwForm input[type=text]").count() == 3
+    page.uncheck("#pwForm [name=show]")
+    assert page.locator("#pwForm input[type=password]").count() == 3

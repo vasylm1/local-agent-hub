@@ -281,5 +281,6 @@
   "err_no_skills": "No se encontraron habilidades. Una habilidad es una carpeta con un archivo SKILL.md.",
   "err_archive": "No se puede usar el archivo comprimido. Puede estar dañado, ser demasiado grande o contener nombres no seguros.",
   "replace_upload": "¿Reemplazar la carga anterior {name}?",
-  "replace_upload_body": "Ya se añadió un archivo con este nombre. Sus habilidades desaparecen de esta lista. Las ya instaladas en tus herramientas se conservan."
+  "replace_upload_body": "Ya se añadió un archivo con este nombre. Sus habilidades desaparecen de esta lista. Las ya instaladas en tus herramientas se conservan.",
+  "show_password": "Mostrar la contraseña"
 }

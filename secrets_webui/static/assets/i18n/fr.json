@@ -281,5 +281,6 @@
   "err_no_skills": "Aucune compétence trouvée. Une compétence est un dossier contenant un fichier SKILL.md.",
   "err_archive": "L’archive est inutilisable. Elle est peut-être endommagée, trop grande ou contient des noms dangereux.",
   "replace_upload": "Remplacer l’envoi précédent {name} ?",
-  "replace_upload_body": "Un fichier portant ce nom a déjà été ajouté. Ses compétences disparaissent de cette liste. Celles déjà installées dans vos outils restent."
+  "replace_upload_body": "Un fichier portant ce nom a déjà été ajouté. Ses compétences disparaissent de cette liste. Celles déjà installées dans vos outils restent.",
+  "show_password": "Afficher le mot de passe"
 }

@@ -12,6 +12,8 @@ Please update if you use a master password.
 - Adding a skill file with a name that is already there asks before it replaces the earlier one.
 - Messages on the Skills page are translated. The activity log also shows changed dates, looks and preferences.
 - A section that you delete and bring back starts closed.
+- Adding and importing secrets moved to the top of the page. Passwords can be shown while you type them.
+- Easier on a phone and with a screen reader: larger buttons, named checkboxes, better contrast, fewer interruptions.
 - Names with a space, such as `home assistant`, get the right category and picture.
 - The setting `HOST` is now called `SECRETS_HOST`, because some systems set `HOST` by themselves. **Change it if you use it.**
 - Inside: the vault, the skills catalog, the server requests of the pages and the styles have one place each. The online demo is tested against the real server.

@@ -277,5 +277,6 @@
   "err_no_skills": "未找到技能。技能是包含 SKILL.md 文件的文件夹。",
   "err_archive": "无法使用该压缩包。它可能已损坏、过大，或包含不安全的名称。",
   "replace_upload": "替换之前上传的 {name}？",
-  "replace_upload_body": "已添加过同名文件。其技能将从此列表中消失，已安装到工具中的技能会保留。"
+  "replace_upload_body": "已添加过同名文件。其技能将从此列表中消失，已安装到工具中的技能会保留。",
+  "show_password": "显示密码"
 }

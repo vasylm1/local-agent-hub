@@ -16,6 +16,8 @@ mark { background: var(--accent); color: var(--accent-foreground); border-radius
 .ico--20 { width: 20px; height: 20px; }
 .ds-btn { white-space: nowrap; }
 .ds-btn .ico { margin-right: 2px; }
+.ds-nav[aria-current] .ds-nav__count { color: inherit; }
+@media (pointer: coarse) { .ds-select { min-height: var(--tap); } }
 
 /* small helpers */
 .mono { font-family: var(--font-mono); }
@@ -95,7 +97,7 @@ mark { background: var(--accent); color: var(--accent-foreground); border-radius
 .icons input:focus-visible + span { outline: 2px solid var(--ring); outline-offset: 2px; }
 
 /* A panel with a form. Closed it is a button; open it is as wide as a form needs. */
-.boxes { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: flex-start; margin-top: var(--space-5); }
+.boxes { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: flex-start; margin-bottom: var(--space-4); }
 .add-box { width: fit-content; max-width: 100%; }
 .add-box[open] { width: min(100%, 620px); }
 .add-box:not([open]):hover { border-color: var(--ring); }
@@ -182,6 +184,7 @@ pre.preview { margin: 8px 0 0; padding: 12px; background: var(--code); border: 1
 .edit-fields { display: grid; gap: var(--space-3); }
 .edit-fields .ds-input { max-width: 200px; }
 @media (max-width: 720px) { .srow .acts { justify-content: flex-start; } }
+@media (pointer: coarse) { .srow .acts .ds-btn--ghost { justify-content: center; min-width: min(var(--tap), 12.5cqi); } }
 
 /* ---------------------------------------------------------------- skills */
 .dest { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-3); margin-bottom: var(--space-4); }
@@ -197,8 +200,9 @@ pre.preview { margin: 8px 0 0; padding: 12px; background: var(--code); border: 1
 .skill { min-width: 0; padding: var(--space-3) var(--space-4); }
 .skill.selected { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
 .skill .head { display: flex; align-items: center; gap: var(--space-3); }
-.skill .head input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--primary); flex-shrink: 0; }
-.skill .id { font-family: var(--font-mono); font-weight: 600; word-break: break-all; }
+.skill .head input[type=checkbox] { width: 20px; height: 20px; margin: 0; accent-color: var(--primary); flex-shrink: 0; }
+.skill .id { font-family: var(--font-mono); font-weight: 600; word-break: break-all; cursor: pointer; }
+@media (pointer: coarse) { .skill .id { padding-block: 11px; } .dock label { min-height: var(--tap); } }
 .skill > div:not(.head) { margin-left: 32px; }
 .skill > .desc, .skill > .why { margin-top: 4px; color: var(--muted-foreground); }
 .skill > .desc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 90ch; }

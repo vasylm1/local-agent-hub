@@ -58,6 +58,7 @@
       const label = { 0: t('only_once'), 15: ui.amount(15, 'minute'), 60: ui.amount(1, 'hour'), 720: t('until_lock') };
       return [0, 15, 60, 720].map(n => `<option value="${n}"${n === chosen ? ' selected' : ''}>${ui.esc(label[n])}</option>`).join('');
     },
+    showPassword: () => `<label class="ds-check"><input name="show" type="checkbox"><span>${ui.esc(t('show_password'))}</span></label>`,
     base64(file) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -104,11 +105,15 @@
   server.whenLocked(() => ui.form({
     title: t('unlock_title'), action: t('unlock'),
     body: `<label class="ds-field"><span class="ds-label">${ui.esc(t('password'))}</span>
-      <input class="ds-input" name="password" type="password" autocomplete="current-password" required autofocus></label>`,
+      <input class="ds-input" name="password" type="password" autocomplete="current-password" required autofocus></label>${ui.showPassword()}`,
     async submit(form) {
       try { await server.quietly('POST', '/api/unlock', { password: form.password.value }); } catch (e) { form.password.select(); throw e; }
     },
   }));
+
+  const showTyped = (form, on) => form.querySelectorAll('[autocomplete$="password"]').forEach(i => { i.type = on ? 'text' : 'password'; });
+  document.addEventListener('change', (e) => { if (e.target.name === 'show') showTyped(e.target.form, e.target.checked); });
+  document.addEventListener('reset', (e) => showTyped(e.target, false));
 
   /* Questions from tools that want to read a section marked "ask me first". */
   const asked = new Set();

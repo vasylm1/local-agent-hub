@@ -43,23 +43,6 @@
         </div>
       </header>
 
-      <div class="ds-alert ds-alert--warning" id="expiring" role="status" hidden></div>
-      <div class="sticky-bar">
-        <div class="bar" style="margin:0">
-          <div class="grow-in">
-            <span data-icon="search"></span>
-            <label class="ds-label sr-only" for="search" data-i18n="filter_secrets">Filter sections and keys</label>
-            <input class="ds-input" id="search" type="search" placeholder="Filter sections and keys" data-i18n-placeholder="filter_secrets" autocomplete="off" spellcheck="false">
-          </div>
-          <span class="count" id="count" role="status"></span>
-        </div>
-      </div>
-
-      <div class="chips" id="cats" role="group" aria-label="Filter by category" data-i18n-aria-label="filter_category"></div>
-      <div id="sections" aria-live="polite">
-        <div class="ds-skeleton skel"></div><div class="ds-skeleton skel"></div><div class="ds-skeleton skel"></div>
-      </div>
-
       <div class="boxes">
       <details class="ds-card add-box" id="addBox" style="padding:0">
         <summary data-icon="plus"><span data-i18n="add_title">Add or update a secret</span></summary>
@@ -101,6 +84,22 @@
           </div>
         </form>
       </details>
+      </div>
+      <div class="ds-alert ds-alert--warning" id="expiring" role="status" hidden></div>
+      <div class="sticky-bar">
+        <div class="bar" style="margin:0">
+          <div class="grow-in">
+            <span data-icon="search"></span>
+            <label class="ds-label sr-only" for="search" data-i18n="filter_secrets">Filter sections and keys</label>
+            <input class="ds-input" id="search" type="search" placeholder="Filter sections and keys" data-i18n-placeholder="filter_secrets" autocomplete="off" spellcheck="false">
+          </div>
+          <span class="count" id="count" role="status"></span>
+        </div>
+      </div>
+
+      <div class="chips" id="cats" role="group" aria-label="Filter by category" data-i18n-aria-label="filter_category"></div>
+      <div id="sections">
+        <div class="ds-skeleton skel"></div><div class="ds-skeleton skel"></div><div class="ds-skeleton skel"></div>
       </div>
     </div>
   </main>

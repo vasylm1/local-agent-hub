@@ -279,5 +279,6 @@
   "err_no_skills": "No skills found. A skill is a folder with a SKILL.md file.",
   "err_archive": "The archive could not be used. It may be damaged, too large or hold unsafe names.",
   "replace_upload": "Replace the earlier upload {name}?",
-  "replace_upload_body": "A file with this name was added before. Its skills disappear from this list. Skills already installed in your tools stay."
+  "replace_upload_body": "A file with this name was added before. Its skills disappear from this list. Skills already installed in your tools stay.",
+  "show_password": "Show password"
 }
