@@ -1,135 +1,231 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 /* Answers the app's requests inside the page, so the online demo needs no server.
-   Changes live in this browser tab only. FAKE_DATA comes from build.py. */
+   Changes live in this browser tab only. FAKE_DATA comes from build.py.
+   tests/test_contract.py sends the same requests here and to the real server. */
 (function () {
   const realFetch = window.fetch.bind(window);
-  const KEEP = 'demo-state', CHOICES = ['category', 'hue', 'icon'];
+  const KEEP = 'demo-state', LOOKS = ['category', 'hue', 'icon'], SKILLS = '/api/skills';
+  const RESERVED = ['browser', 'local program', 'someone', 'this app'];
   let state;
   try { state = JSON.parse(sessionStorage.getItem(KEEP)); } catch (e) {}
-  state ??= { ...structuredClone(FAKE_DATA.state), tokens: [], log: [], backups: FAKE_DATA.state.backups, password: '', locked: false, installed: {} };
+  state ??= { ...structuredClone(FAKE_DATA.state), tokens: [], password: '', locked: false, installed: {} };
 
-  const save = () => { try { sessionStorage.setItem(KEEP, JSON.stringify(state)); } catch (e) {} };
-  const answer = (body, status = 200) => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status });
-  const refuse = (status, detail) => answer({ detail }, status);
-  const log = (what, ref = '') => state.log.unshift({ at: new Date().toISOString(), who: 'browser', what, ref });
-  const ok = () => answer({ ok: true });
-  const readEnv = (item) => {
-    const text = new TextDecoder().decode(Uint8Array.from(atob(item.data), c => c.charCodeAt(0)));
-    const found = [...text.matchAll(/^\s*(?:export\s+)?(\w+)\s*=\s*(.*?)\s*$/gm)].map(m => [m[1], m[2].replace(/^(["'])(.*)\1$/, '$2')]);
-    return { section: item.filename.replace(/\.env$/, '').replace(/\./g, '-') || 'imported', found };
-  };
+  class Refused extends Error { constructor(status, detail) { super(detail); this.status = status; } }
+  const refuse = (status, detail) => { throw new Refused(status, detail); };
+  const missing = () => refuse(404, 'not found');
+  const needPassword = () => state.password || refuse(409, 'set a master password first');
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const digits = (n) => String(Math.floor(Math.random() * 10 ** n)).padStart(n, '0');
+  const now = () => new Date().toLocaleString('sv').replace(' ', 'T');
+  const log = (what, ref = '', who = 'browser') => { state.log.unshift({ at: now(), who, what, ref: state.locked ? '' : ref }); };
+  const done = { ok: true };
+
+  function check(password) {
+    needPassword();
+    if (password !== state.password) { log('wrong password', '', 'someone'); refuse(403, 'wrong password, or the file is damaged'); }
+  }
+  /* Like the vault: edit, forget what belongs to deleted secrets, keep the earlier version, write the log. */
+  function change(what, ref, edit, undo = false) {
+    const before = structuredClone(state.secrets);
+    edit(state.secrets, state.meta);
+    const { style, expires, prefs } = state.meta;
+    for (const s of Object.keys(style)) if (!(s in state.secrets) || !Object.keys(style[s]).length) delete style[s];
+    for (const s of Object.keys(expires)) {
+      for (const k of Object.keys(expires[s])) if (!(k in (state.secrets[s] || {}))) delete expires[s][k];
+      if (!Object.keys(expires[s]).length) delete expires[s];
+    }
+    const keep = undo ? Math.max(prefs.backups, 1) : prefs.backups;
+    if (keep && !same(before, state.secrets)) {
+      const at = now();
+      state.backups.unshift({ id: `secrets-${at.replace(/[-:]/g, '').replace('T', '-')}-${digits(9)}`, at, secrets: before });
+      state.backups.length = Math.min(state.backups.length, keep);
+    }
+    log(what, ref);
+    return done;
+  }
+
+  /* .env files only; the real app also reads exports of password managers. */
+  function readEnv({ filename, data }) {
+    const text = new TextDecoder().decode(Uint8Array.from(atob(data), c => c.charCodeAt(0)));
+    const LINE = /^[ \t]*(?:export[ \t]+)?([A-Za-z_][\w.-]*)[ \t]*=[ \t]*(?:"((?:[^"\\]|\\.)*)"|'([^']*)'|([^\r\n]*?))(?:[ \t]+#[^\r\n]*)?[ \t]*\r?$/gms;
+    const ESCAPES = { n: '\n', r: '\r', t: '\t' }, found = {};
+    for (const [, name, double, single, bare] of text.matchAll(LINE)) found[name] = double ? double.replace(/\\(.)/gs, (_, c) => ESCAPES[c] ?? c) : single || bare || '';
+    if (/\.(json|csv|1pux)$/i.test(filename)) refuse(400, 'the online demo reads .env files only');
+    if (!Object.keys(found).length) refuse(400, 'no secrets found in the file');
+    const name = filename.replace(/\.env$/, '').replace(/^\.+|\.+$/g, '') || 'env';
+    return [name.replace(/[.\r\n]/g, '_'), found];
+  }
+  function writeEnv(values) {
+    const used = new Set();
+    return Object.entries(values).map(([key, value]) => {
+      let base = key.replace(/[^A-Za-z0-9_]/g, '_').toUpperCase();
+      if (!base || /^\d/.test(base)) base = '_' + base;
+      let name = base;
+      for (let n = 2; used.has(name); n++) name = `${base}_${n}`;
+      used.add(name);
+      return `${name}="${value.replace(/([\\"$`])/g, '\\$1').replaceAll('\r', '\\r')}"\n`;
+    }).join('');
+  }
+
+  function install({ ids, targets = ['claude', 'codex'], replace = false, allow_blocked = [] }) {
+    const known = FAKE_DATA.get[SKILLS + '/targets'];
+    if (!targets.length || targets.some(x => !(x in known))) refuse(400, 'targets must be a non-empty list of: ' + Object.keys(known).join(', '));
+    return { targets, results: ids.map((id) => {
+      const scan = FAKE_DATA.get[`${SKILLS}/${id}/scan`];
+      if (!scan) return { id, status: 'unknown' };
+      const { id: _, ...report } = scan, blocked = scan.verdict === 'block';
+      if (blocked && !allow_blocked.includes(id)) return { id, status: 'blocked', report };
+      const placed = Object.fromEntries(targets.map((target) => {
+        const have = state.installed[target] ??= [];
+        if (have.includes(id) && !replace) return [target, { status: 'exists' }];
+        if (!have.includes(id)) have.push(id);
+        return [target, { status: 'installed' }];
+      }));
+      return { id, status: 'ok', targets: placed, verdict: scan.verdict, overridden: blocked, report: scan.verdict === 'clean' ? null : report };
+    }) };
+  }
 
   const routes = {
-    'GET /api/status': () => answer({ version: 'demo', protected: !!state.password, locked: state.locked, session: !state.locked, plain_copies: [] }),
-    'GET /api/brands': () => answer([]),
-    'GET /api/sections': () => answer(Object.fromEntries(Object.entries(state.secrets).map(([s, kv]) => [s, Object.keys(kv)]))),
-    'GET /api/meta': () => answer(state.meta),
-    'GET /api/secret': (_, q) => { log('read', `${q.section}.${q.key}`); return answer({ value: state.secrets[q.section][q.key] }); },
-    'POST /api/secret': (b) => {
-      if (!b.section || /[.\n]/.test(b.section)) return refuse(400, 'section names');
-      if (!b.key || /[:\n]|^#/.test(b.key)) return refuse(400, 'key names');
-      (state.secrets[b.section] ??= {})[b.key] = b.value; log('saved', `${b.section}.${b.key}`); return ok();
+    'GET /api/status': () => ({ version: 'demo', protected: !!state.password, locked: state.locked, session: !state.locked, plain_copies: [] }),
+    'GET /api/brands': () => [],
+    'GET /api/sections': () => Object.fromEntries(Object.entries(state.secrets).map(([s, kv]) => [s, Object.keys(kv)])),
+    'GET /api/meta': () => state.meta,
+    'GET /api/log': () => state.log.slice(0, 500),
+    'GET /api/approvals': () => [],
+    'POST /api/approvals/*': () => refuse(404, 'this question is no longer open'),
+
+    'GET /api/secret': (_, { section, key }) => {
+      const value = state.secrets[section]?.[key] ?? missing();
+      log('read', `${section}.${key}`);
+      return { value };
     },
-    'DELETE /api/secret': (_, q) => {
-      delete state.secrets[q.section][q.key];
-      if (!Object.keys(state.secrets[q.section]).length) delete state.secrets[q.section];
-      log('deleted', `${q.section}.${q.key}`); return ok();
+    'POST /api/secret': ({ section, key, value }) => {
+      [section, key] = [section.trim(), key.trim()];
+      if (!section || /[.\r\n]/.test(section)) refuse(400, "section names can't contain '.' or line breaks");
+      if (!key || /[:\r\n]|^#/.test(key)) refuse(400, "key names can't contain ':' or line breaks, or start with '#'");
+      return change('saved', `${section}.${key}`, (secrets) => { (secrets[section] ??= {})[key] = value; });
     },
-    'DELETE /api/section': (_, q) => { delete state.secrets[q.section]; log('deleted', q.section); return ok(); },
-    'PUT /api/meta/key': (b) => {
-      const dates = state.meta.expires[b.section] ??= {};
-      if (b.expires) dates[b.key] = b.expires; else delete dates[b.key];
-      return ok();
+    'DELETE /api/secret': (_, { section, key }) => change('deleted', `${section}.${key}`, (secrets) => {
+      delete secrets[section]?.[key];
+      if (secrets[section] && !Object.keys(secrets[section]).length) delete secrets[section];
+    }),
+    'DELETE /api/section': (_, { section }) => change('deleted', section, (secrets) => { delete secrets[section]; }),
+
+    'PUT /api/meta/key': ({ section, key, expires }) => {
+      if (!(key in (state.secrets[section] || {}))) missing();
+      return change('date', `${section}.${key}`, (_, meta) => {
+        const dates = meta.expires[section] ??= {};
+        delete dates[key];
+        if (expires) dates[key] = expires;
+      });
     },
-    'PUT /api/meta/section': (b) => {
-      const look = state.meta.style[b.section] ??= {};
-      for (const k of CHOICES) if (b[k]) look[k] = b[k]; else if (b[k] === '') delete look[k];
-      if ('ask' in b) {
-        state.meta.ask = state.meta.ask.filter(s => s !== b.section).concat(b.ask ? [b.section] : []);
-        log(b.ask ? 'ask on' : 'ask off', b.section);
-      }
-      return ok();
+    'PUT /api/meta/section': ({ section, ask, ...look }) => {
+      if (ask != null) needPassword();
+      if (!(section in state.secrets)) missing();
+      if (ask != null) change(ask ? 'ask on' : 'ask off', section, (_, meta) => {
+        meta.ask = [...new Set(meta.ask.filter(s => s !== section).concat(ask ? [section] : []))].sort();
+      });
+      const chosen = LOOKS.filter(k => look[k] != null);
+      if (chosen.length) change('look', section, (_, meta) => {
+        const have = meta.style[section] ??= {};
+        for (const k of chosen) { delete have[k]; if (look[k].trim()) have[k] = look[k].trim(); }
+      });
+      return done;
     },
-    'PUT /api/meta/prefs': (b) => { Object.assign(state.meta.prefs, b); return ok(); },
-    'GET /api/backups': () => answer(state.backups.map(({ secrets, ...b }) => {
+    'PUT /api/meta/prefs': (chosen) => change('preferences',
+      Object.keys(state.meta.prefs).filter(k => k in chosen).map(k => `${k}: ${chosen[k]}`).join(', '), (_, meta) => { Object.assign(meta.prefs, chosen); }),
+
+    'GET /api/backups': () => state.backups.map(({ id, at, secrets }) => {
       const flat = (all) => Object.fromEntries(Object.entries(all).flatMap(([s, kv]) => Object.entries(kv).map(([k, v]) => [`${s}.${k}`, v])));
-      const now = flat(state.secrets), then = flat(secrets);
-      return { ...b, keys: Object.keys(then).length, differs: [...new Set([...Object.keys(now), ...Object.keys(then)])].filter(r => now[r] !== then[r]).sort() };
-    })),
-    'GET /api/backup': () => { log('exported'); return answer(state.password ? 'the online demo does not encrypt anything' : state.secrets); },
-    'POST /api/import/preview': (b) => {
-      const { section, found } = readEnv(b);
-      if (!found.length) return refuse(400, 'the online demo reads .env files only');
-      return answer(found.map(([key]) => ({ section, key, exists: key in (state.secrets[section] || {}) })));
+      const current = flat(state.secrets), then = flat(secrets);
+      return { id, at, keys: Object.keys(then).length, differs: [...new Set([...Object.keys(current), ...Object.keys(then)])].filter(r => current[r] !== then[r]).sort() };
+    }),
+    'POST /api/backups/*/restore': (_, __, id) => {
+      const old = state.backups.find(b => b.id === id) || missing();
+      return change('restored', id, () => { state.secrets = structuredClone(old.secrets); }, true);
     },
-    'POST /api/import': (b) => {
-      const { section, found } = readEnv(b), count = { added: 0, replaced: 0, skipped: 0 }, have = state.secrets[section] ??= {};
-      for (const [key, value] of found) {
-        const what = !(key in have) ? 'added' : b.replace ? 'replaced' : 'skipped';
-        count[what]++;
-        if (what !== 'skipped') have[key] = value;
-      }
-      log('imported', section); return answer(count);
+    'GET /api/backup': () => { log('exported'); return state.password ? 'the online demo does not encrypt anything' : JSON.stringify(state.secrets, null, 2); },
+
+    'POST /api/import/preview': (file) => {
+      const [section, found] = readEnv(file);
+      return Object.keys(found).map(key => ({ section, key, exists: key in (state.secrets[section] || {}) }));
     },
-    'GET /api/export': (_, q) => {
-      log('exported', q.section);
-      return answer(Object.entries(state.secrets[q.section]).map(([k, v]) => `${k.toUpperCase().replace(/\W/g, '_')}=${JSON.stringify(v)}\n`).join(''));
+    'POST /api/import': (file) => {
+      const [section, found] = readEnv(file), count = { added: 0, replaced: 0, skipped: 0 };
+      change('imported', section, (secrets) => {
+        const have = secrets[section] ??= {};
+        for (const [key, value] of Object.entries(found)) {
+          const what = !(key in have) ? 'added' : file.replace ? 'replaced' : 'skipped';
+          count[what]++;
+          if (what !== 'skipped') have[key] = value;
+        }
+      });
+      return count;
     },
-    'POST /api/protection': (b) => {
-      if (state.password && b.current !== state.password) return refuse(403, 'wrong password');
-      state.password = b.password; log('password set'); return ok();
+    'GET /api/export': (_, { section }) => {
+      const values = state.secrets[section] || missing();
+      log('exported', section);
+      return writeEnv(values);
     },
-    'DELETE /api/protection': (b) => {
-      if (b.password !== state.password) return refuse(403, 'wrong password');
-      Object.assign(state, { password: '', tokens: [] }); state.meta.ask = []; log('password removed'); return ok();
+
+    'POST /api/protection': ({ password, current }) => {
+      if (password.length < 10) refuse(400, 'use at least 10 characters');
+      if (state.password) check(current);
+      state.password = password; log('password set'); return done;
     },
-    'POST /api/lock': () => { state.locked = true; log('locked'); return ok(); },
-    'GET /api/tokens': () => answer(state.tokens),
-    'POST /api/tokens': (b) => {
-      const id = Math.random().toString(36).slice(2);
-      state.tokens.push({ id, name: b.name, sections: b.sections, created: new Date().toISOString().slice(0, 10) });
-      log('token created', b.name); return answer({ id, token: 'swt_example_' + id });
+    'DELETE /api/protection': ({ password }) => {
+      check(password);
+      Object.assign(state, { password: '', tokens: [] }); state.meta.ask = []; log('password removed'); return done;
     },
-    'GET /api/approvals': () => answer([]),
-    'GET /api/log': () => answer(state.log),
+    'POST /api/lock': () => { needPassword(); log('locked'); state.locked = true; return done; },
+    'POST /api/unlock': ({ password }) => { check(password); state.locked = false; log('unlocked'); return done; },
+    'GET /api/tokens': () => state.tokens,
+    'POST /api/tokens': (wanted) => {
+      needPassword();
+      const name = wanted.name.trim() || 'token', id = digits(12);
+      if (RESERVED.includes(name.toLowerCase())) refuse(400, 'choose another name; the activity log uses this one itself');
+      state.tokens.push({ id, name, sections: [...new Set(wanted.sections)].sort(), created: now().slice(0, 10) });
+      log('token created', name);
+      return { token: 'swt_example_' + id, id };
+    },
+    'DELETE /api/tokens/*': (_, __, id) => {
+      const name = state.tokens.find(x => x.id === id)?.name || '';
+      state.tokens = state.tokens.filter(x => x.id !== id); log('token deleted', name); return done;
+    },
+
     'GET /api/skills/targets': () => {
-      const targets = structuredClone(FAKE_DATA.get['/api/skills/targets']);
-      for (const [name, target] of Object.entries(targets)) target.installed = state.installed[name] || [];
-      return answer(targets);
+      const targets = structuredClone(FAKE_DATA.get[SKILLS + '/targets']), order = FAKE_DATA.get[SKILLS].skills.map(s => s.id);
+      for (const [name, target] of Object.entries(targets)) {
+        target.installed = target.managed = order.filter(id => state.installed[name]?.includes(id));
+      }
+      return targets;
     },
-    'POST /api/skills/import': (b) => {
-      const risk = Object.fromEntries(FAKE_DATA.get['/api/skills'].skills.map(s => [s.id, s.risk]));
-      return answer({ results: b.ids.map(id => {
-        if (risk[id] === 'block' && !b.allow_blocked.includes(id)) return { id, status: 'blocked', targets: {} };
-        for (const target of b.targets) state.installed[target] = [...new Set([...(state.installed[target] || []), id])];
-        return { id, status: 'ok', verdict: risk[id], targets: Object.fromEntries(b.targets.map(target => [target, { status: 'installed' }])) };
-      }) });
-    },
+    'POST /api/skills/import': install,
   };
+  const table = Object.entries(routes).map(([route, act]) => [new RegExp(`^${route.replaceAll('/', '\\/').replace('*', '([^/]+)')}$`), act]);
+
+  function handle(method, path, body, query) {
+    const open = path.startsWith(SKILLS) || ['/api/status', '/api/brands', '/api/lock', '/api/unlock'].includes(path);
+    if (state.locked && !open) refuse(423, 'locked; enter the master password in the browser');
+    for (const [route, act] of table) {
+      const hit = `${method} ${path}`.match(route);
+      if (hit) return act(body, query, hit[1]);
+    }
+    if (method === 'GET' && path.startsWith('/api/')) return FAKE_DATA.get[path] ?? refuse(404, 'unknown skill');
+    return refuse(400, 'not available in the online demo');
+  }
 
   window.fetch = async (url, options = {}) => {
-    const at = new URL(url, location.origin);
-    if (!at.pathname.startsWith('/api/')) return realFetch(url, options);
-    const method = options.method || 'GET', body = options.body ? JSON.parse(options.body) : {}, query = Object.fromEntries(at.searchParams);
-    if (method === 'POST' && at.pathname === '/api/unlock') {
-      if (body.password !== state.password) return refuse(403, 'wrong password');
-      state.locked = false; log('unlocked'); save(); return ok();
+    const { pathname, searchParams } = new URL(url, location.origin);
+    if (!pathname.startsWith('/api/')) return realFetch(url, options);
+    let status = 200, answer;
+    try {
+      answer = handle(options.method || 'GET', pathname, options.body ? JSON.parse(options.body) : {}, Object.fromEntries(searchParams));
+    } catch (e) {
+      if (!(e instanceof Refused)) throw e;
+      [status, answer] = [e.status, { detail: e.message }];
     }
-    const open = at.pathname.startsWith('/api/skills') || ['/api/status', '/api/brands'].includes(at.pathname);
-    if (state.locked && !open) return refuse(423, 'locked');
-    const [, base, id] = at.pathname.match(/^(\/api\/tokens)\/(.+)$/) || [];
-    const [, restore] = at.pathname.match(/^\/api\/backups\/(.+)\/restore$/) || [];
-    let result;
-    if (base && method === 'DELETE') { state.tokens = state.tokens.filter(x => x.id !== id); log('token deleted'); result = ok(); }
-    else if (restore) {
-      const old = state.backups.find(b => b.id === restore).secrets;
-      const now = new Date().toISOString();
-      state.backups.unshift({ id: 'demo-' + now, at: now, secrets: state.secrets });
-      state.secrets = structuredClone(old); log('restored', restore); result = ok();
-    } else if (routes[`${method} ${at.pathname}`]) result = routes[`${method} ${at.pathname}`](body, query);
-    else if (method === 'GET' && at.pathname in FAKE_DATA.get) result = answer(FAKE_DATA.get[at.pathname]);
-    else result = refuse(400, 'not available in the online demo');
-    save();
-    return result;
+    try { sessionStorage.setItem(KEEP, JSON.stringify(state)); } catch (e) {}
+    return new Response(typeof answer === 'string' ? answer : JSON.stringify(answer), { status });
   };
 })();

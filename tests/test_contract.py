@@ -1,0 +1,175 @@
+"""One list of requests, sent to the real server and to the online demo's stand-in.
+
+Both must give the same status and the same answer. A new or changed route that
+the pages use belongs in STEPS; otherwise the online demo drifts away unnoticed.
+"""
+
+import base64
+import json
+import os
+import re
+import socket
+import subprocess
+import sys
+
+import pytest
+
+from server import ROOT
+from test_online_demo import site  # noqa: F401  (a fixture)
+
+sync_api = pytest.importorskip("playwright.sync_api")
+
+PASSWORD, OTHER = "a long password", "another password"
+
+
+def env(name, text, **more):
+    return {"filename": name, "data": base64.b64encode(text.encode()).decode(), **more}
+
+
+ENV = env("my.shop.env", "# comment\nexport A=1\nB=\"two \\\"words\\\"\\nline\"\nC='x # y'\nD=bare # note\nE=\nnot a line\n")
+LIST, META, LOG, BACKUPS = [("GET", p, None, 200) for p in ("/api/sections", "/api/meta", "/api/log", "/api/backups")]
+STATUS, TARGETS = ("GET", "/api/status", None, 200), ("GET", "/api/skills/targets", None, 200)
+
+
+def secret(section, key, value="v"):
+    return {"section": section, "key": key, "value": value}
+
+
+# (method, path, body, status). $backup and $token are the newest ones the server listed.
+STEPS = [
+    STATUS, LIST, META, LOG, BACKUPS, ("GET", "/api/tokens", None, 200), ("GET", "/api/approvals", None, 200),
+    # secrets
+    ("GET", "/api/secret?section=github&key=token", None, 200),
+    ("GET", "/api/secret?section=github&key=nothing", None, 404),
+    ("POST", "/api/secret", secret(" new one ", " a key ", "line\nline"), 200),
+    ("GET", "/api/secret?section=new+one&key=a+key", None, 200),
+    ("POST", "/api/secret", secret("new one", "a key", "line\nline"), 200),  # the same again keeps no version
+    ("POST", "/api/secret", secret("a.b", "k"), 400), ("POST", "/api/secret", secret("", "k"), 400),
+    ("POST", "/api/secret", secret("s", "a:b"), 400), ("POST", "/api/secret", secret("s", "#a"), 400),
+    ("POST", "/api/secret", secret("s", " "), 400),
+    LIST, BACKUPS, LOG,
+    # dates and looks, and that they go with their secret
+    ("PUT", "/api/meta/key", {"section": "new one", "key": "a key", "expires": "2031-01-02"}, 200),
+    ("PUT", "/api/meta/key", {"section": "new one", "key": "no key", "expires": "2031-01-02"}, 404),
+    ("PUT", "/api/meta/key", {"section": "github", "key": "token", "expires": None}, 200),
+    ("PUT", "/api/meta/section", {"section": "new one", "category": " Mine ", "hue": "pink", "icon": "star"}, 200),
+    META,
+    ("PUT", "/api/meta/section", {"section": "new one", "hue": "", "icon": ""}, 200),
+    ("PUT", "/api/meta/section", {"section": "nowhere", "hue": "pink"}, 404), META, BACKUPS,
+    ("DELETE", "/api/secret?section=new+one&key=a+key", None, 200),
+    ("DELETE", "/api/secret?section=new+one&key=a+key", None, 200), LIST, META,
+    ("DELETE", "/api/section?section=web+shop", None, 200), LIST, META, BACKUPS, LOG,
+    # earlier versions
+    ("POST", "/api/backups/$backup/restore", {}, 200), LIST, META, BACKUPS,
+    ("POST", "/api/backups/unknown/restore", {}, 404),
+    ("PUT", "/api/meta/prefs", {"backups": 5, "hide_seconds": 120}, 200), META,
+    *[("POST", "/api/secret", secret("many", "k", str(n)), 200) for n in range(6)], BACKUPS,
+    ("PUT", "/api/meta/prefs", {"backups": 0}, 200), ("POST", "/api/secret", secret("many", "k", "last"), 200), BACKUPS,
+    ("POST", "/api/backups/$backup/restore", {}, 200), BACKUPS, LOG,
+    ("PUT", "/api/meta/prefs", {"backups": 20}, 200),
+    # import and export
+    ("POST", "/api/import/preview", ENV, 200), ("POST", "/api/import", ENV, 200), ("POST", "/api/import", ENV, 200),
+    ("POST", "/api/import/preview", ENV, 200),
+    ("POST", "/api/import", env("my.shop.env", "A=changed\nNEW=1\n", replace=True), 200),
+    ("POST", "/api/import", env(".env", "A=1\n"), 200),
+    ("POST", "/api/import/preview", env("x.env", "nothing here"), 400), ("POST", "/api/import", env("x.env", ""), 400),
+    LIST, ("GET", "/api/export?section=my.shop", None, 404), ("GET", "/api/export?section=my_shop", None, 200),
+    ("GET", "/api/export?section=home+assistant", None, 200), ("GET", "/api/export?section=nowhere", None, 404), LOG,
+    # what needs a password
+    ("POST", "/api/lock", {}, 409), ("POST", "/api/unlock", {"password": PASSWORD}, 409),
+    ("DELETE", "/api/protection", {"password": PASSWORD}, 409),
+    ("PUT", "/api/meta/section", {"section": "github", "ask": True}, 409),
+    ("POST", "/api/tokens", {"name": "job", "sections": ["github"]}, 409),
+    ("POST", "/api/protection", {"password": "short"}, 400), ("POST", "/api/protection", {"password": PASSWORD}, 200),
+    STATUS, LIST, META,
+    ("PUT", "/api/meta/section", {"section": "github", "ask": True}, 200),
+    ("PUT", "/api/meta/section", {"section": "nowhere", "ask": True}, 404),
+    ("PUT", "/api/meta/section", {"section": "smtp", "ask": True, "hue": "teal"}, 200), META,
+    ("PUT", "/api/meta/section", {"section": "smtp", "ask": False}, 200), META,
+    ("POST", "/api/tokens", {"name": " job ", "sections": ["openai", "github", "openai"]}, 200),
+    ("POST", "/api/tokens", {"name": "Browser", "sections": ["*"]}, 400), ("GET", "/api/tokens", None, 200),
+    ("DELETE", "/api/tokens/$token", None, 200), ("DELETE", "/api/tokens/unknown", None, 200), ("GET", "/api/tokens", None, 200),
+    ("POST", "/api/protection", {"password": OTHER, "current": "wrong"}, 403),
+    ("POST", "/api/protection", {"password": OTHER, "current": PASSWORD}, 200),
+    ("GET", "/api/backup", None, 200), ("POST", "/api/approvals/unknown", {"allow": True, "minutes": 0}, 404),
+    ("POST", "/api/lock", {}, 200), STATUS,
+    *[("GET", p, None, 423) for p in ("/api/sections", "/api/log", "/api/secret?section=github&key=token")],
+    ("POST", "/api/secret", secret("s", "k"), 423), ("GET", "/api/skills", None, 200),
+    ("POST", "/api/unlock", {"password": PASSWORD}, 403), ("POST", "/api/unlock", {"password": OTHER}, 200), LOG,
+    ("DELETE", "/api/protection", {"password": "wrong"}, 403), ("DELETE", "/api/protection", {"password": OTHER}, 200),
+    STATUS, LIST, META, LOG, ("GET", "/api/tokens", None, 200),
+    # skills
+    *[("GET", "/api/skills" + p, None, 200) for p in ("", "/categories", "/sources", "/scan/status", "/release-notes", "/bad-example/scan")],
+    TARGETS, ("GET", "/api/skills/unknown", None, 404),
+    ("POST", "/api/skills/import", {"ids": ["meeting-notes", "bad-example", "unknown"], "targets": ["claude"]}, 200), TARGETS,
+    ("POST", "/api/skills/import", {"ids": ["meeting-notes"], "targets": ["claude", "codex"]}, 200),
+    ("POST", "/api/skills/import", {"ids": ["bad-example"], "targets": ["codex"], "allow_blocked": ["bad-example"]}, 200), TARGETS,
+    ("POST", "/api/skills/import", {"ids": ["meeting-notes"], "targets": []}, 400),
+]
+SEND = """async ([method, path, body]) => {
+  const options = { method };
+  if (body) Object.assign(options, { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const res = await fetch(path, options);
+  return [res.status, await res.text()];
+}"""
+
+
+def plain(answer):
+    """Without what differs from run to run: ids, times, folders and the version."""
+    if isinstance(answer, dict):
+        return {k: plain(v) for k, v in answer.items() if k not in ("version", "dir", "commit")}
+    if isinstance(answer, list):
+        return [plain(v) for v in answer]
+    if isinstance(answer, str):
+        return re.sub(r"^(secrets-\d{8}-\d{6}-\d{9}|[0-9a-f]{12}|swt_\S+|\d{4}-\d\d-\d\dT\S+)$", "*", answer)
+    return answer
+
+
+def answers(page):
+    out, newest = [], {}
+    for method, path, body, _ in STEPS:
+        path = re.sub(r"\$(\w+)", lambda m: newest[m[1]], path)
+        status, text = page.evaluate(SEND, [method, path, body])
+        if path == "/api/backup":
+            text = ""  # the vault file itself; the stand-in has none
+        try:
+            answer = json.loads(text)
+        except ValueError:
+            answer = text
+        for name, listed in (("backup", "/api/backups"), ("token", "/api/tokens")):
+            if path == listed and method == "GET" and answer:
+                newest[name] = answer[0]["id"]
+        out.append((status, plain(answer)))
+    return out
+
+
+def test_the_online_demo_answers_like_the_server(site):  # noqa: F811
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    app = subprocess.Popen([sys.executable, "-m", "secrets_webui", "--demo"], cwd=ROOT, env={**os.environ, "PORT": str(port)},
+                           stdout=subprocess.PIPE, text=True)
+    try:
+        app.stdout.readline()
+        with sync_api.sync_playwright() as p:
+            browser = p.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH"))
+            page = browser.new_page()
+            for _ in range(50):
+                try:
+                    page.goto(f"http://127.0.0.1:{port}/access")
+                    break
+                except sync_api.Error:
+                    page.wait_for_timeout(100)
+            page.wait_for_function("async () => (await (await fetch('/api/skills/scan/status')).json()).done")
+            real = answers(page)
+            page.goto(site + "access.html")
+            pretend = answers(page)
+            browser.close()
+    finally:
+        app.terminate()
+        app.wait(10)
+    wrong = []
+    for (method, path, body, status), theirs, ours in zip(STEPS, real, pretend):
+        if theirs[0] != status or theirs != ours:
+            wrong.append(f"{method} {path} {json.dumps(body)} should be {status}\n  server: {theirs}\n  demo:   {ours}")
+    assert not wrong, "\n".join(wrong)

@@ -341,3 +341,50 @@ def test_closed_panels_are_as_wide_as_their_text(open_page, path):
         assert box.bounding_box()["width"] < box.locator("summary span").bounding_box()["width"] + 80
         box.locator("summary").click()
         assert 400 < box.bounding_box()["width"] <= 640
+
+
+def test_the_look_of_a_section_follows_from_its_name(open_page):
+    page = open_page()
+
+    def look(name, own=None, brands=()):
+        return page.evaluate("([name, own, brands]) => looks.of(name, own, new Set(brands))", [name, own or {}, list(brands)])
+
+    assert look("Telegram bot") == {"category": "messaging", "categoryHue": "purple", "hue": "purple", "icon": "send"}
+    assert look("Proxmox", brands=["proxmox"]) == {"category": "homelab", "categoryHue": "green", "hue": "green", "brand": "proxmox"}
+    assert look("zebra") == {"category": "other", "categoryHue": "teal", "hue": "teal", "letter": "Z"}
+    assert look("\U0001d400lpha")["letter"] == "\U0001d400"  # one character, though two units in JavaScript
+    own = look("Proxmox", {"category": "Work", "hue": "pink", "icon": "star"}, ["proxmox"])
+    assert (own["category"], own["hue"], own["icon"]) == ("Work", "pink", "star") and "brand" not in own
+    assert look("a", {"category": "Work"})["categoryHue"] == look("b", {"category": "Work"})["categoryHue"]
+    assert page.evaluate("looks.order(['other', 'Work', 'keys', 'Alpha', 'messaging'])") == ["messaging", "keys", "other", "Alpha", "Work"]
+
+
+def test_refusals_are_shown_in_the_language_of_the_page(open_page):
+    page = open_page("/skills", locale="de-DE")
+    page.click("#addBox summary")
+    page.fill("#link", "https://example.com/not-a-repository")
+    page.click("#linkBtn")
+    expect(page.locator("#addMsg")).to_contain_text("Verwenden Sie einen Link")
+    page.set_input_files("#skillFile", {"name": "x.zip", "mimeType": "application/zip", "buffer": b"not an archive"})
+    expect(page.locator("#addMsg")).to_contain_text("Das Archiv ist nicht verwendbar")
+
+
+def test_an_upload_with_the_same_name_asks_before_it_replaces(open_page):
+    page = open_page("/skills")
+
+    def upload(text):
+        skill = f"---\nname: twice\ndescription: {text}\n---\nHello.\n"
+        page.set_input_files("#skillFile", {"name": "twice.md", "mimeType": "text/markdown", "buffer": skill.encode()})
+
+    about = page.locator(".skill", has=page.locator(".id:text-is('twice')")).locator(".desc")
+    page.click("#addBox summary")
+    upload("first")
+    expect(about).to_have_text("first")
+    upload("second")
+    expect(page.locator("dialog")).to_contain_text("twice.md")
+    page.click("dialog [value=no]")
+    expect(page.locator("#skillFile")).to_be_enabled()
+    expect(about).to_have_text("first")
+    upload("second")
+    page.click("dialog [value=yes]")
+    expect(about).to_have_text("second")

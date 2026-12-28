@@ -31,6 +31,7 @@ async function loadSections() {
     [DATA, META] = [await server.get('/api/sections'), await server.get('/api/meta')];
     isProtected = (await ui.status).protected;
     ui.prefs = META.prefs;
+    opened = new Set([...opened].filter(name => name in DATA));  // a deleted section that comes back starts closed
   } catch (e) {
     sectionsEl.innerHTML = `<div class="ds-alert ds-alert--danger" role="alert"><span class="ds-alert__mark">!</span><div><div class="ds-alert__title">${esc(t('load_failed'))}</div><div class="ds-alert__body">${esc(e.message)}. <a class="ds-alert__link" href="#" id="retry">${esc(t('try_again'))}</a></div></div></div>`;
     $('retry').onclick = (ev) => { ev.preventDefault(); loadSections(); };

@@ -43,8 +43,18 @@ def fixtures():
         answers = {path: get(path) for path in paths}
         for name, target in answers["/api/skills/targets"].items():
             target["dir"] = f"~/.{name}/skills"
-        backups = [{"id": name, "at": "2026-01-02T09:30:00", "secrets": old} for name, old in state.store.earlier()]
-        return {"state": {"secrets": state.store.load(), "meta": get("/api/meta"), "backups": backups}, "get": answers}
+        # What the vault holds, read through its own interface: now, and before the examples were filled in.
+        vault, me = state.store, "browser"
+        log = vault.log.read()
+
+        def secrets():
+            return {section: {key: vault.read(me, section, key) for key in keys} for section, keys in vault.names().items()}
+
+        now, meta, versions, backups = secrets(), get("/api/meta"), vault.versions(), []
+        for version in versions:
+            vault.restore(me, version["id"])
+            backups.append({"id": version["id"], "at": version["at"], "secrets": secrets()})
+        return {"state": {"secrets": now, "meta": meta, "log": log, "backups": backups}, "get": answers}
 
 
 def build(out):
