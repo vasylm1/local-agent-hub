@@ -235,8 +235,8 @@ pre.preview { margin: 8px 0 0; padding: 12px; background: var(--code); border: 1
 
 /* wide screens, columns and opening */
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
-.page { max-width: 1720px; padding-inline: clamp(12px, 2.5vw, 40px); }
-.dock .inner { max-width: 1680px; }
+.page { max-width: 2600px; padding-inline: clamp(12px, 2.5vw, 40px); }
+.dock .inner { max-width: 2520px; }
 #sections { display: flex; gap: var(--space-4); align-items: flex-start; }
 #sections > .state, #sections > .ds-alert, #sections > .skel { flex: 1; }
 .col { flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
@@ -279,3 +279,5 @@ pre.preview { margin: 8px 0 0; padding: 12px; background: var(--code); border: 1
 #prefForm { max-width: none; gap: var(--space-3); }
 .scroll { max-height: 300px; overflow: auto; }
 .token:last-child { border-bottom: 0; }
+.srow .key .ds-badge { word-break: normal; }
+@media (max-width: 480px) { .pref { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
