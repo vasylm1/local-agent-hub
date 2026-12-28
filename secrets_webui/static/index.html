@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title data-i18n="nav_secrets">Secrets</title>
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
 <link rel="stylesheet" href="/assets/tokens.css">
 <link rel="stylesheet" href="/assets/components.css">
 <link rel="stylesheet" href="/assets/app.css">
@@ -45,7 +46,7 @@
         <div class="bar" style="margin:0">
           <div class="grow-in">
             <span data-icon="search"></span>
-            <label class="ds-label" for="search" style="position:absolute;left:-999px" data-i18n="filter_secrets">Filter sections and keys</label>
+            <label class="ds-label sr-only" for="search" data-i18n="filter_secrets">Filter sections and keys</label>
             <input class="ds-input" id="search" type="search" placeholder="Filter sections and keys" data-i18n-placeholder="filter_secrets" autocomplete="off" spellcheck="false">
           </div>
           <span class="count" id="count" role="status"></span>
@@ -57,6 +58,7 @@
         <div class="ds-skeleton skel"></div><div class="ds-skeleton skel"></div><div class="ds-skeleton skel"></div>
       </div>
 
+      <div class="boxes">
       <details class="ds-card add-box" id="addBox" style="padding:0">
         <summary data-icon="plus"><span data-i18n="add_title">Add or update a secret</span></summary>
         <form id="addForm">
@@ -97,6 +99,7 @@
           </div>
         </form>
       </details>
+      </div>
     </div>
   </main>
 </div>

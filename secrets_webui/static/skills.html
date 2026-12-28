@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title data-i18n="nav_skills">Skills</title>
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
 <link rel="stylesheet" href="/assets/tokens.css">
 <link rel="stylesheet" href="/assets/components.css">
 <link rel="stylesheet" href="/assets/app.css">
@@ -58,22 +59,22 @@
         <div class="bar">
           <div class="grow-in">
             <span data-icon="search"></span>
-            <label class="ds-label" for="search" style="position:absolute;left:-999px" data-i18n="search_skills">Search skills</label>
+            <label class="ds-label sr-only" for="search" data-i18n="search_skills">Search skills</label>
             <input class="ds-input" id="search" type="search" placeholder="Search skills" data-i18n-placeholder="search_skills" autocomplete="off" spellcheck="false">
           </div>
         </div>
         <div class="filters">
-          <label class="ds-label" for="source" style="position:absolute;left:-999px" data-i18n="source">Source</label>
+          <label class="ds-label sr-only" for="source" data-i18n="source">Source</label>
           <select class="ds-select" id="source"><option value="" data-i18n="all_sources">All sources</option></select>
-          <label class="ds-label" for="category" style="position:absolute;left:-999px" data-i18n="category">Category</label>
+          <label class="ds-label sr-only" for="category" data-i18n="category">Category</label>
           <select class="ds-select" id="category"><option value="" data-i18n="all_categories">All categories</option></select>
-          <label class="ds-label" for="status" style="position:absolute;left:-999px" data-i18n="install_state">Install state</label>
+          <label class="ds-label sr-only" for="status" data-i18n="install_state">Install state</label>
           <select class="ds-select" id="status">
             <option value="all" data-i18n="any_state">Any install state</option>
             <option value="new" data-i18n="not_installed">Not installed</option>
             <option value="installed" data-i18n="installed">Installed</option>
           </select>
-          <label class="ds-label" for="risk" style="position:absolute;left:-999px" data-i18n="risk">Risk</label>
+          <label class="ds-label sr-only" for="risk" data-i18n="risk">Risk</label>
           <select class="ds-select" id="risk">
             <option value="" data-i18n="any_risk">Any risk</option>
             <option value="clean" data-i18n="risk_clean">Clean</option>

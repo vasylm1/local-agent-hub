@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title data-i18n="nav_access">Protection</title>
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
 <link rel="stylesheet" href="/assets/tokens.css">
 <link rel="stylesheet" href="/assets/components.css">
 <link rel="stylesheet" href="/assets/app.css">
@@ -35,6 +36,7 @@
         </div>
       </header>
 
+      <div class="parts">
       <section class="ds-card part" aria-labelledby="pwHead">
         <h2 class="ds-h2" id="pwHead" data-i18n="password">Master password</h2>
         <p class="muted" id="pwState" role="status"></p>
@@ -53,6 +55,7 @@
         </form>
       </section>
 
+      <div class="stack">
       <section class="ds-card part" aria-labelledby="tokHead">
         <h2 class="ds-h2" id="tokHead" data-i18n="tokens_title">Tokens for tools</h2>
         <p class="muted" id="tokIntro"></p>
@@ -73,6 +76,8 @@
         <p class="muted" data-i18n="log_intro">Who used which secret, newest first. Values are never written here.</p>
         <div id="log"><div class="ds-skeleton skel"></div></div>
       </section>
+      </div>
+      </div>
     </div>
   </main>
 </div>

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.1
+
+- The pages use the full width of large screens. Sections are shown in columns.
+- Opening a section is animated and moves only the cards below it.
+- A hidden label no longer shows up on very wide screens.
+- The browser tab has an icon.
+
 ## 1.1.0
 
 - A master password can encrypt the vault, its backups and the activity log.

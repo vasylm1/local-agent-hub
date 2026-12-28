@@ -278,3 +278,33 @@ def test_password_token_question_and_lock(open_page, tmp_path):
         page.click("dialog [value=yes]")
         expect(page.locator("#tokIntro")).to_contain_text("only with a master password")
         assert call(url, "GET", "/api/secret?section=bank&key=pin")[1] == {"value": "1234"}
+
+
+def test_wide_screens_are_used_and_opening_moves_one_column_only(open_page, app):
+    for name in ("github", "telegram", "proxmox", "ssh", "notion", "zebra"):
+        put(app[0], name, "k", "v")
+    page = open_page(viewport={"width": 2200, "height": 1000})
+    expect(page.locator(".col")).to_have_count(4)
+    box = page.locator("#sections").bounding_box()
+    assert box["width"] > 1500
+    places = "els => els.map(e => [Math.round(e.getBoundingClientRect().x), Math.round(e.getBoundingClientRect().y)])"
+    before = page.locator(".group").evaluate_all(places)
+    head = page.locator(".group__head", has_text="github")
+    x = round(page.locator(".group", has=head).bounding_box()["x"])
+    head.click()
+    page.wait_for_timeout(400)
+    after = page.locator(".group").evaluate_all(places)
+    assert [b for b in before if b[0] != x] == [a for a in after if a[0] != x]
+    assert head.evaluate("e => e === document.activeElement")
+    head.click()
+    expect(page.locator(".srow")).to_have_count(0)
+
+
+def test_hidden_labels_stay_hidden_and_there_is_an_icon(open_page):
+    page = open_page(viewport={"width": 2600, "height": 1000})
+    for path in ("/", "/skills"):
+        page.goto(page.url.split("/skills")[0].rstrip("/") + path)
+        for label in page.locator(".sr-only").all():
+            assert label.bounding_box()["width"] <= 1
+        icon = page.locator("link[rel=icon]").get_attribute("href")
+        assert page.request.get(page.url.split("/skills")[0].rstrip("/") + icon).headers["content-type"].startswith("image/svg")

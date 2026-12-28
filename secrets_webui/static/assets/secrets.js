@@ -21,11 +21,12 @@ function btn(label, ico, cls, onclick) {
   const b = document.createElement('button');
   b.type = 'button';
   b.className = 'ds-btn ds-btn--ghost ds-btn--sm ' + (cls || '');
+  b.title = label;
   b.innerHTML = icon(ico, 'ico--16') + `<span>${esc(label)}</span>`;
   if (onclick) b.onclick = onclick;
   return b;
 }
-function setBtn(b, label, ico) { b.innerHTML = icon(ico, 'ico--16') + `<span>${esc(label)}</span>`; }
+function setBtn(b, label, ico) { b.title = label; b.innerHTML = icon(ico, 'ico--16') + `<span>${esc(label)}</span>`; }
 
 async function loadSections() {
   try {
@@ -111,6 +112,7 @@ function renderChips(counts) {
 function render() {
   const q = searchEl.value.trim().toLowerCase();
   sectionsEl.innerHTML = '';
+  blocks = [];
   const names = Object.keys(DATA).sort((a, b) => a.localeCompare(b));
   let shownSections = 0, shownKeys = 0, totalKeys = 0;
 
@@ -131,24 +133,15 @@ function render() {
     const card = document.createElement('section');
     card.className = 'ds-card group' + (isOpen ? ' open' : '');
 
-    const tools = document.createElement('div');
-    tools.className = 'group__tools';
     const head = document.createElement('button');
     head.type = 'button';
     head.className = 'group__head';
     head.setAttribute('aria-expanded', String(isOpen));
     const countTxt = (q && matchKeys.length !== keys.length ? matchKeys.length + ' / ' : '') + t('keys', { n: keys.length });
-    head.innerHTML = `${tileHtml(name)}<span class="group__text"><span class="group__name">${highlight(name, q)}</span><span class="group__count">${esc(countTxt)}${META.ask.includes(name) ? ' · ' + esc(t('ask_on')) : ''}</span></span>`;
-    head.onclick = () => {
-      if (searchEl.value.trim()) return;
-      if (opened.has(name)) opened.delete(name); else opened.add(name);
-      saveOpened();
-      render();
-      const again = [...sectionsEl.querySelectorAll('.group__head')].find(h => h.querySelector('.group__name')?.textContent === name);
-      if (again) again.focus();
-    };
-    tools.append(head);
-    if (isOpen) {
+    head.innerHTML = `${tileHtml(name)}<span class="group__text"><span class="group__name">${highlight(name, q)}</span><span class="group__count">${esc(countTxt)}${META.ask.includes(name) ? ' · ' + esc(t('ask_on')) : ''}</span></span>${icon('chevron', 'chev')}`;
+    const body = document.createElement('div');
+    body.className = 'group__body';
+    const fill = () => {
       const look = btn(t('customize'), 'palette', '', () => customize(name));
       look.setAttribute('aria-label', `${t('customize')} ${name}`);
       const save = btn(t('export_env'), 'download', '', () => exportSection(name));
@@ -158,26 +151,31 @@ function render() {
       const acts = document.createElement('div');
       acts.className = 'group__acts';
       acts.append(look, save, delSection);
-      tools.append(acts);
-    }
-    card.appendChild(tools);
-
-    if (isOpen) {
       const rows = document.createElement('div');
       rows.className = 'rows';
-      for (const key of matchKeys) rows.appendChild(renderRow(name, key, q));
-      card.appendChild(rows);
-    }
+      rows.append(...matchKeys.map(key => renderRow(name, key, q)), acts);
+      body.replaceChildren(rows);
+    };
+    let emptying = null;
+    head.onclick = () => {
+      if (searchEl.value.trim()) return;
+      const open = !opened.has(name);
+      if (open) opened.add(name); else opened.delete(name);
+      saveOpened();
+      clearTimeout(emptying);
+      if (open) { fill(); void card.offsetHeight; }  // lets the browser see the closed state, so it can animate
+      else emptying = setTimeout(() => body.replaceChildren(), 250);  // shown values go away with the rows
+      card.classList.toggle('open', open);
+      head.setAttribute('aria-expanded', String(open));
+      showToggle();
+    };
+    if (isOpen) fill();
+    card.append(head, body);
     if (!buckets.has(cat.id)) buckets.set(cat.id, []);
     buckets.get(cat.id).push(card);
   }
-  for (const c of order([...buckets.keys()])) {
-    const list = buckets.get(c.id);
-    const h = document.createElement('h2');
-    h.className = 'cat-h';
-    h.innerHTML = `<span class="cat-dot cat-dot--${c.hue}"></span>${esc(catName(c.id))}<span class="cat-n">${list.length}</span>`;
-    sectionsEl.append(h, ...list);
-  }
+  blocks = order([...buckets.keys()]).map(c => ({ ...c, cards: buckets.get(c.id) }));
+  arrange(true);
   renderChips(counts);
   renderExpiring();
 
@@ -188,8 +186,35 @@ function render() {
   }
   countEl.textContent = (q ? shownKeys + ' / ' : '') + t('keys', { n: totalKeys }) + (q ? '' : ' · ' + t('sections', { n: names.length }));
   $('navCount').textContent = totalKeys || '';
-  toggleAllBtn.textContent = t(opened.size ? 'collapse_all' : 'expand_all');
+  showToggle();
 }
+function showToggle() { toggleAllBtn.textContent = t(opened.size ? 'collapse_all' : 'expand_all'); }
+
+/* Categories fill as many columns as fit. Each column is independent, so opening
+   a section moves only what is below it. A long category continues in the next column. */
+const COLUMN = 400;
+let blocks = [], columns = 0;
+function arrange(force) {
+  const n = Math.max(1, Math.floor(sectionsEl.clientWidth / COLUMN));
+  if (!blocks.length || (n === columns && !force)) return;
+  columns = n;
+  const total = blocks.reduce((sum, b) => sum + b.cards.length + 0.6, 0);
+  const longest = Math.max(3, Math.ceil(total / n));
+  const cols = Array.from({ length: n }, () => ({ size: 0, el: Object.assign(document.createElement('div'), { className: 'col' }) }));
+  for (const c of blocks) {
+    for (let i = 0; i < c.cards.length; i += longest) {
+      const part = c.cards.slice(i, i + longest);
+      const h = document.createElement('h2');
+      h.className = 'cat-h';
+      h.innerHTML = `<span class="cat-dot cat-dot--${c.hue}"></span>${esc(catName(c.id))}<span class="cat-n">${c.cards.length}</span>`;
+      const col = cols.reduce((best, x) => x.size < best.size ? x : best);
+      col.el.append(h, ...part);
+      col.size += part.length + 0.6;
+    }
+  }
+  sectionsEl.replaceChildren(...cols.map(c => c.el));
+}
+new ResizeObserver(() => arrange(false)).observe(sectionsEl);
 
 function renderRow(section, key, q) {
   const ref = `${section}.${key}`;
