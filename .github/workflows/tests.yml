@@ -36,6 +36,23 @@ jobs:
       - run: |
           ./run.sh &
           curl --fail --silent --retry 40 --retry-delay 2 --retry-all-errors http://127.0.0.1:8766/api/sections
+  install:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install .
+      - run: |
+          cd /
+          secrets-webui --demo &
+          curl --fail --silent --retry 20 --retry-delay 1 --retry-all-errors http://127.0.0.1:8766/api/status
+          secret list | grep -x github.token
+          secret run T=github.token -- sh -c 'test "$T" = example-github-token && echo "$T"' | grep -F '[hidden]'
   browser:
     runs-on: ubuntu-latest
     steps:
@@ -45,7 +62,7 @@ jobs:
           python-version: "3.13"
       - run: pip install -r requirements-dev.txt playwright==1.66.1
       - run: playwright install --with-deps chromium
-      - run: python -m pytest tests/test_browser.py
+      - run: python -m pytest tests/test_browser.py tests/test_online_demo.py
   audit:
     runs-on: ubuntu-latest
     steps:

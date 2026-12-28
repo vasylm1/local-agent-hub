@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/banner-dark.svg">
+  <img src="../../docs/images/banner-light.svg" alt="Local Secrets Manager" width="100%">
+</picture>
+
 # Local Secrets Manager
 
 [![Tests](https://github.com/vasylm1/secrets-webui/actions/workflows/tests.yml/badge.svg)](https://github.com/vasylm1/secrets-webui/actions/workflows/tests.yml)
@@ -6,87 +11,100 @@
 
 [English](../../README.md) · [Deutsch](README.de.md) · [简体中文](README.zh.md) · [Українська](README.uk.md) · [Polski](README.pl.md) · **Français** · [Español](README.es.md)
 
-Une petite application web qui garde vos clés d’API, jetons et mots de passe dans un seul fichier sur votre propre ordinateur. Elle installe aussi des compétences (skills) pour Claude Code et Codex, après avoir analysé les risques de chacune.
+Garde vos clés API, jetons et mots de passe dans un coffre chiffré sur votre propre ordinateur. Vos scripts et outils d’IA ne reçoivent que ce que vous autorisez.
 
-![La page des secrets avec des données d’exemple](../images/secrets.png)
+![Chercher et copier une clé, définir un mot de passe principal, créer un jeton et répondre à la demande d’un outil](../../docs/images/demo.gif)
 
 ## Fonctions
 
-- **Secrets :** les valeurs restent masquées jusqu’à ce que vous choisissiez Afficher, puis se masquent après 45 secondes. Recherche, copie, modification, valeurs sur plusieurs lignes comme les clés SSH.
-- **Sauvegardes :** chaque changement enregistre d’abord la version précédente. Les 20 plus récentes sont conservées.
-- **Compétences :** télécharge des compétences depuis les dépôts git de votre choix, cherche des motifs à risque et les copie dans Claude Code et Codex.
-- **Sept langues :** anglais, allemand, chinois, ukrainien, polonais, français et espagnol. Les résultats d’analyse et les descriptions restent dans leur langue d’origine.
-- **Vie privée :** pas de compte, pas de suivi, pas de requête extérieure. L’application ne se connecte à Internet que si vous choisissez Mettre à jour les sources.
+<table>
+<tr>
+<td width="33%" valign="top"><img src="../../docs/images/icons/lock.svg" width="22" alt=""><br><b>Chiffrement</b><br>Un mot de passe principal chiffre le coffre en AES-256. Facultatif, mais conseillé.</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/shield.svg" width="22" alt=""><br><b>Un jeton par outil</b><br>Chaque script ou outil d’IA a son propre jeton et ne lit que les sections choisies.</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/bell.svg" width="22" alt=""><br><b>Me demander d’abord</b><br>Pour les sections sensibles, le navigateur vous demande avant de donner la valeur à un outil.</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="../../docs/images/icons/eye.svg" width="22" alt=""><br><b>Journal d’activité</b><br>Qui a lu quoi, et quand. Jamais les valeurs.</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/clock.svg" width="22" alt=""><br><b>Dates d’expiration</b><br>Un rappel 14 jours avant la fin d’une clé.</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/copy.svg" width="22" alt=""><br><b>Presse-papiers propre</b><br>Une valeur copiée est effacée après 30 secondes.</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="../../docs/images/icons/import.svg" width="22" alt=""><br><b>Import et export</b><br>Depuis <code>.env</code>, Bitwarden et 1Password. Toute section vers <code>.env</code>.</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/palette.svg" width="22" alt=""><br><b>Votre classement</b><br>Catégories, couleurs et icônes à votre goût.</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/code.svg" width="22" alt=""><br><b>Ligne de commande et MCP</b><br>Utilisez un secret dans une commande sans le voir, y compris depuis un outil d’IA.</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="../../docs/images/icons/book.svg" width="22" alt=""><br><b>Compétences</b><br>Ajoutez des compétences pour Claude Code et Codex par lien ou fichier. Chacune est d’abord analysée.</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/globe.svg" width="22" alt=""><br><b>Sept langues</b><br>Anglais, allemand, chinois, ukrainien, polonais, français et espagnol.</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/user.svg" width="22" alt=""><br><b>Privé</b><br>Ni compte ni suivi. L’application ne va en ligne que lorsque vous ajoutez ou mettez à jour des compétences par lien.</td>
+</tr>
+</table>
 
 ## Installation
 
-Il vous faut Python 3.11 ou plus récent et git, sous macOS ou Linux. Sous Windows, utilisez WSL ou Docker.
+Il faut Python 3.11 ou plus récent sous macOS ou Linux, et git pour les compétences par lien. Sous Windows, utilisez WSL ou Docker.
 
 ```bash
-git clone https://github.com/vasylm1/secrets-webui.git
-cd secrets-webui
-./run.sh
+pipx install git+https://github.com/vasylm1/secrets-webui
+secrets-webui
 ```
 
-Ouvrez http://127.0.0.1:8766. Le premier démarrage est un peu plus long, car les dépendances s’installent dans `.venv`. Arrêtez avec Ctrl+C.
+Ouvrez ensuite http://127.0.0.1:8766. Arrêt avec Ctrl+C.
 
-### Avec Docker
+Depuis le code source, ou avec Docker :
+
+```bash
+git clone https://github.com/vasylm1/secrets-webui.git && cd secrets-webui
+./run.sh
+```
 
 ```bash
 mkdir -p ~/.secrets ~/.claude/skills ~/.codex/skills data
 HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose up --build
 ```
 
-## Utilisation
+### Essayer
 
-1. Ouvrez **Ajouter ou modifier un secret**, saisissez une section (`github`), une clé (`token`) et la valeur, puis enregistrez.
-2. Choisissez une section pour voir ses clés. Chaque valeur peut être affichée, copiée, modifiée ou supprimée.
-3. Pour les compétences, ouvrez **Compétences**, choisissez **Mettre à jour les sources**, sélectionnez-les et importez-les. Ouvrez une nouvelle session dans votre outil pour les charger.
-
-Un script peut aussi lire un secret :
+Des données fictives dans un dossier temporaire, effacé à l’arrêt :
 
 ```bash
-TOKEN=$(curl -s "http://127.0.0.1:8766/api/secret?section=github&key=token" \
-  | python3 -c 'import json, sys; print(json.load(sys.stdin)["value"])')
+secrets-webui --demo
 ```
 
-L’API complète est décrite dans `/openapi.json`.
+## Utilisation
 
-Aide pas à pas et questions fréquentes : [User guide](../USER_GUIDE.md) (en anglais).
+1. Ouvrez **Ajouter ou modifier un secret** et saisissez une section (`github`), une clé (`token`) et la valeur. Ou choisissez **Importer depuis un fichier**.
+2. Définissez un mot de passe principal sous **Protection**, puis créez un jeton par outil.
+3. Lisez les secrets dans vos scripts. La valeur va à la commande et reste masquée dans sa sortie :
 
-## Réglages
+```bash
+export SECRETS_TOKEN=swt_...
+secret list
+secret run TOKEN=github.token -- sh -c 'curl -H "Authorization: Bearer $TOKEN" https://api.github.com/user'
+```
 
-Définissez ces variables d’environnement avant de démarrer.
+Les outils d’IA utilisent le même jeton par MCP. Ils voient les noms, jamais les valeurs :
 
-| Nom | Par défaut | Signification |
-|---|---|---|
-| `SECRETS_DIR` | `~/.secrets` | Dossier contenant `secrets.md` et `backups/` |
-| `PORT` | `8766` | Port sur 127.0.0.1 |
-| `SECRETS_BACKUPS` | `20` | Versions précédentes à garder ; `0` désactive les sauvegardes |
-| `ALLOWED_HOSTS` | vide | Autres noms d’hôte acceptés, séparés par des virgules |
+```bash
+claude mcp add secrets -e SECRETS_TOKEN=swt_... -- secrets-webui-mcp
+```
 
-Pour choisir vos propres sources de compétences, copiez `sources.example.json` vers `data/sources.json` et modifiez-le.
+Aide pas à pas, réglages et questions fréquentes : [guide](../../docs/USER_GUIDE.md) (en anglais).
 
 ## Sécurité
 
-- **Le fichier n’est pas chiffré.** `secrets.md` est du texte brut que seul votre compte peut lire. Activez le chiffrement du disque et ne synchronisez pas ce dossier dans le cloud.
-- **Il n’y a pas de connexion.** Tout programme lancé avec votre compte peut lire les secrets. Ne rendez pas l’application accessible depuis le réseau.
-- **Les sites web n’y ont pas accès.** Les requêtes d’autres sites et de noms d’hôte inconnus sont refusées.
-- **Les secrets supprimés restent dans les sauvegardes** jusqu’à leur remplacement par des versions plus récentes. Si un secret a fuité, changez-le auprès du service concerné.
-- **L’analyse des compétences est une recherche de motifs.** Elle repère les problèmes courants, mais ne prouve pas qu’une compétence est sûre.
+- **Sans mot de passe principal, le coffre est un fichier texte lisible.** Tout programme de votre compte peut le lire. Jetons et demandes exigent un mot de passe.
+- **Personne ne peut récupérer un mot de passe oublié.**
+- **La commande décide de ce que devient la valeur.** Masquer la sortie n’empêche pas de l’envoyer ailleurs. N’autorisez que ce qui mérite votre confiance.
+- **Gardez l’application sur votre ordinateur.** Elle n’est pas faite pour être accessible depuis un réseau.
+- **L’analyse des compétences cherche des motifs.** Elle ne prouve pas qu’une compétence est sûre.
 
-Vous avez trouvé une faille ? Consultez [SECURITY.md](../../SECURITY.md) (en anglais).
+Détails et signalement d’un problème : [SECURITY.md](../../SECURITY.md) (en anglais).
 
-## Développement
+## Participer
 
-```bash
-python3 -m venv .venv
-.venv/bin/pip install -r requirements-dev.txt
-.venv/bin/python -m pytest
-```
-
-Consultez [CONTRIBUTING.md](../../CONTRIBUTING.md) (en anglais).
+Rapports d’erreur, idées et meilleures traductions sont les bienvenus : [CONTRIBUTING.md](../../CONTRIBUTING.md).
 
 ## Licence
 
-Copyright (C) 2026 vasylm1. Logiciel libre sous [licence publique générale GNU Affero v3.0 ou ultérieure](../../LICENSE). Vous pouvez l’utiliser, l’étudier, le modifier et le partager. Si vous le distribuez, ou si vous donnez accès à une version modifiée par un réseau, vous devez proposer le code source sous la même licence. Il est fourni sans garantie. Seul le texte anglais de la licence fait foi.
+Copyright (C) 2026 vasylm1. Logiciel libre sous [GNU Affero General Public License v3.0 ou ultérieure](../../LICENSE). Vous pouvez l’utiliser, l’étudier, le modifier et le partager. Si vous le distribuez, ou laissez d’autres utiliser une version modifiée par un réseau, vous devez leur proposer le code source sous la même licence. Aucune garantie.

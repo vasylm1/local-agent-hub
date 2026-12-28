@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.svg">
+  <img src="docs/images/banner-light.svg" alt="Local Secrets Manager" width="100%">
+</picture>
+
 # Local Secrets Manager
 
 [![Tests](https://github.com/vasylm1/secrets-webui/actions/workflows/tests.yml/badge.svg)](https://github.com/vasylm1/secrets-webui/actions/workflows/tests.yml)
@@ -6,86 +11,99 @@
 
 **English** · [Deutsch](docs/i18n/README.de.md) · [简体中文](docs/i18n/README.zh.md) · [Українська](docs/i18n/README.uk.md) · [Polski](docs/i18n/README.pl.md) · [Français](docs/i18n/README.fr.md) · [Español](docs/i18n/README.es.md)
 
-A small web app that keeps your API keys, tokens and passwords in one file on your own computer. It also installs skills for Claude Code and Codex, and scans each one for risks first.
+Keeps your API keys, tokens and passwords in one encrypted vault on your own computer. Your scripts and AI tools get only what you allow.
 
-![The secrets page with example data](docs/images/secrets.png)
+![Search for a key, copy it, set a master password, create a token and answer a question from a tool](docs/images/demo.gif)
 
 ## What it does
 
-- **Secrets:** values stay masked until you choose Show and hide again after 45 seconds. Search, copy, edit, multi-line values such as SSH keys.
-- **Backups:** every change first saves the previous version. The newest 20 are kept.
-- **Skills:** downloads skills from git repositories you choose, scans them for risky patterns and copies them into Claude Code and Codex.
-- **Seven languages:** English, German, Chinese, Ukrainian, Polish, French and Spanish. Scan findings and skill descriptions stay in their original language.
-- **Private:** no account, no tracking, no outside requests. The app only goes online when you choose Update sources.
+<table>
+<tr>
+<td width="33%" valign="top"><img src="docs/images/icons/lock.svg" width="22" alt=""><br><b>Encryption</b><br>A master password encrypts the vault with AES-256. Optional, and recommended.</td>
+<td width="33%" valign="top"><img src="docs/images/icons/shield.svg" width="22" alt=""><br><b>A token per tool</b><br>Each script or AI tool gets its own token and reads only the sections you choose.</td>
+<td width="33%" valign="top"><img src="docs/images/icons/bell.svg" width="22" alt=""><br><b>Ask me first</b><br>For sensitive sections the browser asks you before a tool gets the value.</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="docs/images/icons/eye.svg" width="22" alt=""><br><b>Activity log</b><br>Who read what, and when. Never the values.</td>
+<td width="33%" valign="top"><img src="docs/images/icons/clock.svg" width="22" alt=""><br><b>Expiry dates</b><br>A reminder 14 days before a key runs out.</td>
+<td width="33%" valign="top"><img src="docs/images/icons/copy.svg" width="22" alt=""><br><b>Clean clipboard</b><br>A copied value is cleared after 30 seconds.</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="docs/images/icons/import.svg" width="22" alt=""><br><b>Import and export</b><br>From <code>.env</code>, Bitwarden and 1Password. Any section back to <code>.env</code>.</td>
+<td width="33%" valign="top"><img src="docs/images/icons/palette.svg" width="22" alt=""><br><b>Your own order</b><br>Categories, colours and icons as you like them.</td>
+<td width="33%" valign="top"><img src="docs/images/icons/code.svg" width="22" alt=""><br><b>Command line and MCP</b><br>Use a secret in a command without seeing it, also from AI tools.</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="docs/images/icons/book.svg" width="22" alt=""><br><b>Skills</b><br>Add skills for Claude Code and Codex from a link or a file. Each one is scanned for risks first.</td>
+<td width="33%" valign="top"><img src="docs/images/icons/globe.svg" width="22" alt=""><br><b>Seven languages</b><br>English, German, Chinese, Ukrainian, Polish, French and Spanish.</td>
+<td width="33%" valign="top"><img src="docs/images/icons/user.svg" width="22" alt=""><br><b>Private</b><br>No account and no tracking. It goes online only when you add or update skills from a link.</td>
+</tr>
+</table>
 
 ## Install
 
-You need Python 3.11 or newer and git, on macOS or Linux. On Windows, use WSL or Docker.
+You need Python 3.11 or newer on macOS or Linux, and git for skills from a link. On Windows, use WSL or Docker.
 
 ```bash
-git clone https://github.com/vasylm1/secrets-webui.git
-cd secrets-webui
-./run.sh
+pipx install git+https://github.com/vasylm1/secrets-webui
+secrets-webui
 ```
 
-Open http://127.0.0.1:8766. The first start takes a little longer because it installs the dependencies into `.venv`. Stop with Ctrl+C.
+Then open http://127.0.0.1:8766. Stop with Ctrl+C.
 
-### With Docker
+From the source code, or with Docker:
+
+```bash
+git clone https://github.com/vasylm1/secrets-webui.git && cd secrets-webui
+./run.sh
+```
 
 ```bash
 mkdir -p ~/.secrets ~/.claude/skills ~/.codex/skills data
 HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose up --build
 ```
 
-## Use
+### Try it
 
-1. Open **Add or update a secret**, enter a section (`github`), a key (`token`) and the value, then save.
-2. Choose a section to see its keys. Show, copy, edit or delete each value.
-3. For skills, open **Skills**, choose **Update sources**, select skills and import them. Start a new session in your tool to load them.
-
-Scripts can read a secret too:
+Made-up data in a temporary folder, gone when you stop it:
 
 ```bash
-TOKEN=$(curl -s "http://127.0.0.1:8766/api/secret?section=github&key=token" \
-  | python3 -c 'import json, sys; print(json.load(sys.stdin)["value"])')
+secrets-webui --demo
 ```
 
-The full API is described at `/openapi.json`.
+## Use
 
-Step by step help and answers to common questions: [User guide](docs/USER_GUIDE.md).
+1. Open **Add or update a secret** and enter a section (`github`), a key (`token`) and the value. Or choose **Import from a file**.
+2. Set a master password under **Protection**, then create a token for each tool.
+3. Read secrets in your scripts. The value goes to the command and is hidden in its output:
 
-## Settings
+```bash
+export SECRETS_TOKEN=swt_...
+secret list
+secret run TOKEN=github.token -- sh -c 'curl -H "Authorization: Bearer $TOKEN" https://api.github.com/user'
+```
 
-Set these as environment variables before you start the app.
+AI tools use the same token through MCP. They see the names, never the values:
 
-| Name | Default | Meaning |
-|---|---|---|
-| `SECRETS_DIR` | `~/.secrets` | Folder with `secrets.md` and `backups/` |
-| `PORT` | `8766` | Port on 127.0.0.1 |
-| `SECRETS_BACKUPS` | `20` | Previous versions to keep; `0` turns backups off |
-| `ALLOWED_HOSTS` | empty | Extra host names to accept, separated by commas |
+```bash
+claude mcp add secrets -e SECRETS_TOKEN=swt_... -- secrets-webui-mcp
+```
 
-To choose your own skill sources, copy `sources.example.json` to `data/sources.json` and edit it.
+Step by step help, settings and answers to common questions: [User guide](docs/USER_GUIDE.md) (English).
 
 ## Security
 
-- **The file is not encrypted.** `secrets.md` is plain text that only your user account can read. Turn on disk encryption and keep the folder out of cloud sync.
-- **There is no login.** Any program running under your account can read the secrets. Do not make the app reachable from the network.
-- **Websites are kept out.** Requests from other sites and from unknown host names are refused.
-- **Deleted secrets stay in the backups** until newer versions replace them. If a secret has leaked, change it at the service that issued it.
-- **The skill scan is a pattern search.** It catches common problems but does not prove that a skill is safe.
+- **Without a master password the vault is a plain text file.** Any program under your account can read it. Tokens and questions work only with a password.
+- **Nobody can recover a forgotten password.**
+- **A command decides what happens with a value.** Hidden output does not stop a command from sending the value somewhere. Allow only what you trust.
+- **Keep it on your computer.** The app is not made to be reachable from a network.
+- **The skill scan searches for patterns.** It does not prove that a skill is safe.
 
-Found a security problem? See [SECURITY.md](SECURITY.md).
+Details, and how to report a problem: [SECURITY.md](SECURITY.md).
 
-## Development
+## Take part
 
-```bash
-python3 -m venv .venv
-.venv/bin/pip install -r requirements-dev.txt
-.venv/bin/python -m pytest
-```
-
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+Bug reports, ideas and better translations are welcome: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

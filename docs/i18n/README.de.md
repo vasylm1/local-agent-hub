@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/banner-dark.svg">
+  <img src="../../docs/images/banner-light.svg" alt="Local Secrets Manager" width="100%">
+</picture>
+
 # Local Secrets Manager
 
 [![Tests](https://github.com/vasylm1/secrets-webui/actions/workflows/tests.yml/badge.svg)](https://github.com/vasylm1/secrets-webui/actions/workflows/tests.yml)
@@ -6,87 +11,100 @@
 
 [English](../../README.md) · **Deutsch** · [简体中文](README.zh.md) · [Українська](README.uk.md) · [Polski](README.pl.md) · [Français](README.fr.md) · [Español](README.es.md)
 
-Eine kleine Web-App, die Ihre API-Schlüssel, Tokens und Passwörter in einer Datei auf Ihrem eigenen Rechner aufbewahrt. Außerdem installiert sie Skills für Claude Code und Codex und prüft jeden vorher auf Risiken.
+Bewahrt Ihre API-Schlüssel, Tokens und Passwörter in einem verschlüsselten Tresor auf Ihrem eigenen Rechner auf. Skripte und KI-Werkzeuge bekommen nur, was Sie erlauben.
 
-![Die Seite Secrets mit Beispieldaten](../images/secrets.png)
+![Schlüssel suchen und kopieren, Hauptpasswort setzen, Token erstellen und die Rückfrage eines Werkzeugs beantworten](../../docs/images/demo.gif)
 
 ## Funktionen
 
-- **Secrets:** Werte bleiben verdeckt, bis Sie Anzeigen wählen, und werden nach 45 Sekunden wieder verdeckt. Suchen, kopieren, bearbeiten, mehrzeilige Werte wie SSH-Schlüssel.
-- **Sicherungen:** Vor jeder Änderung wird die vorige Version gespeichert. Die neuesten 20 bleiben erhalten.
-- **Skills:** lädt Skills aus Git-Repositorys Ihrer Wahl, sucht nach riskanten Mustern und kopiert sie in Claude Code und Codex.
-- **Sieben Sprachen:** Englisch, Deutsch, Chinesisch, Ukrainisch, Polnisch, Französisch und Spanisch. Prüfergebnisse und Skill-Beschreibungen bleiben in ihrer Originalsprache.
-- **Privat:** kein Konto, kein Tracking, keine Anfragen nach außen. Die App geht nur online, wenn Sie Quellen aktualisieren wählen.
+<table>
+<tr>
+<td width="33%" valign="top"><img src="../../docs/images/icons/lock.svg" width="22" alt=""><br><b>Verschlüsselung</b><br>Ein Hauptpasswort verschlüsselt den Tresor mit AES-256. Freiwillig, aber empfohlen.</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/shield.svg" width="22" alt=""><br><b>Ein Token pro Werkzeug</b><br>Jedes Skript oder KI-Werkzeug bekommt ein eigenes Token und liest nur die gewählten Abschnitte.</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/bell.svg" width="22" alt=""><br><b>Erst fragen</b><br>Bei heiklen Abschnitten fragt der Browser, bevor ein Werkzeug den Wert bekommt.</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="../../docs/images/icons/eye.svg" width="22" alt=""><br><b>Protokoll</b><br>Wer wann was gelesen hat. Niemals die Werte.</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/clock.svg" width="22" alt=""><br><b>Ablaufdaten</b><br>Eine Erinnerung 14 Tage bevor ein Schlüssel abläuft.</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/copy.svg" width="22" alt=""><br><b>Saubere Zwischenablage</b><br>Ein kopierter Wert wird nach 30 Sekunden gelöscht.</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="../../docs/images/icons/import.svg" width="22" alt=""><br><b>Import und Export</b><br>Aus <code>.env</code>, Bitwarden und 1Password. Jeder Abschnitt wieder als <code>.env</code>.</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/palette.svg" width="22" alt=""><br><b>Eigene Ordnung</b><br>Kategorien, Farben und Symbole nach Wunsch.</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/code.svg" width="22" alt=""><br><b>Kommandozeile und MCP</b><br>Ein Secret in einem Befehl verwenden, ohne es zu sehen, auch aus KI-Werkzeugen.</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="../../docs/images/icons/book.svg" width="22" alt=""><br><b>Skills</b><br>Skills für Claude Code und Codex per Link oder Datei hinzufügen. Jeder wird zuerst auf Risiken geprüft.</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/globe.svg" width="22" alt=""><br><b>Sieben Sprachen</b><br>Englisch, Deutsch, Chinesisch, Ukrainisch, Polnisch, Französisch und Spanisch.</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/user.svg" width="22" alt=""><br><b>Privat</b><br>Kein Konto, kein Tracking. Online geht die App nur, wenn Sie Skills über einen Link hinzufügen oder aktualisieren.</td>
+</tr>
+</table>
 
 ## Installation
 
-Sie brauchen Python 3.11 oder neuer und git, unter macOS oder Linux. Unter Windows verwenden Sie WSL oder Docker.
+Sie brauchen Python 3.11 oder neuer unter macOS oder Linux, und git für Skills per Link. Unter Windows nutzen Sie WSL oder Docker.
 
 ```bash
-git clone https://github.com/vasylm1/secrets-webui.git
-cd secrets-webui
-./run.sh
+pipx install git+https://github.com/vasylm1/secrets-webui
+secrets-webui
 ```
 
-Öffnen Sie http://127.0.0.1:8766. Der erste Start dauert etwas länger, weil die Abhängigkeiten in `.venv` installiert werden. Beenden mit Strg+C.
+Öffnen Sie dann http://127.0.0.1:8766. Beenden mit Strg+C.
 
-### Mit Docker
+Aus dem Quellcode oder mit Docker:
+
+```bash
+git clone https://github.com/vasylm1/secrets-webui.git && cd secrets-webui
+./run.sh
+```
 
 ```bash
 mkdir -p ~/.secrets ~/.claude/skills ~/.codex/skills data
 HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose up --build
 ```
 
-## Verwendung
+### Ausprobieren
 
-1. Öffnen Sie **Secret hinzufügen oder ändern**, geben Sie Abschnitt (`github`), Schlüssel (`token`) und Wert ein und speichern Sie.
-2. Wählen Sie einen Abschnitt, um seine Schlüssel zu sehen. Jeden Wert können Sie anzeigen, kopieren, bearbeiten oder löschen.
-3. Für Skills öffnen Sie **Skills**, wählen **Quellen aktualisieren**, markieren Skills und importieren sie. Starten Sie in Ihrem Werkzeug eine neue Sitzung, um sie zu laden.
-
-Auch Skripte können ein Secret lesen:
+Beispieldaten in einem temporären Ordner, der beim Beenden verschwindet:
 
 ```bash
-TOKEN=$(curl -s "http://127.0.0.1:8766/api/secret?section=github&key=token" \
-  | python3 -c 'import json, sys; print(json.load(sys.stdin)["value"])')
+secrets-webui --demo
 ```
 
-Die vollständige API ist unter `/openapi.json` beschrieben.
+## Verwendung
 
-Schritt-für-Schritt-Hilfe und häufige Fragen: [User guide](../USER_GUIDE.md) (Englisch).
+1. Öffnen Sie **Secret hinzufügen oder ändern** und geben Sie Abschnitt (`github`), Schlüssel (`token`) und Wert ein. Oder wählen Sie **Aus Datei importieren**.
+2. Setzen Sie unter **Schutz** ein Hauptpasswort und erstellen Sie für jedes Werkzeug ein Token.
+3. Lesen Sie Secrets in Ihren Skripten. Der Wert geht an den Befehl und wird in dessen Ausgabe verborgen:
 
-## Einstellungen
+```bash
+export SECRETS_TOKEN=swt_...
+secret list
+secret run TOKEN=github.token -- sh -c 'curl -H "Authorization: Bearer $TOKEN" https://api.github.com/user'
+```
 
-Setzen Sie diese Umgebungsvariablen vor dem Start.
+KI-Werkzeuge nutzen dasselbe Token über MCP. Sie sehen die Namen, nie die Werte:
 
-| Name | Standard | Bedeutung |
-|---|---|---|
-| `SECRETS_DIR` | `~/.secrets` | Ordner mit `secrets.md` und `backups/` |
-| `PORT` | `8766` | Port auf 127.0.0.1 |
-| `SECRETS_BACKUPS` | `20` | Anzahl früherer Versionen; `0` schaltet Sicherungen aus |
-| `ALLOWED_HOSTS` | leer | Weitere erlaubte Hostnamen, durch Kommas getrennt |
+```bash
+claude mcp add secrets -e SECRETS_TOKEN=swt_... -- secrets-webui-mcp
+```
 
-Für eigene Skill-Quellen kopieren Sie `sources.example.json` nach `data/sources.json` und passen die Datei an.
+Schritt-für-Schritt-Hilfe, Einstellungen und häufige Fragen: [Benutzerhandbuch](../../docs/USER_GUIDE.md) (Englisch).
 
 ## Sicherheit
 
-- **Die Datei ist nicht verschlüsselt.** `secrets.md` ist reiner Text, den nur Ihr Benutzerkonto lesen kann. Aktivieren Sie die Festplattenverschlüsselung und halten Sie den Ordner aus der Cloud-Synchronisierung heraus.
-- **Es gibt keine Anmeldung.** Jedes Programm unter Ihrem Konto kann die Secrets lesen. Machen Sie die App nicht im Netzwerk erreichbar.
-- **Websites bleiben draußen.** Anfragen von anderen Seiten und von unbekannten Hostnamen werden abgelehnt.
-- **Gelöschte Secrets bleiben in den Sicherungen**, bis neuere Versionen sie ersetzen. Ist ein Secret bekannt geworden, ändern Sie es beim Anbieter.
-- **Die Skill-Prüfung ist eine Mustersuche.** Sie findet häufige Probleme, beweist aber nicht, dass ein Skill sicher ist.
+- **Ohne Hauptpasswort ist der Tresor eine Klartextdatei.** Jedes Programm unter Ihrem Konto kann sie lesen. Tokens und Rückfragen funktionieren nur mit Passwort.
+- **Ein vergessenes Passwort kann niemand wiederherstellen.**
+- **Der Befehl entscheidet, was mit dem Wert geschieht.** Eine verborgene Ausgabe hindert ihn nicht daran, den Wert zu versenden. Erlauben Sie nur, was Sie für vertrauenswürdig halten.
+- **Lassen Sie die App auf Ihrem Rechner.** Sie ist nicht für den Zugriff aus einem Netzwerk gedacht.
+- **Die Skill-Prüfung sucht nach Mustern.** Sie beweist nicht, dass ein Skill sicher ist.
 
-Sicherheitsproblem gefunden? Siehe [SECURITY.md](../../SECURITY.md) (Englisch).
+Details und wie Sie ein Problem melden: [SECURITY.md](../../SECURITY.md) (Englisch).
 
-## Entwicklung
+## Mitmachen
 
-```bash
-python3 -m venv .venv
-.venv/bin/pip install -r requirements-dev.txt
-.venv/bin/python -m pytest
-```
-
-Siehe [CONTRIBUTING.md](../../CONTRIBUTING.md) (Englisch).
+Fehlerberichte, Ideen und bessere Übersetzungen sind willkommen: [CONTRIBUTING.md](../../CONTRIBUTING.md).
 
 ## Lizenz
 
-Copyright (C) 2026 vasylm1. Freie Software unter der [GNU Affero General Public License v3.0 oder neuer](../../LICENSE). Sie dürfen sie nutzen, untersuchen, ändern und weitergeben. Wenn Sie sie verbreiten oder anderen eine geänderte Version über ein Netzwerk bereitstellen, müssen Sie den Quellcode unter derselben Lizenz anbieten. Es gibt keine Gewährleistung. Verbindlich ist der englische Lizenztext.
+Copyright (C) 2026 vasylm1. Freie Software unter der [GNU Affero General Public License v3.0 oder neuer](../../LICENSE). Sie dürfen sie nutzen, untersuchen, ändern und weitergeben. Wenn Sie sie verbreiten oder andere eine geänderte Version über ein Netzwerk nutzen lassen, müssen Sie den Quellcode unter derselben Lizenz anbieten. Es gibt keine Gewährleistung.

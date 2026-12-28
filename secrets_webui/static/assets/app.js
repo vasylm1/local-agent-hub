@@ -76,9 +76,10 @@
     },
     date(iso, options) { return new Intl.DateTimeFormat(i18n.code, options || { dateStyle: 'medium' }).format(new Date(iso)); },
 
-    /* Over plain http on another host there is no clipboard API, only the old command. */
+    /* Without the clipboard API (plain http on another host, or not allowed) the old
+       command still copies. True when the clipboard can also be cleared later. */
     async copy(text) {
-      if (navigator.clipboard) return navigator.clipboard.writeText(text);
+      if (navigator.clipboard) { try { await navigator.clipboard.writeText(text); return true; } catch (e) {} }
       const area = document.createElement('textarea');
       area.value = text; area.className = 'offscreen';
       (document.querySelector('dialog[open]') || document.body).append(area);
@@ -86,14 +87,15 @@
       const ok = document.execCommand('copy');
       area.remove();
       if (!ok) throw new Error('clipboard');
+      return false;
     },
     /* Browsers only let the front window change the clipboard, so a missed
        moment is caught up when the window comes back. */
     async copySecret(text, ref) {
-      await ui.copy(text);
+      const clearable = await ui.copy(text);
       clearTimeout(clearing);
       due = false;
-      if (!navigator.clipboard) return ui.toast(t('ref_copied', { ref }));
+      if (!clearable) return ui.toast(t('ref_copied', { ref }));
       ui.toast(t('value_copied'));
       clearing = setTimeout(() => { due = true; clearClipboard(); }, CLEAR_MS);
     },

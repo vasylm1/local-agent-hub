@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.0
+
+- A master password can encrypt the vault, its backups and the activity log.
+- Each script or AI tool can have its own token, limited to the sections you choose.
+- Sections can ask you in the browser before a tool gets a value.
+- The Protection page shows who read what and when.
+- Expiry dates with a reminder 14 days before.
+- Copied values are cleared from the clipboard after 30 seconds.
+- Import from `.env`, Bitwarden and 1Password. Export a section as `.env`.
+- Your own categories, colours and icons.
+- New commands: `secret` uses a value without showing it, `secrets-webui-mcp` does the same for AI tools.
+- Skills come only from links and files that you add. There are no preset sources any more.
+- Install with `pipx`. `secrets-webui --demo` starts with made-up data.
+
 ## 1.0.0
 
 First public version.

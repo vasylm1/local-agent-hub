@@ -7,12 +7,18 @@ For larger changes, open an issue first so we can agree on the idea. By sending 
 - Tests: `.venv/bin/python -m pytest`. They use temporary folders and never touch your own vault.
 - Browser tests: `.venv/bin/pip install playwright && .venv/bin/playwright install chromium`, then run the tests again. Without Playwright they are skipped.
 - Add a test that fails before the fix and passes after it.
-- Interface texts live in `static/assets/i18n/`. Every language needs every text; the tests check this.
+- Interface texts live in `secrets_webui/static/assets/i18n/`. Every language needs every text; the tests check this.
 - Pages load nothing from outside and contain no inline scripts.
 
-| File | Purpose |
+| File in `secrets_webui/` | Purpose |
 |---|---|
-| `app.py` | Secrets API and pages |
+| `app.py` | API and pages |
 | `guard.py` | Refuses other websites, sets security headers |
-| `vault.py`, `secretstore.py` | Storage with locks and backups; the file format |
+| `access.py` | Sessions, tokens, questions and the activity log |
+| `vault.py`, `crypto.py`, `secretstore.py` | Storage with locks and backups; encryption; the plain file format |
+| `transfer.py` | Import and export |
 | `skills_api.py`, `skills_scan.py`, `skills_install.py` | Skill catalog, safety scan, command line installer |
+| `client.py`, `cli.py`, `mcp_server.py` | The `secret` command and the MCP server |
+| `demo.py` | Made-up data for `--demo` |
+
+`demo/` builds the online demo: the same pages with a pretend server inside them. When an endpoint changes, change `demo/fake-api.js` too.

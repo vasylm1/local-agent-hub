@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/banner-dark.svg">
+  <img src="../../docs/images/banner-light.svg" alt="Local Secrets Manager" width="100%">
+</picture>
+
 # Local Secrets Manager
 
 [![Tests](https://github.com/vasylm1/secrets-webui/actions/workflows/tests.yml/badge.svg)](https://github.com/vasylm1/secrets-webui/actions/workflows/tests.yml)
@@ -6,87 +11,100 @@
 
 [English](../../README.md) · [Deutsch](README.de.md) · [简体中文](README.zh.md) · [Українська](README.uk.md) · [Polski](README.pl.md) · [Français](README.fr.md) · **Español**
 
-Una pequeña aplicación web que guarda tus claves de API, tokens y contraseñas en un solo archivo en tu propio equipo. También instala habilidades (skills) para Claude Code y Codex, y antes analiza los riesgos de cada una.
+Guarda tus claves de API, tokens y contraseñas en una bóveda cifrada en tu propio ordenador. Tus scripts y herramientas de IA reciben solo lo que permites.
 
-![La página de secretos con datos de ejemplo](../images/secrets.png)
+![Buscar y copiar una clave, definir una contraseña maestra, crear un token y responder a la pregunta de una herramienta](../../docs/images/demo.gif)
 
 ## Qué hace
 
-- **Secretos:** los valores están ocultos hasta que eliges Mostrar y se ocultan de nuevo a los 45 segundos. Búsqueda, copia, edición y valores de varias líneas, como claves SSH.
-- **Copias de seguridad:** cada cambio guarda antes la versión anterior. Se conservan las 20 más recientes.
-- **Habilidades:** descarga habilidades de los repositorios git que elijas, busca patrones de riesgo y las copia en Claude Code y Codex.
-- **Siete idiomas:** inglés, alemán, chino, ucraniano, polaco, francés y español. Los resultados del análisis y las descripciones quedan en su idioma original.
-- **Privacidad:** sin cuenta, sin seguimiento y sin peticiones externas. La aplicación solo se conecta a internet cuando eliges Actualizar fuentes.
+<table>
+<tr>
+<td width="33%" valign="top"><img src="../../docs/images/icons/lock.svg" width="22" alt=""><br><b>Cifrado</b><br>Una contraseña maestra cifra la bóveda con AES-256. Opcional, pero recomendable.</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/shield.svg" width="22" alt=""><br><b>Un token por herramienta</b><br>Cada script o herramienta de IA tiene su token y lee solo las secciones elegidas.</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/bell.svg" width="22" alt=""><br><b>Preguntarme antes</b><br>En las secciones delicadas el navegador te pregunta antes de dar el valor a una herramienta.</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="../../docs/images/icons/eye.svg" width="22" alt=""><br><b>Registro de actividad</b><br>Quién leyó qué y cuándo. Nunca los valores.</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/clock.svg" width="22" alt=""><br><b>Fechas de caducidad</b><br>Un aviso 14 días antes de que caduque una clave.</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/copy.svg" width="22" alt=""><br><b>Portapapeles limpio</b><br>Un valor copiado se borra a los 30 segundos.</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="../../docs/images/icons/import.svg" width="22" alt=""><br><b>Importar y exportar</b><br>Desde <code>.env</code>, Bitwarden y 1Password. Cualquier sección a <code>.env</code>.</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/palette.svg" width="22" alt=""><br><b>Tu propio orden</b><br>Categorías, colores e iconos a tu gusto.</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/code.svg" width="22" alt=""><br><b>Línea de comandos y MCP</b><br>Usa un secreto en un comando sin verlo, también desde herramientas de IA.</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="../../docs/images/icons/book.svg" width="22" alt=""><br><b>Habilidades</b><br>Añade habilidades para Claude Code y Codex con un enlace o un archivo. Cada una se analiza primero.</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/globe.svg" width="22" alt=""><br><b>Siete idiomas</b><br>Inglés, alemán, chino, ucraniano, polaco, francés y español.</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/user.svg" width="22" alt=""><br><b>Privado</b><br>Sin cuenta ni seguimiento. Solo se conecta a internet cuando añades o actualizas habilidades desde un enlace.</td>
+</tr>
+</table>
 
 ## Instalación
 
-Necesitas Python 3.11 o posterior y git, en macOS o Linux. En Windows, usa WSL o Docker.
+Necesitas Python 3.11 o posterior en macOS o Linux, y git para las habilidades desde un enlace. En Windows usa WSL o Docker.
 
 ```bash
-git clone https://github.com/vasylm1/secrets-webui.git
-cd secrets-webui
-./run.sh
+pipx install git+https://github.com/vasylm1/secrets-webui
+secrets-webui
 ```
 
-Abre http://127.0.0.1:8766. El primer inicio tarda un poco más porque instala las dependencias en `.venv`. Detén la aplicación con Ctrl+C.
+Después abre http://127.0.0.1:8766. Para parar, Ctrl+C.
 
-### Con Docker
+Desde el código fuente o con Docker:
+
+```bash
+git clone https://github.com/vasylm1/secrets-webui.git && cd secrets-webui
+./run.sh
+```
 
 ```bash
 mkdir -p ~/.secrets ~/.claude/skills ~/.codex/skills data
 HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose up --build
 ```
 
-## Uso
+### Probar
 
-1. Abre **Añadir o actualizar un secreto**, escribe una sección (`github`), una clave (`token`) y el valor, y guarda.
-2. Elige una sección para ver sus claves. Puedes mostrar, copiar, editar o eliminar cada valor.
-3. Para las habilidades, abre **Habilidades**, elige **Actualizar fuentes**, selecciónalas e impórtalas. Inicia una sesión nueva en tu herramienta para cargarlas.
-
-Los scripts también pueden leer un secreto:
+Datos inventados en una carpeta temporal que desaparece al parar:
 
 ```bash
-TOKEN=$(curl -s "http://127.0.0.1:8766/api/secret?section=github&key=token" \
-  | python3 -c 'import json, sys; print(json.load(sys.stdin)["value"])')
+secrets-webui --demo
 ```
 
-La API completa se describe en `/openapi.json`.
+## Uso
 
-Ayuda paso a paso y preguntas frecuentes: [User guide](../USER_GUIDE.md) (en inglés).
+1. Abre **Añadir o actualizar un secreto** e introduce una sección (`github`), una clave (`token`) y el valor. O elige **Importar desde un archivo**.
+2. Define una contraseña maestra en **Protección** y crea un token para cada herramienta.
+3. Lee secretos en tus scripts. El valor llega al comando y se oculta en su salida:
 
-## Ajustes
+```bash
+export SECRETS_TOKEN=swt_...
+secret list
+secret run TOKEN=github.token -- sh -c 'curl -H "Authorization: Bearer $TOKEN" https://api.github.com/user'
+```
 
-Define estas variables de entorno antes de iniciar.
+Las herramientas de IA usan el mismo token a través de MCP. Ven los nombres, nunca los valores:
 
-| Nombre | Por defecto | Significado |
-|---|---|---|
-| `SECRETS_DIR` | `~/.secrets` | Carpeta con `secrets.md` y `backups/` |
-| `PORT` | `8766` | Puerto en 127.0.0.1 |
-| `SECRETS_BACKUPS` | `20` | Versiones anteriores que se conservan; `0` desactiva las copias |
-| `ALLOWED_HOSTS` | vacío | Otros nombres de host aceptados, separados por comas |
+```bash
+claude mcp add secrets -e SECRETS_TOKEN=swt_... -- secrets-webui-mcp
+```
 
-Para elegir tus propias fuentes de habilidades, copia `sources.example.json` en `data/sources.json` y edítalo.
+Ayuda paso a paso, ajustes y preguntas frecuentes: [guía](../../docs/USER_GUIDE.md) (en inglés).
 
 ## Seguridad
 
-- **El archivo no está cifrado.** `secrets.md` es texto sin formato que solo tu cuenta puede leer. Activa el cifrado del disco y no sincronices la carpeta con la nube.
-- **No hay inicio de sesión.** Cualquier programa que se ejecute con tu cuenta puede leer los secretos. No hagas la aplicación accesible desde la red.
-- **Los sitios web no tienen acceso.** Se rechazan las peticiones de otros sitios y de nombres de host desconocidos.
-- **Los secretos eliminados siguen en las copias** hasta que versiones más nuevas las sustituyen. Si un secreto se ha filtrado, cámbialo en el servicio que lo emitió.
-- **El análisis de habilidades es una búsqueda de patrones.** Detecta problemas comunes, pero no demuestra que una habilidad sea segura.
+- **Sin contraseña maestra, la bóveda es un archivo de texto legible.** Cualquier programa de tu cuenta puede leerlo. Los tokens y las preguntas requieren contraseña.
+- **Nadie puede recuperar una contraseña olvidada.**
+- **El comando decide qué pasa con el valor.** Ocultar la salida no impide que lo envíe a otro sitio. Permite solo lo que sea de confianza.
+- **Mantén la aplicación en tu ordenador.** No está hecha para ser accesible desde una red.
+- **El análisis de habilidades busca patrones.** No demuestra que una habilidad sea segura.
 
-¿Has encontrado un problema de seguridad? Consulta [SECURITY.md](../../SECURITY.md) (en inglés).
+Detalles y cómo informar de un problema: [SECURITY.md](../../SECURITY.md) (en inglés).
 
-## Desarrollo
+## Participar
 
-```bash
-python3 -m venv .venv
-.venv/bin/pip install -r requirements-dev.txt
-.venv/bin/python -m pytest
-```
-
-Consulta [CONTRIBUTING.md](../../CONTRIBUTING.md) (en inglés).
+Se agradecen informes de errores, ideas y mejores traducciones: [CONTRIBUTING.md](../../CONTRIBUTING.md).
 
 ## Licencia
 
-Copyright (C) 2026 vasylm1. Software libre bajo la [Licencia Pública General Affero de GNU v3.0 o posterior](../../LICENSE). Puedes usarlo, estudiarlo, modificarlo y compartirlo. Si lo distribuyes, o si das acceso a una versión modificada a través de una red, debes ofrecer el código fuente con la misma licencia. No tiene garantía. El texto que vale es el inglés.
+Copyright (C) 2026 vasylm1. Software libre bajo la [GNU Affero General Public License v3.0 o posterior](../../LICENSE). Puedes usarlo, estudiarlo, modificarlo y compartirlo. Si lo distribuyes, o dejas que otros usen una versión modificada a través de una red, debes ofrecerles el código fuente bajo la misma licencia. Sin garantía.

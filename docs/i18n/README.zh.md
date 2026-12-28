@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/banner-dark.svg">
+  <img src="../../docs/images/banner-light.svg" alt="Local Secrets Manager" width="100%">
+</picture>
+
 # Local Secrets Manager
 
 [![Tests](https://github.com/vasylm1/secrets-webui/actions/workflows/tests.yml/badge.svg)](https://github.com/vasylm1/secrets-webui/actions/workflows/tests.yml)
@@ -6,87 +11,100 @@
 
 [English](../../README.md) · [Deutsch](README.de.md) · **简体中文** · [Українська](README.uk.md) · [Polski](README.pl.md) · [Français](README.fr.md) · [Español](README.es.md)
 
-一个小型网页应用，把您的 API 密钥、令牌和密码保存在自己电脑上的一个文件里。它还能为 Claude Code 和 Codex 安装技能，并在安装前逐一扫描风险。
+将您的 API 密钥、令牌和密码保存在自己电脑上的一个加密保险库中。脚本和 AI 工具只能获得您允许的内容。
 
-![使用示例数据的密钥页面](../images/secrets.png)
+![搜索并复制密钥、设置主密码、创建令牌并回应工具的请求](../../docs/images/demo.gif)
 
 ## 功能
 
-- **密钥：** 值默认隐藏，点击“显示”后可见，45 秒后重新隐藏。支持搜索、复制、编辑，以及 SSH 密钥等多行内容。
-- **备份：** 每次修改前都会保存上一个版本，保留最近 20 个。
-- **技能：** 从您选择的 git 仓库下载技能，扫描危险模式，并复制到 Claude Code 和 Codex。
-- **七种语言：** 英语、德语、中文、乌克兰语、波兰语、法语和西班牙语。扫描结果和技能说明保留原文。
-- **隐私：** 无需账号，没有跟踪，也没有外部请求。只有点击“更新来源”时才会联网。
+<table>
+<tr>
+<td width="33%" valign="top"><img src="../../docs/images/icons/lock.svg" width="22" alt=""><br><b>加密</b><br>主密码使用 AES-256 加密保险库。可选，但建议启用。</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/shield.svg" width="22" alt=""><br><b>每个工具一个令牌</b><br>每个脚本或 AI 工具都有自己的令牌，只能读取您选择的分组。</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/bell.svg" width="22" alt=""><br><b>先询问我</b><br>对于敏感分组，工具获得值之前浏览器会先询问您。</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="../../docs/images/icons/eye.svg" width="22" alt=""><br><b>活动记录</b><br>谁在何时读取了什么。从不记录值。</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/clock.svg" width="22" alt=""><br><b>到期日期</b><br>密钥到期前 14 天提醒。</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/copy.svg" width="22" alt=""><br><b>清空剪贴板</b><br>复制的值会在 30 秒后清除。</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="../../docs/images/icons/import.svg" width="22" alt=""><br><b>导入和导出</b><br>支持 <code>.env</code>、Bitwarden 和 1Password。任意分组可导出为 <code>.env</code>。</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/palette.svg" width="22" alt=""><br><b>自定义整理</b><br>自选类别、颜色和图标。</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/code.svg" width="22" alt=""><br><b>命令行和 MCP</b><br>在命令中使用密钥而无需看到它，AI 工具同样适用。</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="../../docs/images/icons/book.svg" width="22" alt=""><br><b>技能</b><br>通过链接或文件为 Claude Code 和 Codex 添加技能。每个技能都会先进行风险扫描。</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/globe.svg" width="22" alt=""><br><b>七种语言</b><br>英语、德语、中文、乌克兰语、波兰语、法语和西班牙语。</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/user.svg" width="22" alt=""><br><b>私密</b><br>无需账户，没有跟踪。仅在您通过链接添加或更新技能时联网。</td>
+</tr>
+</table>
 
 ## 安装
 
-需要 macOS 或 Linux，以及 Python 3.11 或更高版本和 git。Windows 用户请使用 WSL 或 Docker。
+需要 macOS 或 Linux 上的 Python 3.11 或更高版本；通过链接添加技能还需要 git。Windows 请使用 WSL 或 Docker。
 
 ```bash
-git clone https://github.com/vasylm1/secrets-webui.git
-cd secrets-webui
-./run.sh
+pipx install git+https://github.com/vasylm1/secrets-webui
+secrets-webui
 ```
 
-打开 http://127.0.0.1:8766 。首次启动会把依赖安装到 `.venv`，因此稍慢一些。按 Ctrl+C 停止。
+然后打开 http://127.0.0.1:8766。按 Ctrl+C 停止。
 
-### 使用 Docker
+从源代码运行，或使用 Docker：
+
+```bash
+git clone https://github.com/vasylm1/secrets-webui.git && cd secrets-webui
+./run.sh
+```
 
 ```bash
 mkdir -p ~/.secrets ~/.claude/skills ~/.codex/skills data
 HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose up --build
 ```
 
-## 使用方法
+### 试用
 
-1. 打开**添加或更新密钥**，输入分组（`github`）、键名（`token`）和值，然后保存。
-2. 点击分组查看其中的键。每个值都可以显示、复制、编辑或删除。
-3. 安装技能时，打开**技能**，点击**更新来源**，选择技能并导入。在您的工具中开启新会话即可加载。
-
-脚本也可以读取密钥：
+使用临时文件夹中的示例数据，停止后自动删除：
 
 ```bash
-TOKEN=$(curl -s "http://127.0.0.1:8766/api/secret?section=github&key=token" \
-  | python3 -c 'import json, sys; print(json.load(sys.stdin)["value"])')
+secrets-webui --demo
 ```
 
-完整的 API 说明见 `/openapi.json`。
+## 使用
 
-分步帮助和常见问题：[User guide](../USER_GUIDE.md)（英文）。
+1. 打开**添加或更新密钥**，输入分组（`github`）、键（`token`）和值。也可以选择**从文件导入**。
+2. 在**保护**页面设置主密码，然后为每个工具创建令牌。
+3. 在脚本中读取密钥。值会传给命令，并在其输出中隐藏：
 
-## 设置
+```bash
+export SECRETS_TOKEN=swt_...
+secret list
+secret run TOKEN=github.token -- sh -c 'curl -H "Authorization: Bearer $TOKEN" https://api.github.com/user'
+```
 
-启动应用前设置以下环境变量。
+AI 工具通过 MCP 使用同样的令牌。它们能看到名称，但看不到值：
 
-| 名称 | 默认值 | 含义 |
-|---|---|---|
-| `SECRETS_DIR` | `~/.secrets` | 存放 `secrets.md` 和 `backups/` 的文件夹 |
-| `PORT` | `8766` | 127.0.0.1 上的端口 |
-| `SECRETS_BACKUPS` | `20` | 保留的历史版本数；`0` 表示关闭备份 |
-| `ALLOWED_HOSTS` | 空 | 额外允许的主机名，用逗号分隔 |
+```bash
+claude mcp add secrets -e SECRETS_TOKEN=swt_... -- secrets-webui-mcp
+```
 
-如需自定义技能来源，请把 `sources.example.json` 复制为 `data/sources.json` 并编辑。
+分步说明、设置和常见问题：[用户指南](../../docs/USER_GUIDE.md)（英文）。
 
 ## 安全
 
-- **文件未加密。** `secrets.md` 是纯文本，只有您的用户账户可以读取。请开启磁盘加密，并且不要把该文件夹放入云同步。
-- **没有登录功能。** 您账户下运行的任何程序都能读取密钥。请勿让网络上的其他设备访问本应用。
-- **阻止其他网站访问。** 来自其他网站和未知主机名的请求会被拒绝。
-- **已删除的密钥仍留在备份中**，直到被更新的版本取代。如果密钥已泄露，请在签发它的服务中更换。
-- **技能扫描只是模式搜索。** 它能发现常见问题，但不能证明技能是安全的。
+- **没有主密码时，保险库是明文文件。** 您账户下的任何程序都能读取。令牌和询问功能需要密码。
+- **忘记密码后无人可以找回。**
+- **如何处理值由命令决定。** 隐藏输出并不能阻止命令把值发送出去。只允许您信任的命令。
+- **请只在本机使用。** 本应用不适合通过网络访问。
+- **技能扫描只是查找模式。** 它不能证明技能是安全的。
 
-发现安全问题？请参阅 [SECURITY.md](../../SECURITY.md)（英文）。
+详细信息和问题报告方式：[SECURITY.md](../../SECURITY.md)（英文）。
 
-## 开发
+## 参与
 
-```bash
-python3 -m venv .venv
-.venv/bin/pip install -r requirements-dev.txt
-.venv/bin/python -m pytest
-```
-
-请参阅 [CONTRIBUTING.md](../../CONTRIBUTING.md)（英文）。
+欢迎提交错误报告、想法和更好的翻译：[CONTRIBUTING.md](../../CONTRIBUTING.md)。
 
 ## 许可证
 
-Copyright (C) 2026 vasylm1。本软件是自由软件，采用 [GNU Affero 通用公共许可证 v3.0 或更高版本](../../LICENSE)。您可以使用、研究、修改和分享。如果您分发本软件，或通过网络让他人使用修改后的版本，则必须以相同许可证提供源代码。不提供任何担保。以英文许可证文本为准。
+Copyright (C) 2026 vasylm1。本软件是自由软件，采用 [GNU Affero 通用公共许可证 v3.0 或更高版本](../../LICENSE)。您可以使用、研究、修改和分享。如果您分发它，或让他人通过网络使用修改后的版本，则必须以相同许可证提供源代码。不提供任何担保。
