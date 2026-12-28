@@ -275,3 +275,7 @@ pre.preview { margin: 8px 0 0; padding: 12px; background: var(--code); border: 1
 .group__acts .ds-btn { padding-inline: 8px; font-size: var(--text-xs); }
 .parts { margin: 0; }
 .parts .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+.pref { display: grid; grid-template-columns: minmax(0, 1fr) minmax(130px, 210px); gap: var(--space-3); align-items: center; }
+#prefForm { max-width: none; gap: var(--space-3); }
+.scroll { max-height: 300px; overflow: auto; }
+.token:last-child { border-bottom: 0; }

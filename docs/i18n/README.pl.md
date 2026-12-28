@@ -26,7 +26,7 @@ Przechowuje klucze API, tokeny i hasła w jednym zaszyfrowanym sejfie na Twoim k
 <tr>
 <td width="33%" valign="top"><img src="../../docs/images/icons/eye.svg" width="22" alt=""><br><b>Dziennik aktywności</b><br>Kto, co i kiedy odczytał. Nigdy same wartości.</td>
 <td width="33%" valign="top"><img src="../../docs/images/icons/clock.svg" width="22" alt=""><br><b>Daty ważności</b><br>Przypomnienie 14 dni przed wygaśnięciem klucza.</td>
-<td width="33%" valign="top"><img src="../../docs/images/icons/copy.svg" width="22" alt=""><br><b>Czysty schowek</b><br>Skopiowana wartość znika po 30 sekundach.</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/refresh.svg" width="22" alt=""><br><b>Kopie zapasowe</b><br>Zachowuje 20 poprzednich wersji. Przywracasz jednym kliknięciem.</td>
 </tr>
 <tr>
 <td width="33%" valign="top"><img src="../../docs/images/icons/import.svg" width="22" alt=""><br><b>Import i eksport</b><br>Z <code>.env</code>, Bitwarden i 1Password. Każda sekcja z powrotem do <code>.env</code>.</td>

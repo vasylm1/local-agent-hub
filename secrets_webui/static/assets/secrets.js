@@ -4,8 +4,6 @@ const sectionsEl = $('sections'), sectionListEl = $('sectionList'), searchEl = $
 const countEl = $('count'), toggleAllBtn = $('toggleAll'), revealAllBtn = $('revealAll');
 const { icon, esc, toast } = ui;
 
-const REMASK_MS = 45000;
-const WARN_DAYS = 14;
 let DATA = {};
 let META = { expires: {}, style: {}, ask: [] };
 let isProtected = false;
@@ -34,8 +32,8 @@ async function loadSections() {
     if (!res.ok) throw new Error(res.statusText);
     DATA = await res.json();
     const meta = await fetch('/api/meta');
-    if (meta.ok) META = await meta.json();
     isProtected = (await ui.status).protected;
+    if (meta.ok) { META = await meta.json(); ui.prefs = META.prefs; }
   } catch (e) {
     sectionsEl.innerHTML = `<div class="ds-alert ds-alert--danger" role="alert"><span class="ds-alert__mark">!</span><div><div class="ds-alert__title">${esc(t('load_failed'))}</div><div class="ds-alert__body">${esc(e.message)}. <a class="ds-alert__link" href="#" id="retry">${esc(t('try_again'))}</a></div></div></div>`;
     $('retry').onclick = (ev) => { ev.preventDefault(); loadSections(); };
@@ -227,7 +225,7 @@ function renderRow(section, key, q) {
   const expires = (META.expires[section] || {})[key];
   if (expires) {
     const badge = document.createElement('span');
-    badge.className = 'ds-badge ds-badge--' + (daysLeft(expires) < 0 ? 'danger' : daysLeft(expires) <= WARN_DAYS ? 'warning' : 'success');
+    badge.className = 'ds-badge ds-badge--' + (daysLeft(expires) < 0 ? 'danger' : daysLeft(expires) <= ui.prefs.remind_days ? 'warning' : 'success');
     badge.textContent = expiryText(expires);
     keyEl.append(badge);
   }
@@ -255,7 +253,7 @@ function renderRow(section, key, q) {
     if (v.includes('\n')) valEl.classList.add('multiline');
     setBtn(showBtn, t('hide'), 'eye'); showBtn.setAttribute('aria-label', `${t('hide')} ${ref}`);
     clearTimeout(remaskTimer);
-    remaskTimer = setTimeout(mask, REMASK_MS);
+    remaskTimer = setTimeout(mask, ui.prefs.hide_seconds * 1000);
   }
   async function fetchValue() {
     const res = await fetch(`/api/secret?${new URLSearchParams({ section, key })}`);
@@ -313,7 +311,7 @@ function expiryText(iso) { return t(daysLeft(iso) < 0 ? 'expired' : 'valid_until
 function renderExpiring() {
   const soon = [];
   for (const [section, dates] of Object.entries(META.expires)) {
-    for (const [key, iso] of Object.entries(dates)) if ((DATA[section] || []).includes(key) && daysLeft(iso) <= WARN_DAYS) soon.push([iso, `${section}.${key}`]);
+    for (const [key, iso] of Object.entries(dates)) if ((DATA[section] || []).includes(key) && daysLeft(iso) <= ui.prefs.remind_days) soon.push([iso, `${section}.${key}`]);
   }
   const box = $('expiring');
   box.hidden = !soon.length;
@@ -346,13 +344,7 @@ async function customize(name) {
 }
 async function exportSection(name) {
   if (!(await ui.confirm({ title: `${t('export_env')}: ${name}`, body: t('export_body'), action: t('export_env') }))) return;
-  const res = await fetch(`/api/export?${new URLSearchParams({ section: name })}`);
-  if (!res.ok) { toast(t('read_failed', { error: await ui.reason(res) }), 'err'); return; }
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(await res.blob());
-  link.download = (slug(name) || 'section') + '.env';
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+  try { await ui.download(`/api/export?${new URLSearchParams({ section: name })}`, (slug(name) || 'section') + '.env'); } catch (e) { toast(t('read_failed', { error: e.message }), 'err'); }
 }
 let importing = null;
 $('importFile').addEventListener('change', async (e) => {

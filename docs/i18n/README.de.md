@@ -26,7 +26,7 @@ Bewahrt Ihre API-Schlüssel, Tokens und Passwörter in einem verschlüsselten Tr
 <tr>
 <td width="33%" valign="top"><img src="../../docs/images/icons/eye.svg" width="22" alt=""><br><b>Protokoll</b><br>Wer wann was gelesen hat. Niemals die Werte.</td>
 <td width="33%" valign="top"><img src="../../docs/images/icons/clock.svg" width="22" alt=""><br><b>Ablaufdaten</b><br>Eine Erinnerung 14 Tage bevor ein Schlüssel abläuft.</td>
-<td width="33%" valign="top"><img src="../../docs/images/icons/copy.svg" width="22" alt=""><br><b>Saubere Zwischenablage</b><br>Ein kopierter Wert wird nach 30 Sekunden gelöscht.</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/refresh.svg" width="22" alt=""><br><b>Sicherungen</b><br>Die letzten 20 Versionen bleiben erhalten. Wiederherstellen mit einem Klick.</td>
 </tr>
 <tr>
 <td width="33%" valign="top"><img src="../../docs/images/icons/import.svg" width="22" alt=""><br><b>Import und Export</b><br>Aus <code>.env</code>, Bitwarden und 1Password. Jeder Abschnitt wieder als <code>.env</code>.</td>

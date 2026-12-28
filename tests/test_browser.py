@@ -253,7 +253,7 @@ def test_password_token_question_and_lock(open_page, tmp_path):
         page.check("dialog [name=ask]")
         page.click("dialog [value=yes]")
         expect(page.locator(".group__count")).to_contain_text("asks first")
-        for button, status in (("deny", 403), ("0", 200)):
+        for button, status in (("deny", 403), ("allow", 200)):
             answers = []
             tool = threading.Thread(target=lambda: answers.append(call(url, "GET", "/api/secret?section=bank&key=pin", token=token)))
             tool.start()
@@ -272,7 +272,7 @@ def test_password_token_question_and_lock(open_page, tmp_path):
         assert call(url, "GET", "/api/secret?section=bank&key=pin", token=token)[0] == 423
         page.fill("dialog [name=password]", "a long password")
         page.click("dialog [value=yes]")
-        expect(page.locator(".token")).to_contain_text("backup job")
+        expect(page.locator("#tokList")).to_contain_text("backup job")
         page.click("#pwOff")
         page.fill("dialog [name=password]", "a long password")
         page.click("dialog [value=yes]")
@@ -308,3 +308,25 @@ def test_hidden_labels_stay_hidden_and_there_is_an_icon(open_page):
             assert label.bounding_box()["width"] <= 1
         icon = page.locator("link[rel=icon]").get_attribute("href")
         assert page.request.get(page.url.split("/skills")[0].rstrip("/") + icon).headers["content-type"].startswith("image/svg")
+
+
+def test_preferences_and_restore(open_page, tmp_path):
+    with running_app(tmp_path) as (url, _):
+        put(url, "shop", "key", "old value")
+        put(url, "shop", "key", "new value")
+        page = open_page("/access", base=url)
+        expect(page.locator("#bakList")).to_contain_text("Different from now: shop.key")
+        page.click("#bakList button")
+        page.click("dialog [value=yes]")
+        expect(page.locator("#log")).to_contain_text("restored")
+        assert call(url, "GET", "/api/secret?section=shop&key=key")[1] == {"value": "old value"}
+        page.select_option("[name=hide_seconds]", "15")
+        page.select_option("[name=allow_minutes]", "60")
+        expect(page.locator("#toast")).to_have_text("Saved")
+        page.clock.install()
+        page.goto(url + "/")
+        page.click(".group__head")
+        page.click("[aria-label='Show shop.key']")
+        expect(page.locator(".val")).to_have_text("old value")
+        page.clock.run_for(16000)
+        expect(page.locator(".val")).to_have_text("•" * 8)

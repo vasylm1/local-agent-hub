@@ -85,6 +85,49 @@ $('tokForm').onsubmit = async (e) => {
   } catch (err) { problem('tokErr', err.message); }
 };
 
+async function showPrefs() {
+  const { prefs } = await ui.send('GET', '/api/meta');
+  ui.prefs = prefs;
+  const time = (n) => n ? (n < 120 ? ui.amount(n, 'second') : ui.amount(n / 60, 'minute')) : t('never');
+  const choices = { clipboard_seconds: [[15, 30, 60, 120, 0], time], hide_seconds: [[15, 45, 120, 300], time],
+    remind_days: [[7, 14, 30, 60], (n) => ui.amount(n, 'day')], backups: [[0, 5, 20, 50, 100], String] };
+  const form = $('prefForm');
+  form.allow_minutes.innerHTML = ui.allowOptions(prefs.allow_minutes);
+  for (const [name, [values, label]] of Object.entries(choices)) {
+    if (!values.includes(prefs[name])) values.unshift(prefs[name]);  // set through SECRETS_BACKUPS
+    form[name].replaceChildren(...values.map(v => new Option(label(v), v, false, v === prefs[name])));
+  }
+}
+$('prefForm').onchange = async (e) => {
+  try { await ui.send('PUT', '/api/meta/prefs', { [e.target.name]: Number(e.target.value) }); toast(t('saved')); } catch (err) { toast(t('not_saved', { error: err.message }), 'err'); }
+  showAll();
+};
+
+async function showBackups() {
+  const list = await ui.send('GET', '/api/backups');
+  $('bakList').replaceChildren(...list.map((b) => {
+    const date = ui.date(b.at, { dateStyle: 'medium', timeStyle: 'short' });
+    const names = b.differs.slice(0, 4).join(', ') + (b.differs.length > 4 ? ` +${b.differs.length - 4}` : '');
+    const row = document.createElement('div');
+    row.className = 'token';
+    row.innerHTML = `<div><b>${esc(date)}</b><span class="muted">${esc(t('keys', { n: b.keys }))}. ${esc(names ? t('backup_differs', { list: names }) : t('backup_same'))}</span></div>
+      <button class="ds-btn ds-btn--ghost ds-btn--sm" type="button" aria-label="${esc(`${t('restore')} ${date}`)}">${icon('refresh', 'ico--16')}<span>${esc(t('restore'))}</span></button>`;
+    row.querySelector('button').disabled = !names;
+    row.querySelector('button').onclick = async () => {
+      if (!(await ui.confirm({ title: t('restore_title', { date }), body: t('restore_body'), action: t('restore') }))) return;
+      try { await ui.send('POST', `/api/backups/${b.id}/restore`); toast(t('ev_restored')); } catch (err) { toast(t('not_saved', { error: err.message }), 'err'); }
+      showAll();
+    };
+    return row;
+  }));
+  if (!list.length) $('bakList').innerHTML = `<p class="muted">${esc(t('backups_none'))}</p>`;
+}
+$('bakGet').onclick = async () => {
+  if (!isProtected && !(await ui.confirm({ title: t('backup_download'), body: t('backup_plain'), action: t('backup_download') }))) return;
+  const day = new Date().toLocaleDateString('sv').replaceAll('-', '');
+  try { await ui.download('/api/backup', `secrets-${day}.${isProtected ? 'enc' : 'md'}`); showLog(); } catch (err) { toast(t('read_failed', { error: err.message }), 'err'); }
+};
+
 async function showLog() {
   const entries = (await ui.send('GET', '/api/log')).slice(0, LOG_ROWS);
   const when = { dateStyle: 'medium', timeStyle: 'medium' };
@@ -97,6 +140,8 @@ async function showAll() {
   try {
     await showPassword();
     await showTokens();
+    await showPrefs();
+    await showBackups();
     await showLog();
     await showPassword();  // the list of readable copies needs the session the steps above may have opened
   } catch (err) { $('log').innerHTML = `<p class="ds-error" role="alert">${esc(t('load_failed'))}: ${esc(err.message)}</p>`; }

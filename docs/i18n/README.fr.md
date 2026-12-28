@@ -26,7 +26,7 @@ Garde vos clés API, jetons et mots de passe dans un coffre chiffré sur votre p
 <tr>
 <td width="33%" valign="top"><img src="../../docs/images/icons/eye.svg" width="22" alt=""><br><b>Journal d’activité</b><br>Qui a lu quoi, et quand. Jamais les valeurs.</td>
 <td width="33%" valign="top"><img src="../../docs/images/icons/clock.svg" width="22" alt=""><br><b>Dates d’expiration</b><br>Un rappel 14 jours avant la fin d’une clé.</td>
-<td width="33%" valign="top"><img src="../../docs/images/icons/copy.svg" width="22" alt=""><br><b>Presse-papiers propre</b><br>Une valeur copiée est effacée après 30 secondes.</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/refresh.svg" width="22" alt=""><br><b>Sauvegardes</b><br>Les 20 versions précédentes sont gardées. Restauration en un clic.</td>
 </tr>
 <tr>
 <td width="33%" valign="top"><img src="../../docs/images/icons/import.svg" width="22" alt=""><br><b>Import et export</b><br>Depuis <code>.env</code>, Bitwarden et 1Password. Toute section vers <code>.env</code>.</td>

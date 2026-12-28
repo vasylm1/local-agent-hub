@@ -26,7 +26,7 @@ Guarda tus claves de API, tokens y contraseñas en una bóveda cifrada en tu pro
 <tr>
 <td width="33%" valign="top"><img src="../../docs/images/icons/eye.svg" width="22" alt=""><br><b>Registro de actividad</b><br>Quién leyó qué y cuándo. Nunca los valores.</td>
 <td width="33%" valign="top"><img src="../../docs/images/icons/clock.svg" width="22" alt=""><br><b>Fechas de caducidad</b><br>Un aviso 14 días antes de que caduque una clave.</td>
-<td width="33%" valign="top"><img src="../../docs/images/icons/copy.svg" width="22" alt=""><br><b>Portapapeles limpio</b><br>Un valor copiado se borra a los 30 segundos.</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/refresh.svg" width="22" alt=""><br><b>Copias de seguridad</b><br>Se guardan las 20 versiones anteriores. Restaura con un clic.</td>
 </tr>
 <tr>
 <td width="33%" valign="top"><img src="../../docs/images/icons/import.svg" width="22" alt=""><br><b>Importar y exportar</b><br>Desde <code>.env</code>, Bitwarden y 1Password. Cualquier sección a <code>.env</code>.</td>

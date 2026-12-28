@@ -50,7 +50,7 @@ From then on you enter the password after each start, and scripts need a token:
 2. Copy the token. It is shown only once.
 3. Give it to the tool as `SECRETS_TOKEN`.
 
-To be asked before a value is handed out, open the section, choose **Appearance** and tick **Ask me before a tool reads this section**. Keep the page open, as the question appears there. You can allow it once or for 15 minutes.
+To be asked before a value is handed out, open the section, choose **Appearance** and tick **Ask me before a tool reads this section**. Keep the page open, as the question appears there. You choose whether your answer counts only this time, for 15 minutes, for an hour, or until you lock the vault. Questions are off for every section until you turn them on.
 
 **Activity** lists the newest events: what was read, changed or refused, and by whom.
 
@@ -125,20 +125,19 @@ Set these as environment variables before you start the app.
 
 For `secret` and `secrets-webui-mcp`: `SECRETS_TOKEN`, and `SECRETS_URL` if the app uses another address.
 
+**Preferences** on the Protection page set how long an approval lasts, when copied and shown values disappear, how early you are reminded, and how many earlier versions are kept.
+
 ## The API
 
-Without a master password no token is needed. The full description is at `/openapi.json`.
+Scripts can use the app directly: [API](API.md).
 
-```bash
-curl -s -H "Authorization: Bearer $SECRETS_TOKEN" "http://127.0.0.1:8766/api/secret?section=github&key=token"
-```
+## Backups
 
-## Restore an older version
+Before every change the app saves the previous version in `~/.secrets/backups`. The newest 20 are kept. With a master password they are encrypted too.
 
-1. Stop the app.
-2. Open `~/.secrets/backups`. File names contain the date and time.
-3. Copy the one you want over the vault: `~/.secrets/secrets.enc` with a master password, `~/.secrets/secrets.md` without.
-4. Start the app.
+- **Go back:** open **Protection > Backups**. Each version shows which names differ from now. Choose **Restore**. The current version is kept as a backup, so you can undo it.
+- **Second place:** these backups are on the same disk as the vault. Choose **Download a copy** now and then and keep the file elsewhere, for example on a USB drive. Set a master password first, so the copy is encrypted.
+- **Use a downloaded copy:** stop the app, save the file as `~/.secrets/secrets.enc` (or `secrets.md` if it was not encrypted) and start the app. An encrypted copy opens with the password that was set when you downloaded it.
 
 To remove a deleted secret completely, also delete the backups that contain it.
 

@@ -26,7 +26,7 @@
 <tr>
 <td width="33%" valign="top"><img src="../../docs/images/icons/eye.svg" width="22" alt=""><br><b>Журнал</b><br>Хто, що й коли прочитав. Самих значень там немає.</td>
 <td width="33%" valign="top"><img src="../../docs/images/icons/clock.svg" width="22" alt=""><br><b>Терміни дії</b><br>Нагадування за 14 днів до завершення терміну ключа.</td>
-<td width="33%" valign="top"><img src="../../docs/images/icons/copy.svg" width="22" alt=""><br><b>Чистий буфер обміну</b><br>Скопійоване значення очищується через 30 секунд.</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/refresh.svg" width="22" alt=""><br><b>Резервні копії</b><br>Зберігаються 20 попередніх версій. Відновлення одним натисканням.</td>
 </tr>
 <tr>
 <td width="33%" valign="top"><img src="../../docs/images/icons/import.svg" width="22" alt=""><br><b>Імпорт та експорт</b><br>Із <code>.env</code>, Bitwarden та 1Password. Будь-який розділ назад у <code>.env</code>.</td>

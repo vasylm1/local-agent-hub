@@ -26,7 +26,7 @@ Keeps your API keys, tokens and passwords in one encrypted vault on your own com
 <tr>
 <td width="33%" valign="top"><img src="docs/images/icons/eye.svg" width="22" alt=""><br><b>Activity log</b><br>Who read what, and when. Never the values.</td>
 <td width="33%" valign="top"><img src="docs/images/icons/clock.svg" width="22" alt=""><br><b>Expiry dates</b><br>A reminder 14 days before a key runs out.</td>
-<td width="33%" valign="top"><img src="docs/images/icons/copy.svg" width="22" alt=""><br><b>Clean clipboard</b><br>A copied value is cleared after 30 seconds.</td>
+<td width="33%" valign="top"><img src="docs/images/icons/refresh.svg" width="22" alt=""><br><b>Backups</b><br>The previous 20 versions are kept. Restore one with a click.</td>
 </tr>
 <tr>
 <td width="33%" valign="top"><img src="docs/images/icons/import.svg" width="22" alt=""><br><b>Import and export</b><br>From <code>.env</code>, Bitwarden and 1Password. Any section back to <code>.env</code>.</td>

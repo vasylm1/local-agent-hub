@@ -52,6 +52,21 @@
         d.showModal();
       });
     },
+    prefs: { allow_minutes: 0, clipboard_seconds: 30, hide_seconds: 45, remind_days: 14, backups: 20 },
+    amount(n, unit) { return new Intl.NumberFormat(i18n.code, { style: 'unit', unit, unitDisplay: 'long' }).format(n); },
+    allowOptions(chosen) {
+      const label = { 0: t('only_once'), 15: ui.amount(15, 'minute'), 60: ui.amount(1, 'hour'), 720: t('until_lock') };
+      return [0, 15, 60, 720].map(n => `<option value="${n}"${n === chosen ? ' selected' : ''}>${ui.esc(label[n])}</option>`).join('');
+    },
+    async download(path, name) {
+      const res = await fetch(path);
+      if (!res.ok) throw new Error(await ui.reason(res));
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(await res.blob());
+      link.download = name;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+    },
     async send(method, path, body) {
       const res = await fetch(path, { method, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
       if (!res.ok) throw new Error(await ui.reason(res));
@@ -95,13 +110,13 @@
       const clearable = await ui.copy(text);
       clearTimeout(clearing);
       due = false;
-      if (!clearable) return ui.toast(t('ref_copied', { ref }));
-      ui.toast(t('value_copied'));
-      clearing = setTimeout(() => { due = true; clearClipboard(); }, CLEAR_MS);
+      const seconds = ui.prefs.clipboard_seconds;
+      if (!clearable || !seconds) return ui.toast(t('ref_copied', { ref }));
+      ui.toast(t('value_copied', { time: ui.amount(seconds, 'second') }));
+      clearing = setTimeout(() => { due = true; clearClipboard(); }, seconds * 1000);
     },
   };
 
-  const CLEAR_MS = 30000;
   let clearing = null, due = false;
   function clearClipboard() {
     if (due) navigator.clipboard.writeText('').then(() => { due = false; }, () => {});
@@ -135,14 +150,15 @@
   function ask(question) {
     asked.add(question.id);
     const d = document.createElement('dialog'); d.className = 'ds-dialog'; d.dataset.question = question.id;
-    d.innerHTML = `<h2 class="ds-h2">${ui.esc(t('ask_title', question))}</h2><p class="dialog-body">${ui.esc(t('ask_body'))}</p>
+    d.innerHTML = `<h2 class="ds-h2">${ui.esc(t('ask_title', question))}</h2><div class="dialog-body"><p>${ui.esc(t('ask_body'))}</p>
+      <label class="ds-field"><span class="ds-label">${ui.esc(t('allow_for'))}</span><select class="ds-select" name="minutes">${ui.allowOptions(ui.prefs.allow_minutes)}</select></label></div>
       <div class="ds-dialog__actions"><button class="ds-btn ds-btn--outline" value="deny" type="button">${ui.esc(t('deny'))}</button>
-      <button class="ds-btn ds-btn--outline" value="15" type="button">${ui.esc(t('allow_15'))}</button>
-      <button class="ds-btn ds-btn--primary" value="0" type="button">${ui.esc(t('allow_once'))}</button></div>`;
+      <button class="ds-btn ds-btn--primary" value="allow" type="button">${ui.esc(t('allow'))}</button></div>`;
     document.body.appendChild(d);
     const answer = async (value) => {
+      const minutes = Number(d.querySelector('select').value);
       d.close(); d.remove();
-      await plainFetch(`/api/approvals/${question.id}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ allow: value !== 'deny', minutes: Number(value) || 0 }) }).catch(() => {});
+      await plainFetch(`/api/approvals/${question.id}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ allow: value === 'allow', minutes }) }).catch(() => {});
     };
     d.querySelectorAll('button').forEach(b => { b.onclick = () => answer(b.value); });
     d.addEventListener('cancel', (e) => { e.preventDefault(); answer('deny'); });
@@ -171,11 +187,15 @@
       paint();
     }
     title = document.title;
-    ui.status = plainFetch('/api/status').then(r => r.json()).then(status => {
+    ui.status = plainFetch('/api/status').then(r => r.json()).then(async status => {
       const lock = document.getElementById('lockBtn');
       if (status.protected && lock) {
         lock.hidden = false;
         lock.onclick = async () => { await plainFetch('/api/lock', { method: 'POST' }); location.reload(); };
+      }
+      if (!status.locked && status.session) {
+        const meta = await plainFetch('/api/meta');
+        if (meta.ok) ui.prefs = (await meta.json()).prefs;
       }
       if (status.protected) watchQuestions();
       return status;

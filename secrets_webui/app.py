@@ -149,10 +149,26 @@ class SectionMeta(BaseModel):
     ask: bool | None = None
 
 
+class Prefs(BaseModel):
+    allow_minutes: Literal[0, 15, 60, 720] = 0  # 720: until the vault is locked or the session ends
+    clipboard_seconds: Literal[0, 15, 30, 60, 120] = 30
+    hide_seconds: Literal[15, 45, 120, 300] = 45
+    remind_days: Literal[7, 14, 30, 60] = 14
+    backups: Literal[0, 5, 20, 50, 100] | None = None
+
+
 @app.get("/api/meta")
 def api_meta():
     meta = state.store.meta()
-    return {"expires": meta.get("expires", {}), "style": meta.get("style", {}), "ask": meta.get("ask", [])}
+    prefs = {**Prefs(backups=None).model_dump(exclude_none=True), "backups": state.store.keep, **meta.get("prefs", {})}
+    return {"expires": meta.get("expires", {}), "style": meta.get("style", {}), "ask": meta.get("ask", []), "prefs": prefs}
+
+
+@app.put("/api/meta/prefs")
+def api_prefs(item: Prefs):
+    with state.store.change() as content:
+        content["meta"].setdefault("prefs", {}).update(item.model_dump(exclude_unset=True, exclude_none=True))
+    return {"ok": True}
 
 
 @app.put("/api/meta/key")
@@ -235,6 +251,50 @@ def api_export(section: str, request: Request):
     return PlainTextResponse(transfer.to_env(values), headers={"Content-Disposition": 'attachment; filename="section.env"'})
 
 
+# -------------------------------------------------------------------- backups
+
+
+def refs(secrets):
+    return {f"{s}.{k}": v for s, kv in secrets.items() for k, v in kv.items()}
+
+
+@app.get("/api/backups")
+def api_backups():
+    """Earlier versions, newest first, with the names that differ from now. No values."""
+    now, out = refs(state.store.load()), []
+    for name, secrets in state.store.earlier():
+        then = refs(secrets)
+        differs = sorted(r for r in now.keys() | then.keys() if now.get(r) != then.get(r))
+        _, day, clock, _ = name.split("-", 3)
+        at = time.strptime(day + clock, "%Y%m%d%H%M%S")
+        out.append({"id": name, "at": time.strftime("%Y-%m-%dT%H:%M:%S", at), "keys": len(then), "differs": differs})
+    return out
+
+
+@app.post("/api/backups/{name}/restore")
+def api_restore(name: str, request: Request):
+    """Bring back the secrets of an earlier version. Tokens and preferences stay as they are."""
+    old = dict(state.store.earlier()).get(name)
+    if old is None:
+        raise HTTPException(404, "not found")
+    with state.store.change() as content:
+        content["secrets"] = old
+    log(request.state.caller.who, "restored", name)
+    return {"ok": True}
+
+
+@app.get("/api/backup")
+def api_backup(request: Request):
+    """The vault file itself: encrypted when a master password is set."""
+    file = state.store.sealed if state.store.protected else state.store.file
+    if not file.exists():
+        raise HTTPException(404, "not found")
+    log(request.state.caller.who, "exported")
+    name = f"{file.stem}-{time.strftime('%Y%m%d')}{file.suffix}"
+    return Response(file.read_bytes(), media_type="application/octet-stream",
+                    headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+
 # ------------------------------------------------- password, tokens, approvals
 
 
@@ -250,7 +310,7 @@ class TokenIn(BaseModel):
 
 class AnswerIn(BaseModel):
     allow: bool
-    minutes: int = Field(0, ge=0, le=60)
+    minutes: int = Field(0, ge=0, le=720)
 
 
 def need_protection():

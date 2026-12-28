@@ -6,7 +6,7 @@
   const KEEP = 'demo-state', CHOICES = ['category', 'hue', 'icon'];
   let state;
   try { state = JSON.parse(sessionStorage.getItem(KEEP)); } catch (e) {}
-  state ??= { ...structuredClone(FAKE_DATA.state), tokens: [], log: [], password: '', locked: false, installed: {} };
+  state ??= { ...structuredClone(FAKE_DATA.state), tokens: [], log: [], backups: FAKE_DATA.state.backups, password: '', locked: false, installed: {} };
 
   const save = () => { try { sessionStorage.setItem(KEEP, JSON.stringify(state)); } catch (e) {} };
   const answer = (body, status = 200) => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status });
@@ -50,6 +50,13 @@
       }
       return ok();
     },
+    'PUT /api/meta/prefs': (b) => { Object.assign(state.meta.prefs, b); return ok(); },
+    'GET /api/backups': () => answer(state.backups.map(({ secrets, ...b }) => {
+      const flat = (all) => Object.fromEntries(Object.entries(all).flatMap(([s, kv]) => Object.entries(kv).map(([k, v]) => [`${s}.${k}`, v])));
+      const now = flat(state.secrets), then = flat(secrets);
+      return { ...b, keys: Object.keys(then).length, differs: [...new Set([...Object.keys(now), ...Object.keys(then)])].filter(r => now[r] !== then[r]).sort() };
+    })),
+    'GET /api/backup': () => { log('exported'); return answer(state.password ? 'the online demo does not encrypt anything' : state.secrets); },
     'POST /api/import/preview': (b) => {
       const { section, found } = readEnv(b);
       if (!found.length) return refuse(400, 'the online demo reads .env files only');
@@ -111,9 +118,15 @@
     const open = at.pathname.startsWith('/api/skills') || ['/api/status', '/api/brands'].includes(at.pathname);
     if (state.locked && !open) return refuse(423, 'locked');
     const [, base, id] = at.pathname.match(/^(\/api\/tokens)\/(.+)$/) || [];
+    const [, restore] = at.pathname.match(/^\/api\/backups\/(.+)\/restore$/) || [];
     let result;
     if (base && method === 'DELETE') { state.tokens = state.tokens.filter(x => x.id !== id); log('token deleted'); result = ok(); }
-    else if (routes[`${method} ${at.pathname}`]) result = routes[`${method} ${at.pathname}`](body, query);
+    else if (restore) {
+      const old = state.backups.find(b => b.id === restore).secrets;
+      const now = new Date().toISOString();
+      state.backups.unshift({ id: 'demo-' + now, at: now, secrets: state.secrets });
+      state.secrets = structuredClone(old); log('restored', restore); result = ok();
+    } else if (routes[`${method} ${at.pathname}`]) result = routes[`${method} ${at.pathname}`](body, query);
     else if (method === 'GET' && at.pathname in FAKE_DATA.get) result = answer(FAKE_DATA.get[at.pathname]);
     else result = refuse(400, 'not available in the online demo');
     save();

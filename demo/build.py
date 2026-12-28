@@ -43,7 +43,8 @@ def fixtures():
         answers = {path: get(path) for path in paths}
         for name, target in answers["/api/skills/targets"].items():
             target["dir"] = f"~/.{name}/skills"
-        return {"state": {"secrets": state.store.load(), "meta": get("/api/meta")}, "get": answers}
+        backups = [{"id": name, "at": "2026-01-02T09:30:00", "secrets": old} for name, old in state.store.earlier()]
+        return {"state": {"secrets": state.store.load(), "meta": get("/api/meta"), "backups": backups}, "get": answers}
 
 
 def build(out):

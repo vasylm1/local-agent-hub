@@ -37,6 +37,7 @@
       </header>
 
       <div class="parts">
+      <div class="stack">
       <section class="ds-card part" aria-labelledby="pwHead">
         <h2 class="ds-h2" id="pwHead" data-i18n="password">Master password</h2>
         <p class="muted" id="pwState" role="status"></p>
@@ -55,6 +56,19 @@
         </form>
       </section>
 
+      <section class="ds-card part" aria-labelledby="prefHead">
+        <h2 class="ds-h2" id="prefHead" data-i18n="prefs_title">Preferences</h2>
+        <form id="prefForm">
+          <label class="pref"><span data-i18n="pref_allow">When I allow a tool, remember it</span><select class="ds-select" name="allow_minutes"></select></label>
+          <p class="ds-hint" data-i18n="prefs_ask">Questions are off until you turn them on for a section, under Appearance.</p>
+          <label class="pref"><span data-i18n="pref_clipboard">Clear a copied value after</span><select class="ds-select" name="clipboard_seconds"></select></label>
+          <label class="pref"><span data-i18n="pref_hide">Hide a shown value after</span><select class="ds-select" name="hide_seconds"></select></label>
+          <label class="pref"><span data-i18n="pref_remind">Remind me before a date</span><select class="ds-select" name="remind_days"></select></label>
+          <label class="pref"><span data-i18n="pref_backups">Earlier versions to keep</span><select class="ds-select" name="backups"></select></label>
+        </form>
+      </section>
+      </div>
+
       <div class="stack">
       <section class="ds-card part" aria-labelledby="tokHead">
         <h2 class="ds-h2" id="tokHead" data-i18n="tokens_title">Tokens for tools</h2>
@@ -69,6 +83,13 @@
             <div><button class="ds-btn ds-btn--primary" type="submit" data-i18n="token_create">Create token</button></div>
           </form>
         </div>
+      </section>
+
+      <section class="ds-card part" aria-labelledby="bakHead">
+        <h2 class="ds-h2" id="bakHead" data-i18n="backups_title">Backups</h2>
+        <p class="muted" data-i18n="backups_intro">Every change first saves the previous version on this computer. For a second place, download a copy now and then.</p>
+        <div><button class="ds-btn ds-btn--outline ds-btn--sm" id="bakGet" type="button" data-icon="download"><span data-i18n="backup_download">Download a copy</span></button></div>
+        <div class="scroll" id="bakList"></div>
       </section>
 
       <section class="ds-card part" aria-labelledby="logHead">

@@ -26,7 +26,7 @@
 <tr>
 <td width="33%" valign="top"><img src="../../docs/images/icons/eye.svg" width="22" alt=""><br><b>活动记录</b><br>谁在何时读取了什么。从不记录值。</td>
 <td width="33%" valign="top"><img src="../../docs/images/icons/clock.svg" width="22" alt=""><br><b>到期日期</b><br>密钥到期前 14 天提醒。</td>
-<td width="33%" valign="top"><img src="../../docs/images/icons/copy.svg" width="22" alt=""><br><b>清空剪贴板</b><br>复制的值会在 30 秒后清除。</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/refresh.svg" width="22" alt=""><br><b>备份</b><br>保留最近 20 个历史版本，一键即可恢复。</td>
 </tr>
 <tr>
 <td width="33%" valign="top"><img src="../../docs/images/icons/import.svg" width="22" alt=""><br><b>导入和导出</b><br>支持 <code>.env</code>、Bitwarden 和 1Password。任意分组可导出为 <code>.env</code>。</td>

@@ -112,28 +112,39 @@ class Vault:
             return
         if self.protected:
             raw = self.sealed.read_bytes()
-            self._backup(self.sealed)
+            self._backup(self.sealed, content)
             write_private(self.sealed, crypto.dump(self._key, crypto.lock_of(raw), content))
             return
         if content["secrets"] != before["secrets"]:
             data = secretstore.serialize(content["secrets"]).encode("utf-8")  # fails before anything is touched
-            self._backup(self.file)
+            self._backup(self.file, content)
             write_private(self.file.resolve(), data)
         if content["meta"] != before["meta"]:
             write_private(self.settings, json.dumps(content["meta"], ensure_ascii=False, indent=2).encode("utf-8"))
 
-    def _backup(self, source):
-        if self.keep <= 0 or not source.exists():
+    def _backup(self, source, content):
+        keep = content["meta"].get("prefs", {}).get("backups", self.keep)
+        if keep <= 0 or not source.exists():
             return
         self.backups.mkdir(exist_ok=True, mode=0o700)
         now = time.time_ns()
         stamp = time.strftime("%Y%m%d-%H%M%S", time.localtime(now // 10**9))
         write_private(self.backups / f"secrets-{stamp}-{now % 10**9:09d}{source.suffix}", source.read_bytes())
-        for old in self._backup_files()[: -self.keep]:
+        for old in self._backup_files()[:-keep]:
             old.unlink()
 
     def _backup_files(self):
         return sorted(p for p in self.backups.glob("secrets-*") if p.suffix in (".md", ".enc"))
+
+    def earlier(self):
+        """[(name, secrets)] of the backups, newest first. Unreadable ones are left out."""
+        out = []
+        for path in reversed(self._backup_files()):
+            with contextlib.suppress(OSError, ValueError, WrongPassword):
+                raw = path.read_bytes()
+                secrets = crypto.load(self._key, raw)["secrets"] if path.suffix == ".enc" else secretstore.parse(raw.decode("utf-8"))
+                out.append((path.stem, secrets))
+        return out
 
     # ------------------------------------------------------------- password
 

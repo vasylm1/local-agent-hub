@@ -1,7 +1,11 @@
 # Changelog
 
-## 1.1.1
+## 1.2.0
 
+- The Protection page lists earlier versions. Restore one, or download a copy of the vault.
+- When you allow a tool, choose how long that lasts: only this time, 15 minutes, 1 hour or until you lock the vault.
+- Preferences for that choice, the clipboard, hiding values, reminders and the number of backups.
+- The API has its own page in the documentation.
 - The pages use the full width of large screens. Sections are shown in columns.
 - Opening a section is animated and moves only the cards below it.
 - A hidden label no longer shows up on very wide screens.

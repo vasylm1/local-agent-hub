@@ -36,6 +36,8 @@ def fill(folder):
 
     store = vault.Vault(folder / "vault")
     today = datetime.date.today()
+    with store.change() as content:  # an earlier version, so there is something to restore
+        content["secrets"].update({"github": {"token": "example-old-token"}, "openai": dict(SECRETS["openai"])})
     with store.change() as content:
         content["secrets"].update({name: dict(values) for name, values in SECRETS.items()})
         content["meta"]["style"] = {name: dict(look) for name, look in STYLE.items()}
