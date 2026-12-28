@@ -67,7 +67,7 @@
   "saved": "Zapisano",
   "not_deleted": "Nie usunięto: {error}",
   "delete_title": "Usuń {ref}",
-  "delete_secret_body": "Wartość zostanie usunięta z sejfu. Potem można ją odzyskać tylko z folderu backups.",
+  "delete_secret_body": "Wartość zostanie usunięta z sejfu. Potem można ją odzyskać tylko z kopii zapasowych na stronie Ochrona.",
   "delete_secret": "Usuń sekret",
   "secret_deleted": "Sekret usunięty",
   "delete_section_title": "Usuń sekcję {name}",
@@ -272,5 +272,16 @@
   "restore": "Przywróć",
   "restore_title": "Przywrócić wersję z {date}?",
   "restore_body": "Wszystkie sekrety wrócą do tej wersji. Obecna zostanie jako kopia, więc można to cofnąć.",
-  "ev_restored": "przywrócenie"
+  "ev_restored": "przywrócenie",
+  "who_app": "ta aplikacja",
+  "ev_look": "zmieniono wygląd",
+  "ev_date": "zmieniono datę",
+  "ev_preferences": "zmieniono ustawienia",
+  "not_locked": "Nie zablokowano: {error}",
+  "err_link": "Użyj linku takiego jak https://github.com/owner/repository.",
+  "err_link_twice": "Ten link już dodano.",
+  "err_no_skills": "Nie znaleziono umiejętności. Umiejętność to folder z plikiem SKILL.md.",
+  "err_archive": "Nie można użyć archiwum. Może być uszkodzone, za duże lub zawierać niebezpieczne nazwy.",
+  "replace_upload": "Zastąpić wcześniejszy plik {name}?",
+  "replace_upload_body": "Plik o tej nazwie już dodano. Jego umiejętności znikną z tej listy. Zainstalowane już w narzędziach pozostaną."
 }

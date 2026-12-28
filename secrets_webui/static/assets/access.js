@@ -1,15 +1,14 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 const $ = (id) => document.getElementById(id);
 const { esc, icon, toast } = ui;
-const WHO = { browser: 'who_browser', 'local program': 'who_program', someone: 'who_someone' };
+const WHO = { browser: 'who_browser', 'local program': 'who_program', someone: 'who_someone', 'this app': 'who_app' };
 const LOG_ROWS = 100;
 let isProtected = false;
 
 function problem(id, text) { $(id).textContent = text; $(id).hidden = !text; }
 
 async function showPassword() {
-  const res = await fetch('/api/status');
-  const status = await res.json();
+  const status = await server.get('/api/status');
   isProtected = status.protected;
   $('pwState').textContent = isProtected ? t('pw_on') : `${t('pw_off')} ${t('pw_scripts')}`;
   $('pwBtn').textContent = t(isProtected ? 'pw_change' : 'pw_set');
@@ -27,7 +26,7 @@ $('pwForm').onsubmit = async (e) => {
   if (form.password.value !== form.again.value) return problem('pwErr', t('pw_mismatch'));
   $('pwBtn').disabled = true;
   try {
-    await ui.send('POST', '/api/protection', { password: form.password.value, current: form.current.value });
+    await server.post('/api/protection', { password: form.password.value, current: form.current.value });
     const first = !isProtected;
     form.reset();
     toast(t('saved'));
@@ -39,7 +38,7 @@ $('pwOff').onclick = async () => {
   const ok = await ui.form({
     title: t('pw_remove'), action: t('pw_remove'), danger: true,
     body: `<p>${esc(t('pw_remove_body'))}</p><label class="ds-field"><span class="ds-label">${esc(t('current_password'))}</span><input class="ds-input" name="password" type="password" autocomplete="current-password" required autofocus></label>`,
-    submit: async (form) => { await ui.send('DELETE', '/api/protection', { password: form.password.value }); },
+    submit: async (form) => { await server.remove('/api/protection', null, { password: form.password.value }); },
   });
   if (ok) location.reload();
 };
@@ -48,7 +47,7 @@ async function showTokens() {
   $('tokIntro').textContent = t(isProtected ? 'tokens_intro' : 'tokens_need');
   $('tokArea').hidden = !isProtected;
   if (!isProtected) return;
-  const [tokens, sections] = await Promise.all([ui.send('GET', '/api/tokens'), ui.send('GET', '/api/sections')]);
+  const [tokens, sections] = await Promise.all([server.get('/api/tokens'), server.get('/api/sections')]);
   $('tokList').replaceChildren(...tokens.map((token) => {
     const row = document.createElement('div');
     row.className = 'token';
@@ -56,7 +55,7 @@ async function showTokens() {
       <button class="ds-btn ds-btn--ghost ds-btn--sm" type="button" aria-label="${esc(`${t('delete')} ${token.name}`)}">${icon('trash', 'ico--16')}<span>${esc(t('delete'))}</span></button>`;
     row.querySelector('button').onclick = async () => {
       if (!(await ui.confirm({ title: t('delete_title', { ref: token.name }), action: t('delete'), danger: true }))) return;
-      try { await ui.send('DELETE', '/api/tokens/' + token.id); } catch (err) { toast(t('not_deleted', { error: err.message }), 'err'); }
+      try { await server.remove('/api/tokens/' + token.id); } catch (err) { toast(t('not_deleted', { error: err.message }), 'err'); }
       $('tokNew').hidden = true;
       showAll();
     };
@@ -75,7 +74,7 @@ $('tokForm').onsubmit = async (e) => {
   problem('tokErr', sections.length ? '' : t('token_pick'));
   if (!sections.length) return;
   try {
-    const { token } = await ui.send('POST', '/api/tokens', { name: form.elements.name.value, sections });
+    const { token } = await server.post('/api/tokens', { name: form.elements.name.value, sections });
     form.reset();
     $('tokNew').innerHTML = `<span class="ds-alert__mark">${icon('check')}</span><div><div class="ds-alert__title">${esc(t('token_once'))}</div><code class="once">${esc(token)}</code>
       <button class="ds-btn ds-btn--outline ds-btn--sm" type="button">${icon('copy', 'ico--16')}<span>${esc(t('copy'))}</span></button></div>`;
@@ -86,7 +85,7 @@ $('tokForm').onsubmit = async (e) => {
 };
 
 async function showPrefs() {
-  const { prefs } = await ui.send('GET', '/api/meta');
+  const { prefs } = await server.get('/api/meta');
   ui.prefs = prefs;
   const time = (n) => n ? (n < 120 ? ui.amount(n, 'second') : ui.amount(n / 60, 'minute')) : t('never');
   const choices = { clipboard_seconds: [[15, 30, 60, 120, 0], time], hide_seconds: [[15, 45, 120, 300], time],
@@ -99,12 +98,12 @@ async function showPrefs() {
   }
 }
 $('prefForm').onchange = async (e) => {
-  try { await ui.send('PUT', '/api/meta/prefs', { [e.target.name]: Number(e.target.value) }); toast(t('saved')); } catch (err) { toast(t('not_saved', { error: err.message }), 'err'); }
+  try { await server.put('/api/meta/prefs', { [e.target.name]: Number(e.target.value) }); toast(t('saved')); } catch (err) { toast(t('not_saved', { error: err.message }), 'err'); }
   showAll();
 };
 
 async function showBackups() {
-  const list = await ui.send('GET', '/api/backups');
+  const list = await server.get('/api/backups');
   $('bakList').replaceChildren(...list.map((b) => {
     const date = ui.date(b.at, { dateStyle: 'medium', timeStyle: 'short' });
     const names = b.differs.slice(0, 4).join(', ') + (b.differs.length > 4 ? ` +${b.differs.length - 4}` : '');
@@ -115,7 +114,7 @@ async function showBackups() {
     row.querySelector('button').disabled = !names;
     row.querySelector('button').onclick = async () => {
       if (!(await ui.confirm({ title: t('restore_title', { date }), body: t('restore_body'), action: t('restore') }))) return;
-      try { await ui.send('POST', `/api/backups/${b.id}/restore`); toast(t('ev_restored')); } catch (err) { toast(t('not_saved', { error: err.message }), 'err'); }
+      try { await server.post(`/api/backups/${b.id}/restore`); toast(t('ev_restored')); } catch (err) { toast(t('not_saved', { error: err.message }), 'err'); }
       showAll();
     };
     return row;
@@ -125,11 +124,11 @@ async function showBackups() {
 $('bakGet').onclick = async () => {
   if (!isProtected && !(await ui.confirm({ title: t('backup_download'), body: t('backup_plain'), action: t('backup_download') }))) return;
   const day = new Date().toLocaleDateString('sv').replaceAll('-', '');
-  try { await ui.download('/api/backup', `secrets-${day}.${isProtected ? 'enc' : 'md'}`); showLog(); } catch (err) { toast(t('read_failed', { error: err.message }), 'err'); }
+  try { await server.download('/api/backup', null, `secrets-${day}.${isProtected ? 'enc' : 'md'}`); showLog(); } catch (err) { toast(t('read_failed', { error: err.message }), 'err'); }
 };
 
 async function showLog() {
-  const entries = (await ui.send('GET', '/api/log')).slice(0, LOG_ROWS);
+  const entries = (await server.get('/api/log')).slice(0, LOG_ROWS);
   const when = { dateStyle: 'medium', timeStyle: 'medium' };
   $('log').innerHTML = entries.length ? `<div class="ds-table-wrap" tabindex="0" role="region" aria-labelledby="logHead"><table class="ds-table"><tbody>${entries.map(e => `<tr>
     <td class="muted nowrap">${esc(ui.date(e.at, when))}</td><td>${esc(WHO[e.who] ? t(WHO[e.who]) : e.who)}</td><td>${esc(t('ev_' + e.what.replaceAll(' ', '_')))}</td><td class="mono">${esc(e.ref)}</td></tr>`).join('')}</tbody></table></div>`

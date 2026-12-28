@@ -65,7 +65,7 @@
   "saved": "Enregistré",
   "not_deleted": "Non supprimé : {error}",
   "delete_title": "Supprimer {ref}",
-  "delete_secret_body": "La valeur sera retirée du coffre. Elle ne pourra ensuite être restaurée que depuis le dossier backups.",
+  "delete_secret_body": "La valeur sera retirée du coffre. Elle ne pourra ensuite être restaurée que depuis les sauvegardes de la page Protection.",
   "delete_secret": "Supprimer le secret",
   "secret_deleted": "Secret supprimé",
   "delete_section_title": "Supprimer la section {name}",
@@ -270,5 +270,16 @@
   "restore": "Restaurer",
   "restore_title": "Restaurer la version du {date} ?",
   "restore_body": "Tous les secrets reviennent à cette version. L’actuelle est gardée en sauvegarde, vous pouvez donc annuler.",
-  "ev_restored": "restauration"
+  "ev_restored": "restauration",
+  "who_app": "cette application",
+  "ev_look": "apparence modifiée",
+  "ev_date": "date modifiée",
+  "ev_preferences": "préférences modifiées",
+  "not_locked": "Non verrouillé : {error}",
+  "err_link": "Utilisez un lien comme https://github.com/owner/repository.",
+  "err_link_twice": "Ce lien a déjà été ajouté.",
+  "err_no_skills": "Aucune compétence trouvée. Une compétence est un dossier contenant un fichier SKILL.md.",
+  "err_archive": "L’archive est inutilisable. Elle est peut-être endommagée, trop grande ou contient des noms dangereux.",
+  "replace_upload": "Remplacer l’envoi précédent {name} ?",
+  "replace_upload_body": "Un fichier portant ce nom a déjà été ajouté. Ses compétences disparaissent de cette liste. Celles déjà installées dans vos outils restent."
 }

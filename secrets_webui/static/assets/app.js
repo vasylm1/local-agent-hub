@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
-/* Shared helpers: theme, icons, toast, dialogs, unlocking, approvals and the clipboard. */
+/* Shared helpers: theme, icons, toast, dialogs, the password question, approvals and the clipboard. */
 (function () {
   const root = document.documentElement;
   try { const t = localStorage.getItem('theme'); if (t) root.dataset.theme = t; } catch (e) {}
@@ -58,29 +58,6 @@
       const label = { 0: t('only_once'), 15: ui.amount(15, 'minute'), 60: ui.amount(1, 'hour'), 720: t('until_lock') };
       return [0, 15, 60, 720].map(n => `<option value="${n}"${n === chosen ? ' selected' : ''}>${ui.esc(label[n])}</option>`).join('');
     },
-    async download(path, name) {
-      const res = await fetch(path);
-      if (!res.ok) throw new Error(await ui.reason(res));
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(await res.blob());
-      link.download = name;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 10000);
-    },
-    async send(method, path, body) {
-      const res = await fetch(path, { method, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
-      if (!res.ok) throw new Error(await ui.reason(res));
-      return res.json();
-    },
-    /* The server answers in English; the rules people meet most have translations. */
-    async reason(res) {
-      const { detail } = await res.json().catch(() => ({}));
-      if (typeof detail !== 'string') return res.statusText || String(res.status);
-      if (detail.startsWith('section names')) return t('err_section');
-      if (detail.startsWith('key names')) return t('err_key');
-      if (detail.startsWith('wrong password')) return t('wrong_password');
-      return detail;
-    },
     base64(file) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -124,26 +101,14 @@
   window.addEventListener('focus', clearClipboard);
   document.addEventListener('copy', () => { clearTimeout(clearing); due = false; });
 
-  /* A locked vault or an ended session: ask for the password once, then repeat the request. */
-  const plainFetch = window.fetch.bind(window);
-  let unlocking = null;
-  function unlock() {
-    unlocking ??= ui.form({
-      title: t('unlock_title'), action: t('unlock'),
-      body: `<label class="ds-field"><span class="ds-label">${ui.esc(t('password'))}</span>
-        <input class="ds-input" name="password" type="password" autocomplete="current-password" required autofocus></label>`,
-      async submit(form) {
-        const res = await plainFetch('/api/unlock', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: form.password.value }) });
-        if (!res.ok) { form.password.select(); return ui.reason(res); }
-      },
-    }).finally(() => { unlocking = null; });
-    return unlocking;
-  }
-  window.fetch = async (url, options) => {
-    const res = await plainFetch(url, options);
-    if (res.status !== 401 && res.status !== 423) return res;
-    return (await unlock()) ? plainFetch(url, options) : res;
-  };
+  server.whenLocked(() => ui.form({
+    title: t('unlock_title'), action: t('unlock'),
+    body: `<label class="ds-field"><span class="ds-label">${ui.esc(t('password'))}</span>
+      <input class="ds-input" name="password" type="password" autocomplete="current-password" required autofocus></label>`,
+    async submit(form) {
+      try { await server.quietly('POST', '/api/unlock', { password: form.password.value }); } catch (e) { form.password.select(); throw e; }
+    },
+  }));
 
   /* Questions from tools that want to read a section marked "ask me first". */
   const asked = new Set();
@@ -158,7 +123,7 @@
     const answer = async (value) => {
       const minutes = Number(d.querySelector('select').value);
       d.close(); d.remove();
-      await plainFetch(`/api/approvals/${question.id}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ allow: value === 'allow', minutes }) }).catch(() => {});
+      await server.quietly('POST', `/api/approvals/${question.id}`, { allow: value === 'allow', minutes }).catch(() => {});
     };
     d.querySelectorAll('button').forEach(b => { b.onclick = () => answer(b.value); });
     d.addEventListener('cancel', (e) => { e.preventDefault(); answer('deny'); });
@@ -167,8 +132,7 @@
   let title = '';
   async function watchQuestions() {
     try {
-      const res = await plainFetch('/api/approvals');
-      const open = res.ok ? await res.json() : [];
+      const open = await server.quietly('GET', '/api/approvals').catch(() => []);
       document.querySelectorAll('dialog[data-question]').forEach(d => { if (!open.some(q => q.id === d.dataset.question)) { d.close(); d.remove(); } });
       open.filter(q => !asked.has(q.id)).forEach(ask);
       document.title = (open.length ? `(${open.length}) ` : '') + title;
@@ -187,15 +151,16 @@
       paint();
     }
     title = document.title;
-    ui.status = plainFetch('/api/status').then(r => r.json()).then(async status => {
+    ui.status = server.quietly('GET', '/api/status').then(async status => {
       const lock = document.getElementById('lockBtn');
       if (status.protected && lock) {
         lock.hidden = false;
-        lock.onclick = async () => { await plainFetch('/api/lock', { method: 'POST' }); location.reload(); };
+        lock.onclick = async () => {
+          try { await server.quietly('POST', '/api/lock'); location.reload(); } catch (e) { ui.toast(t('not_locked', { error: e.message }), 'err'); }
+        };
       }
       if (!status.locked && status.session) {
-        const meta = await plainFetch('/api/meta');
-        if (meta.ok) ui.prefs = (await meta.json()).prefs;
+        ui.prefs = (await server.quietly('GET', '/api/meta')).prefs;
       }
       if (status.protected) watchQuestions();
       return status;

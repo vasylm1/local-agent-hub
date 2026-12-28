@@ -34,16 +34,14 @@ def fill(folder):
                       SKILLS_CLAUDE_DIR=str(folder / "claude"), SKILLS_CODEX_DIR=str(folder / "codex"))
     from . import vault
 
-    store = vault.Vault(folder / "vault")
+    store, who = vault.Vault(folder / "vault"), "browser"
     today = datetime.date.today()
-    with store.change() as content:  # an earlier version, so there is something to restore
-        content["secrets"].update({"github": {"token": "example-old-token"}, "openai": dict(SECRETS["openai"])})
-    with store.change() as content:
-        content["secrets"].update({name: dict(values) for name, values in SECRETS.items()})
-        content["meta"]["style"] = {name: dict(look) for name, look in STYLE.items()}
-        dates = content["meta"]["expires"] = {}
-        for (section, key), days in EXPIRES_IN_DAYS.items():
-            dates.setdefault(section, {})[key] = (today + datetime.timedelta(days=days)).isoformat()
+    store.import_(who, {"github": {"token": "example-old-token"}, "openai": SECRETS["openai"]})
+    store.import_(who, SECRETS, replace=True)  # a second version, so there is something to restore
+    for name, look in STYLE.items():
+        store.set_look(who, name, look)
+    for (section, key), days in EXPIRES_IN_DAYS.items():
+        store.set_expiry(who, section, key, (today + datetime.timedelta(days=days)).isoformat())
     for name, about, body in SKILLS:
         file = folder / "data" / "sources" / "examples" / name / "SKILL.md"
         file.parent.mkdir(parents=True)

@@ -11,12 +11,14 @@ can be tricked into reaching it for a hostile site, so every request is checked:
 """
 
 import os
+import re
 from urllib.parse import urlsplit
 
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.responses import JSONResponse
 
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
+HOST = re.compile(r"(?:\[([0-9a-f:.]+)\]|([a-z0-9._-]+))(?::\d+)?", re.IGNORECASE)
 
 PAGE_HEADERS = {
     "Content-Security-Policy": (
@@ -35,11 +37,10 @@ def allowed_hosts():
     return LOCAL_HOSTS | {h.strip().lower() for h in extra.split(",") if h.strip()}
 
 
-def _hostname(netloc):
-    try:
-        return urlsplit("//" + netloc).hostname
-    except ValueError:
-        return None
+def _hostname(header):
+    """The host in a Host header, or None when the header holds anything else as well."""
+    match = HOST.fullmatch(header)
+    return (match[1] or match[2]).lower() if match else None
 
 
 def refusal(path, headers, hosts):

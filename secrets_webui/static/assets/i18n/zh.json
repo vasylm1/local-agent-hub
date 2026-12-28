@@ -61,7 +61,7 @@
   "saved": "已保存",
   "not_deleted": "未删除：{error}",
   "delete_title": "删除 {ref}",
-  "delete_secret_body": "该值将从保险库中移除，之后只能从 backups 文件夹恢复。",
+  "delete_secret_body": "该值将从保险库中移除，之后只能从“保护”页面的备份中恢复。",
   "delete_secret": "删除密钥",
   "secret_deleted": "密钥已删除",
   "delete_section_title": "删除分组 {name}",
@@ -266,5 +266,16 @@
   "restore": "恢复",
   "restore_title": "恢复 {date} 的版本？",
   "restore_body": "所有密钥将恢复到该版本。当前版本会保留为备份，因此可以撤销。",
-  "ev_restored": "恢复"
+  "ev_restored": "恢复",
+  "who_app": "本应用",
+  "ev_look": "已更改外观",
+  "ev_date": "已更改日期",
+  "ev_preferences": "已更改偏好设置",
+  "not_locked": "未能锁定：{error}",
+  "err_link": "请使用类似 https://github.com/owner/repository 的链接。",
+  "err_link_twice": "该链接已添加过。",
+  "err_no_skills": "未找到技能。技能是包含 SKILL.md 文件的文件夹。",
+  "err_archive": "无法使用该压缩包。它可能已损坏、过大，或包含不安全的名称。",
+  "replace_upload": "替换之前上传的 {name}？",
+  "replace_upload_body": "已添加过同名文件。其技能将从此列表中消失，已安装到工具中的技能会保留。"
 }

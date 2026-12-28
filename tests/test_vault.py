@@ -10,38 +10,38 @@ from secrets_webui import vault
 
 def _write(args):
     folder, n = args
-    vault.Vault(folder).set("race", f"k{n}", "v")
+    vault.Vault(folder).set("test", "race", f"k{n}", "v")
 
 
 def test_parallel_threads_keep_every_write(tmp_path):
     v = vault.Vault(tmp_path)
-    v.set("demo", "old", "keep me")
+    v.set("test", "demo", "old", "keep me")
     with ThreadPoolExecutor(20) as pool:
-        list(pool.map(lambda n: v.set("race", f"k{n}", "v"), range(60)))
-    assert len(v.load()["race"]) == 60
-    assert v.load()["demo"] == {"old": "keep me"}
+        list(pool.map(lambda n: v.set("test", "race", f"k{n}", "v"), range(60)))
+    assert len(v._content()["secrets"]["race"]) == 60
+    assert v._content()["secrets"]["demo"] == {"old": "keep me"}
 
 
 def test_parallel_processes_keep_every_write(tmp_path):
     with multiprocessing.get_context("spawn").Pool(4) as pool:
         pool.map(_write, [(tmp_path, n) for n in range(40)], chunksize=1)
-    assert len(vault.Vault(tmp_path).load()["race"]) == 40
+    assert len(vault.Vault(tmp_path)._content()["secrets"]["race"]) == 40
 
 
 def test_failed_save_leaves_the_old_file_intact(tmp_path):
     v = vault.Vault(tmp_path)
-    v.set("s", "k", "good")
+    v.set("test", "s", "k", "good")
     with pytest.raises(UnicodeEncodeError):
-        v.set("s", "k", "\ud800")
-    assert v.load() == {"s": {"k": "good"}}
+        v.set("test", "s", "k", "\ud800")
+    assert v._content()["secrets"] == {"s": {"k": "good"}}
     assert [p.name for p in tmp_path.glob("*.tmp")] == []
 
 
 def test_every_change_keeps_a_private_backup_of_the_previous_version(tmp_path):
     v = vault.Vault(tmp_path)
-    v.set("s", "k", "one")
-    v.set("s", "k", "two")
-    v.delete_section("s")
+    v.set("test", "s", "k", "one")
+    v.set("test", "s", "k", "two")
+    v.delete_section("test", "s")
     backups = sorted((tmp_path / "backups").glob("secrets-*.md"))
     assert "k: one" in backups[0].read_text()
     assert "k: two" in backups[-1].read_text()
@@ -52,15 +52,15 @@ def test_every_change_keeps_a_private_backup_of_the_previous_version(tmp_path):
 def test_only_the_newest_backups_are_kept(tmp_path):
     v = vault.Vault(tmp_path, keep=3)
     for n in range(8):
-        v.set("s", "k", f"v{n}")
+        v.set("test", "s", "k", f"v{n}")
     texts = [b.read_text() for b in sorted((tmp_path / "backups").glob("secrets-*.md"))]
     assert len(texts) == 3 and "v6" in texts[-1]
 
 
 def test_zero_turns_backups_off(tmp_path):
     v = vault.Vault(tmp_path, keep=0)
-    v.set("s", "k", "a")
-    v.set("s", "k", "b")
+    v.set("test", "s", "k", "a")
+    v.set("test", "s", "k", "b")
     assert not (tmp_path / "backups").exists()
 
 
@@ -68,7 +68,7 @@ def test_store_file_is_private_even_with_an_open_umask(tmp_path):
     old = os.umask(0)
     try:
         v = vault.Vault(tmp_path / "new")
-        v.set("s", "k", "v")
+        v.set("test", "s", "k", "v")
     finally:
         os.umask(old)
     assert stat.S_IMODE(v.file.stat().st_mode) == 0o600
@@ -81,6 +81,6 @@ def test_symlinked_store_stays_a_symlink(tmp_path):
     folder = tmp_path / "d"
     folder.mkdir()
     (folder / "secrets.md").symlink_to(real)
-    vault.Vault(folder).set("s", "k2", "v2")
+    vault.Vault(folder).set("test", "s", "k2", "v2")
     assert (folder / "secrets.md").is_symlink()
     assert "k2: v2" in real.read_text()

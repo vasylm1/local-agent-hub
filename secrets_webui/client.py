@@ -6,9 +6,11 @@ import codecs
 import contextlib
 import json
 import os
+import signal
 import subprocess
 import tempfile
 import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -68,6 +70,21 @@ def value(ref):
 
 
 @contextlib.contextmanager
+def tidy_stop():
+    """Turn the usual stop signals into a normal end, so temporary files are removed first."""
+    def stop(number, _):
+        raise SystemExit(128 + number)
+
+    signals = [s for s in (getattr(signal, name, None) for name in ("SIGTERM", "SIGHUP")) if s]
+    before = {s: signal.signal(s, stop) for s in signals}
+    try:
+        yield
+    finally:
+        for s, handler in before.items():
+            signal.signal(s, handler)
+
+
+@contextlib.contextmanager
 def environment(env, files):
     """The process environment plus the secrets. Files are removed at the end."""
     values = {name: value(ref) for name, ref in {**env, **files}.items()}
@@ -110,6 +127,40 @@ class Hider:
         return text[:len(text) - hold]
 
 
+class _Pump(threading.Thread):
+    """Passes one output of the command on, with the values hidden."""
+
+    def __init__(self, pipe, write, values):
+        super().__init__(daemon=True)
+        self.pipe, self.write, self.values = pipe, write, values
+        self.waiting_since = None  # set while the command has nothing to say
+        self.start()
+
+    def run(self):
+        hider, decode = Hider(self.values), codecs.getincrementaldecoder("utf-8")("replace")
+        try:
+            while chunk := self._read():
+                self.write(hider.feed(decode.decode(chunk)))
+            self.write(hider.feed(decode.decode(b"", True), last=True))
+        except (OSError, ValueError):  # nobody reads our output any more
+            self.pipe.close()  # so the command notices, as in a normal pipe
+
+    def _read(self):
+        self.waiting_since = time.monotonic()
+        try:
+            return self.pipe.read1(65536)
+        finally:
+            self.waiting_since = None
+
+    def finish(self):
+        """Wait until everything is passed on, but not for a background process that keeps the pipe open."""
+        while self.is_alive():
+            self.join(0.2)
+            since = self.waiting_since
+            if since is not None and time.monotonic() - since > 5:
+                return
+
+
 def run(command, env, files, write_out, write_err, timeout=None, stdin=None, cwd=None):
     """Run command, passing its output on with the values hidden. Returns the exit code."""
     with environment(env, files) as (full_env, values):
@@ -118,25 +169,29 @@ def run(command, env, files, write_out, write_err, timeout=None, stdin=None, cwd
                                     cwd=cwd, start_new_session=timeout is not None)
         except (OSError, ValueError) as err:
             raise Problem(f"could not start {command[0]}: {getattr(err, 'strerror', None) or err}") from None
-
-        def pump(pipe, write):
-            hider, decode = Hider(values), codecs.getincrementaldecoder("utf-8")("replace")
-            while chunk := pipe.read1(65536):
-                write(hider.feed(decode.decode(chunk)))
-            write(hider.feed(decode.decode(b"", True), last=True))
-
-        threads = [threading.Thread(target=pump, args=a, daemon=True) for a in ((proc.stdout, write_out), (proc.stderr, write_err))]
-        for thread in threads:
-            thread.start()
+        pumps = [_Pump(proc.stdout, write_out, values), _Pump(proc.stderr, write_err, values)]
         try:
             code = proc.wait(timeout)
         except subprocess.TimeoutExpired:
-            with contextlib.suppress(OSError):
-                os.killpg(proc.pid, 9)
-            proc.wait()
+            _end(proc, group=True)
             raise Problem(f"stopped after {timeout} seconds") from None
         except KeyboardInterrupt:
             code = proc.wait()
-        for thread in threads:
-            thread.join(5)
-        return code
+        except SystemExit:  # we were told to stop, so the command stops too
+            _end(proc, group=timeout is not None)
+            raise
+        for pump in pumps:
+            pump.finish()
+        return 128 - code if code < 0 else code  # as a shell reports a command that was killed
+
+
+def _end(proc, group):
+    if group:
+        with contextlib.suppress(OSError):
+            os.killpg(proc.pid, signal.SIGKILL)
+    else:
+        proc.terminate()
+        with contextlib.suppress(subprocess.TimeoutExpired):
+            proc.wait(3)
+        proc.kill()
+    proc.wait()

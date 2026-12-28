@@ -58,6 +58,8 @@ def run_with_secrets(args):
     for refs in (env, files):
         if not isinstance(refs, dict) or not all(k.isidentifier() and isinstance(v, str) for k, v in refs.items()):
             raise client.Problem("env and files must map variable names to section.key")
+    if cwd is not None and not isinstance(cwd, str):
+        raise client.Problem("cwd must be a folder")
     if type(timeout) is not int or not 1 <= timeout <= 600:
         raise client.Problem("timeout must be between 1 and 600 seconds")
     out = []
@@ -86,11 +88,18 @@ def answer(message):
             text, failed = tool(params.get("arguments") or {}), False
         except client.Problem as err:
             text, failed = str(err), True
+        except Exception as err:  # one strange request must not end the server
+            text, failed = f"the request could not be handled ({type(err).__name__})", True
         return {"content": [{"type": "text", "text": text}], "isError": failed}
     return None
 
 
 def main():
+    with client.tidy_stop():
+        serve()
+
+
+def serve():
     for line in sys.stdin:
         if not line.strip():
             continue

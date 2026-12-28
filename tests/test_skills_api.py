@@ -3,24 +3,18 @@ import subprocess
 
 import pytest
 
-from secrets_webui import skills_api
+from secrets_webui import skills_catalog, state
 
 SKILL = "---\nname: demo\ndescription: a demo\n---\nhello\n"
 
 
 @pytest.fixture
 def catalog(tmp_path, monkeypatch):
-    data = tmp_path / "data"
-    monkeypatch.setattr(skills_api, "DATA_DIR", data)
-    for name, value in {"SOURCES_FILE": "sources.json", "SOURCES_DIR": "sources", "REMOVED_FILE": "removed.json",
-                        "MANIFEST_FILE": "installed.json", "BACKUP_DIR": "backups", "STAGING_DIR": "staging",
-                        "SCAN_CACHE": "scan-cache.json"}.items():
-        monkeypatch.setattr(skills_api, name, data / value)
-    for key in skills_api.TARGETS:
-        monkeypatch.setitem(skills_api.TARGETS[key], "dir", tmp_path / key)
-    monkeypatch.setattr(skills_api, "_index", None)
-    data.mkdir()
-    return data
+    """The folder of an empty catalog that installs into tmp_path/claude and tmp_path/codex."""
+    targets = {name: {"label": name, "dir": tmp_path / name} for name in ("claude", "codex")}
+    monkeypatch.setattr(state, "catalog", skills_catalog.Catalog(tmp_path / "data", targets))
+    (tmp_path / "data").mkdir()
+    return tmp_path / "data"
 
 
 def add_source(data, files):
@@ -151,9 +145,10 @@ def test_upload_a_skill_without_a_folder_and_a_single_file(client, catalog):
     assert client.post("/api/skills/upload", json=single).json()["id"] == "demo"
 
 
-def test_upload_twice_replaces(client, catalog):
+def test_upload_again_replaces_only_on_request(client, catalog):
     upload(client, {"demo/SKILL.md": SKILL, "demo/old.txt": "x"})
-    upload(client, {"demo/SKILL.md": SKILL})
+    assert upload(client, {"demo/SKILL.md": SKILL}).status_code == 409
+    client.post("/api/skills/upload", json={"filename": "my skill.zip", "data": zipped({"demo/SKILL.md": SKILL}), "replace": True})
     assert client.get("/api/skills/demo").json()["files"] == ["SKILL.md"]
 
 
@@ -165,7 +160,7 @@ def test_bad_uploads_are_refused_and_leave_nothing(client, catalog, files):
 
 
 def test_huge_upload_is_refused(client, catalog, monkeypatch):
-    monkeypatch.setattr(skills_api, "MAX_UPLOAD_BYTES", 1000)
+    monkeypatch.setattr(skills_catalog, "MAX_UPLOAD_BYTES", 1000)
     assert upload(client, {"demo/SKILL.md": SKILL, "demo/big": "0" * 5000}).status_code == 400
 
 

@@ -63,7 +63,7 @@
   "saved": "Saved",
   "not_deleted": "Not deleted: {error}",
   "delete_title": "Delete {ref}",
-  "delete_secret_body": "This removes the value from the vault. After that it can only be restored from the backups folder.",
+  "delete_secret_body": "This removes the value from the vault. After that it can only be restored from the backups on the Protection page.",
   "delete_secret": "Delete secret",
   "secret_deleted": "Secret deleted",
   "delete_section_title": "Delete section {name}",
@@ -268,5 +268,16 @@
   "restore": "Restore",
   "restore_title": "Restore the version of {date}?",
   "restore_body": "All secrets go back to that version. The current one is kept as a backup, so you can undo this.",
-  "ev_restored": "restored"
+  "ev_restored": "restored",
+  "who_app": "this app",
+  "ev_look": "look changed",
+  "ev_date": "date changed",
+  "ev_preferences": "preferences changed",
+  "not_locked": "Not locked: {error}",
+  "err_link": "Use a link such as https://github.com/owner/repository.",
+  "err_link_twice": "This link was already added.",
+  "err_no_skills": "No skills found. A skill is a folder with a SKILL.md file.",
+  "err_archive": "The archive could not be used. It may be damaged, too large or hold unsafe names.",
+  "replace_upload": "Replace the earlier upload {name}?",
+  "replace_upload_body": "A file with this name was added before. Its skills disappear from this list. Skills already installed in your tools stay."
 }

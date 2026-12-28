@@ -1,27 +1,22 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Who may do what: browser sessions, tokens, approvals and the activity log.
+"""Who may do what: browser sessions, tokens and approvals.
 
 Without a master password every local program has full access, as there is
 nothing it could be checked against. With one, a browser needs a session (from
 entering the password) and a tool needs a token. Tokens only read.
 """
 
-import contextlib
-import hashlib
-import hmac
-import json
-import os
 import secrets
 import threading
 import time
 from dataclasses import dataclass, field
 
+from .errors import NotAllowed
+
 COOKIE = "secrets_webui_session"
 SESSION_SECONDS = 12 * 3600
 ASK_SECONDS = 60
 MAX_WAITING = 10
-LOG_LINES = 5000
-OWN_NAMES = {"browser", "local program", "someone"}
 
 
 @dataclass
@@ -46,16 +41,26 @@ class Question:
     allowed: bool = False
 
 
-def token_hash(token):
-    return hashlib.sha256(token.encode("utf-8", "replace")).hexdigest()
-
-
 class Gate:
     def __init__(self):
         self._lock = threading.Lock()
         self._sessions = {}
         self._waiting = {}
         self._granted = {}
+
+    # ------------------------------------------------------------- reading
+
+    def read(self, vault, caller, section, key):
+        """The value, if this caller may have it. Refusals are logged like reads."""
+        ref = f"{section}.{key}"
+        if not caller.may_read(section):
+            vault.log.add(caller.who, "denied", ref)
+            raise NotAllowed("this token may not read that section")
+        if not caller.owner and vault.asks_first(section) and key in vault.names().get(section, []):
+            if not self._ask(caller, section, ref):
+                vault.log.add(caller.who, "refused", ref)
+                raise NotAllowed("not approved in the browser")
+        return vault.read(caller.who, section, key)  # it may have changed or been locked while waiting
 
     # ------------------------------------------------------------ sessions
 
@@ -78,31 +83,27 @@ class Gate:
 
     # ------------------------------------------------------------- callers
 
-    def identify(self, request, store):
+    def identify(self, request, vault):
         """The caller, or None when it has to log in first. The vault must be unlocked."""
-        if not store.protected:
+        if not vault.protected:
             browser = request.headers.get("sec-fetch-site") == "same-origin"
             return Caller("browser" if browser else "local program", owner=True)
         if self.has_session(request.cookies.get(COOKIE)):
             return Caller("browser", owner=True)
         scheme, _, token = request.headers.get("authorization", "").partition(" ")
-        if scheme.lower() == "bearer":
-            digest = token_hash(token.strip())
-            for entry in store.meta().get("tokens", []):
-                if hmac.compare_digest(entry["hash"], digest):
-                    return Caller(entry["name"], False, entry["id"], entry["sections"])
-        return None
+        known = vault.find_token(token.strip()) if scheme.lower() == "bearer" else None
+        return Caller(known["name"], False, known["id"], known["sections"]) if known else None
 
     # ----------------------------------------------------------- approvals
 
-    def ask(self, caller, section, key):
+    def _ask(self, caller, section, ref):
         """Wait until the person at the browser answers. No answer means no."""
         with self._lock:
             if self._granted.get((caller.token, section), 0) > time.monotonic():
                 return True
             if len(self._waiting) >= MAX_WAITING:
                 return False
-            question = Question(secrets.token_urlsafe(12), caller.who, caller.token, f"{section}.{key}", section)
+            question = Question(secrets.token_urlsafe(12), caller.who, caller.token, ref, section)
             self._waiting[question.id] = question
         try:
             question.answered.wait(ASK_SECONDS)
@@ -127,66 +128,9 @@ class Gate:
         return True
 
     def forget_token(self, token):
+        """End what it was granted and refuse what it is still asking for."""
         with self._lock:
             self._granted = {k: v for k, v in self._granted.items() if k[0] != token}
-
-
-class Log:
-    """One line per event, never a value. Encrypted together with the vault."""
-
-    _lock = threading.Lock()
-
-    def __init__(self, store):
-        self.store = store
-        self.file = store.dir / "activity.log"
-
-    def _encode(self, entry):
-        line = json.dumps(entry, ensure_ascii=False)
-        if self.store.protected and not self.store.locked:
-            return "enc:" + self.store.seal(line.encode("utf-8"), b"log")
-        return line
-
-    def _decode(self, line):
-        if line.startswith("enc:"):
-            line = self.store.unseal(line[4:], b"log")
-        return json.loads(line)
-
-    def add(self, who, what, ref=""):
-        if self.store.locked:
-            ref = ""  # no key to encrypt it with, so leave names out
-        line = self._encode({"at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "who": who, "what": what, "ref": ref})
-        with self._lock, contextlib.suppress(OSError):
-            self.store.dir.mkdir(parents=True, exist_ok=True, mode=0o700)
-            fd = os.open(self.file, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
-            with os.fdopen(fd, "a", encoding="utf-8") as out:
-                out.write(line + "\n")
-            if self.file.stat().st_size > LOG_LINES * 400:
-                self._write(self._lines()[-LOG_LINES // 2:])
-
-    def _lines(self):
-        try:
-            return self.file.read_text(encoding="utf-8").splitlines()
-        except FileNotFoundError:
-            return []
-
-    def _write(self, lines):
-        from .vault import write_private
-
-        write_private(self.file, "".join(line + "\n" for line in lines).encode("utf-8"))
-
-    def read(self, limit=500):
-        """Newest first. Lines that cannot be read are left out."""
-        out = []
-        for line in reversed(self._lines()[-limit:]):
-            with contextlib.suppress(Exception):
-                out.append(self._decode(line))
-        return out
-
-    @contextlib.contextmanager
-    def rewritten(self):
-        """Keep the log readable while the vault switches between plain and encrypted."""
-        with self._lock:
-            entries = [e for e in reversed(self.read(LOG_LINES))]
-            yield
-            if entries:
-                self._write([self._encode(e) for e in entries])
+            for question in self._waiting.values():
+                if question.token == token:
+                    question.answered.set()

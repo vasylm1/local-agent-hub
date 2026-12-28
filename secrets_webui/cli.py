@@ -35,8 +35,13 @@ def _assignments(args):
 
 def _writer(stream):
     def write(text):
-        stream.write(text)
-        stream.flush()
+        try:
+            stream.write(text)
+            stream.flush()
+        except BrokenPipeError:
+            # The reader is gone. Without this Python complains once more when it ends.
+            os.dup2(os.open(os.devnull, os.O_WRONLY), stream.fileno())
+            raise
     return write
 
 
@@ -57,7 +62,8 @@ def main(argv=None):
         env, files = _assignments(argv[1:cut])
         command = argv[cut + 1:]
         if argv[0] == "run":
-            return client.run(command, env, files, _writer(sys.stdout), _writer(sys.stderr))
+            with client.tidy_stop():
+                return client.run(command, env, files, _writer(sys.stdout), _writer(sys.stderr))
         if files:
             raise client.Problem("--file works only with run, which removes the file afterwards")
         with client.environment(env, {}) as (full_env, _):

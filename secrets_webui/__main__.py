@@ -5,7 +5,7 @@
   secrets-webui --demo   made-up data in a temporary folder, gone when you stop it
 
 PORT            another port
-HOST            another address to listen on; keep 127.0.0.1 unless you know why
+SECRETS_HOST    another address to listen on; keep 127.0.0.1 unless you know why
 ALLOWED_HOSTS   names or addresses the browser may use, besides 127.0.0.1 and localhost
 SECRETS_DIR     where the vault is kept
 """
@@ -29,16 +29,18 @@ def main(argv=None):
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     with tempfile.TemporaryDirectory(prefix="secrets-webui-demo-") as folder:
         demo.fill(folder)
-        return serve()
+        return serve(demo=True)
 
 
-def serve():
+def serve(demo=False):
     import uvicorn
 
-    host, port = os.environ.get("HOST", "127.0.0.1"), int(os.environ.get("PORT", "8766"))
-    from . import app, state
+    host, port = os.environ.get("SECRETS_HOST", "127.0.0.1"), int(os.environ.get("PORT", "8766"))
+    from . import app, guard, state
 
     print(f"Open http://{'127.0.0.1' if host == '0.0.0.0' else host}:{port}  (vault: {state.SECRETS_DIR}, stop: Ctrl+C)", flush=True)
+    if host not in guard.LOCAL_HOSTS and not demo and not state.store.protected:
+        print("Warning: without a master password, everyone who can reach this address can read the vault.", file=sys.stderr, flush=True)
     uvicorn.run(app.app, host=host, port=port, log_level="warning")
     return 0
 

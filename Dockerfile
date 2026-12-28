@@ -5,7 +5,7 @@ COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 COPY secrets_webui ./secrets_webui
 COPY LICENSE ./
-ENV HOME=/tmp HOST=0.0.0.0 PORT=8000 SECRETS_DIR=/secrets SKILLS_DATA_DIR=/data \
+ENV HOME=/tmp SECRETS_HOST=0.0.0.0 PORT=8000 SECRETS_DIR=/secrets SKILLS_DATA_DIR=/data \
     SKILLS_CLAUDE_DIR=/skills/claude SKILLS_CODEX_DIR=/skills/codex
 EXPOSE 8000
 # 0.0.0.0 is inside the container; docker-compose.yml publishes it on 127.0.0.1 only.

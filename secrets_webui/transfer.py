@@ -31,25 +31,31 @@ def read(filename, data):
         else:
             name = PurePath(filename).name
             section = name.removesuffix(".env").strip(".") or "env"
-            items = [(section, _env(data.decode("utf-8-sig")))]
+            items = [(section, _env(data.decode("utf-8-sig")).items())]
     except Unreadable:
         raise
     except (ValueError, KeyError, TypeError, AttributeError, zipfile.BadZipFile, csv.Error):
         raise Unreadable("the file could not be read") from None
     out = {}
     for title, values in items:
-        values = {_key_name(k): v for k, v in values.items() if isinstance(v, str) and (v or suffix not in (".csv", ".json", ".1pux"))}
-        if not values:
-            continue
-        name = base = re.sub(r"[.\r\n]", "_", title or "").strip() or "import"
-        count = 1
-        while name in out:
-            count += 1
-            name = f"{base} {count}"
-        out[name] = values
+        entry = {}
+        for key, value in values:
+            if isinstance(value, str) and (value or suffix not in (".csv", ".json", ".1pux")):
+                entry[_free(_key_name(key), entry)] = value
+        if entry:
+            out[_free(re.sub(r"[.\r\n]", "_", title or "").strip() or "import", out)] = entry
     if not out:
         raise Unreadable("no secrets found in the file")
     return out
+
+
+def _free(name, taken):
+    """name, or "name 2", "name 3"... so that nothing gets lost."""
+    base, count = name, 1
+    while name in taken:
+        count += 1
+        name = f"{base} {count}"
+    return name
 
 
 def _key_name(name):
@@ -110,20 +116,19 @@ def _bitwarden(doc):
     out = []
     for item in doc["items"]:
         login = item.get("login") or {}
-        uris = login.get("uris") or []
-        values = {"username": login.get("username"), "password": login.get("password"), "totp": login.get("totp"),
-                  "url": uris[0].get("uri") if uris else None, "notes": item.get("notes")}
+        values = [(name, login.get(name)) for name in ("username", "password", "totp")]
+        values += [("url", uri.get("uri")) for uri in login.get("uris") or []]
+        values.append(("notes", item.get("notes")))
         for part in ("card", "identity", "sshKey"):
-            values.update(item.get(part) or {})
-        for extra in item.get("fields") or []:
-            values[extra.get("name") or "field"] = extra.get("value")
+            values += (item.get(part) or {}).items()
+        values += [(extra.get("name") or "field", extra.get("value")) for extra in item.get("fields") or []]
         out.append((item.get("name"), values))
     return out
 
 
 CSV_COLUMNS = {
     "bitwarden": {"title": "name", "username": "login_username", "password": "login_password", "totp": "login_totp",
-                  "url": "login_uri", "notes": "notes"},
+                  "url": "login_uri", "notes": "notes", "fields": "fields"},
     "1password": {"title": "title", "username": "username", "password": "password", "totp": "otpauth", "url": "url",
                   "notes": "notes"},
 }
@@ -134,7 +139,25 @@ def _csv(text):
     columns = next((c for c in CSV_COLUMNS.values() if rows and c["title"] in rows[0] and c["password"] in rows[0]), None)
     if not columns:
         raise Unreadable("this CSV file is not a Bitwarden or 1Password export")
-    return [(row[columns["title"]], {k: row.get(c) for k, c in columns.items() if k != "title"}) for row in rows]
+    out = []
+    for row in rows:
+        values = [(k, row.get(c)) for k, c in columns.items() if k not in ("title", "fields")]
+        out.append((row[columns["title"]], values + _csv_fields(row.get(columns.get("fields")) or "")))
+    return out
+
+
+def _csv_fields(text):
+    """Bitwarden's own fields, written as one "name: value" per line."""
+    out = []
+    for line in text.splitlines():
+        name, colon, value = line.partition(": ")
+        if colon:
+            out.append((name, value))
+        elif out:  # the value goes on in this line
+            out[-1] = (out[-1][0], out[-1][1] + "\n" + line)
+        else:
+            out.append(("field", line))
+    return out
 
 
 def _onepux(data):
@@ -149,14 +172,14 @@ def _onepux(data):
             for item in vault["items"]:
                 item = item.get("item", item)
                 details, overview = item.get("details") or {}, item.get("overview") or {}
-                values = {f["designation"]: f.get("value") for f in details.get("loginFields") or [] if f.get("designation")}
-                values.update(password=values.get("password") or details.get("password"),
-                              url=overview.get("url"), notes=details.get("notesPlain"))
+                values = [(f["designation"], f.get("value")) for f in details.get("loginFields") or [] if f.get("designation")]
+                values += [("password", details.get("password")), ("url", overview.get("url")), ("notes", details.get("notesPlain"))]
                 for section in details.get("sections") or []:
                     for f in section.get("fields") or []:
                         value = next(iter((f.get("value") or {}).values()), None)
-                        if isinstance(value, dict):  # for example an SSH key
-                            value = value.get("privateKey")
-                        values[f.get("title") or f.get("id") or "field"] = str(value) if isinstance(value, (int, float)) else value
+                        if isinstance(value, dict):  # an SSH key, an email or an address
+                            parts = (v for v in value.values() if isinstance(v, str) and v)
+                            value = value.get("privateKey") or value.get("email_address") or ", ".join(parts)
+                        values.append((f.get("title") or f.get("id") or "field", str(value) if isinstance(value, (int, float)) else value))
                 out.append((overview.get("title"), values))
     return out

@@ -65,7 +65,7 @@
   "saved": "Guardado",
   "not_deleted": "No se eliminó: {error}",
   "delete_title": "Eliminar {ref}",
-  "delete_secret_body": "El valor se quitará de la bóveda. Después solo se podrá recuperar desde la carpeta backups.",
+  "delete_secret_body": "El valor se quitará de la bóveda. Después solo se podrá recuperar desde las copias de seguridad de la página Protección.",
   "delete_secret": "Eliminar secreto",
   "secret_deleted": "Secreto eliminado",
   "delete_section_title": "Eliminar la sección {name}",
@@ -270,5 +270,16 @@
   "restore": "Restaurar",
   "restore_title": "¿Restaurar la versión del {date}?",
   "restore_body": "Todos los secretos vuelven a esa versión. La actual se guarda como copia, así que puedes deshacerlo.",
-  "ev_restored": "restauración"
+  "ev_restored": "restauración",
+  "who_app": "esta aplicación",
+  "ev_look": "aspecto cambiado",
+  "ev_date": "fecha cambiada",
+  "ev_preferences": "preferencias cambiadas",
+  "not_locked": "No se ha bloqueado: {error}",
+  "err_link": "Usa un enlace como https://github.com/owner/repository.",
+  "err_link_twice": "Este enlace ya se añadió.",
+  "err_no_skills": "No se encontraron habilidades. Una habilidad es una carpeta con un archivo SKILL.md.",
+  "err_archive": "No se puede usar el archivo comprimido. Puede estar dañado, ser demasiado grande o contener nombres no seguros.",
+  "replace_upload": "¿Reemplazar la carga anterior {name}?",
+  "replace_upload_body": "Ya se añadió un archivo con este nombre. Sus habilidades desaparecen de esta lista. Las ya instaladas en tus herramientas se conservan."
 }

@@ -6,18 +6,7 @@ const state = {
   selected: new Set(), open: new Set(), lastBlocked: new Set(),
 };
 
-async function api(path, opts) {
-  const res = await fetch("/api/skills" + path, opts);
-  if (!res.ok) {
-    let detail = res.statusText;
-    try { detail = (await res.json()).detail || detail; } catch (e) {}
-    throw new Error(detail);
-  }
-  return res.json();
-}
-const post = (path, body) => api(path, {
-  method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}),
-});
+const BASE = '/api/skills', at = (...parts) => [BASE, ...parts.map(encodeURIComponent)].join('/');
 
 function say(text, kind) { const el = $("msg"); el.textContent = text; el.className = kind || ""; }
 const short = (p) => p.replace(/^(\/Users\/[^/]+|\/home\/[^/]+|\/root)(?=\/)/, "~");
@@ -100,7 +89,7 @@ function renderList() {
       const box = el("div");
       card.append(box);
       const pre = el("pre", "preview", t("loading"));
-      Promise.all([api("/" + encodeURIComponent(s.id)), api("/" + encodeURIComponent(s.id) + "/scan")])
+      Promise.all([server.get(at(s.id)), server.get(at(s.id, "scan"))])
         .then(([d, scan]) => {
           box.append(findingsEl(scan));
           pre.textContent = d.content + `\n\n--- ${t("files")} ---\n` + d.files.join("\n");
@@ -154,16 +143,16 @@ function updateBar() {
 
 function renderAll() { renderDest(); renderList(); }
 
-async function loadTargets() { state.targets = await api("/targets"); }
+async function loadTargets() { state.targets = await server.get(BASE + "/targets"); }
 async function loadSkills() {
-  state.skills = (await api("")).skills;
+  state.skills = (await server.get(BASE)).skills;
   const rec = state.skills.some((s) => s.recommended);
   $("recRow").hidden = $("selectRec").hidden = !rec;
 }
 
 async function pollScan() {
   try {
-    const st = await api("/scan/status");
+    const st = await server.get(BASE + "/scan/status");
     const v = st.verdicts;
     $("scanbar").textContent = st.done
       ? (st.total ? t("scan_done", v) : "")
@@ -177,7 +166,7 @@ async function pollScan() {
 async function removeSkill(id) {
   if (!(await ui.confirm({ title: t("remove_title", { id }), body: t("remove_body"), action: t("remove"), danger: true }))) return;
   try {
-    await api("/" + encodeURIComponent(id), { method: "DELETE" });
+    await server.remove(at(id));
     state.selected.delete(id); state.open.delete(id);
     await loadSkills();
     renderList();
@@ -214,7 +203,7 @@ async function doImport() {
   $("import").disabled = true;
   say(t("importing"));
   try {
-    const out = await post("/import", { ids, targets, replace, allow_blocked: allow });
+    const out = await server.post(BASE + "/import", { ids, targets, replace, allow_blocked: allow });
     const lines = [];
     state.lastBlocked = new Set();
     let installed = 0, bad = false;
@@ -265,7 +254,7 @@ function renderSources() {
 }
 async function forget(source) {
   if (!(await ui.confirm({ title: t("forget_source", { label: source.label }), body: t("forget_body"), action: t("remove"), danger: true }))) return;
-  try { await api("/sources/" + encodeURIComponent(source.id), { method: "DELETE" }); } catch (e) { addMsg(t("remove_failed", { error: e.message }), true); return; }
+  try { await server.remove(at("sources", source.id)); } catch (e) { addMsg(t("remove_failed", { error: e.message }), true); return; }
   await reload();
 }
 function addMsg(text, bad) { const m = $("addMsg"); m.hidden = !text; m.textContent = text; m.className = "add-msg" + (bad ? " ds-error" : ""); }
@@ -279,18 +268,23 @@ async function add(path, body) {
   $("linkBtn").disabled = $("skillFile").disabled = true;
   addMsg(t("loading"));
   try {
-    const done = await post(path, await body());
+    const item = await body();
+    const done = await server.post(BASE + path, item).catch(async (e) => {
+      if (e.status !== 409 || !item.filename) throw e;
+      if (!(await ui.confirm({ title: t("replace_upload", { name: item.filename }), body: t("replace_upload_body"), action: t("replace") }))) return null;
+      return server.post(BASE + path, { ...item, replace: true });
+    });
+    if (!done) { $("linkForm").reset(); addMsg(""); return; }
     $("linkForm").reset();
     // Filters left on would hide what was just added.
     for (const id of ["search", "source", "category", "risk"]) $(id).value = "";
     $("status").value = "all"; $("recOnly").checked = false;
     await reload();
     addMsg(t("added_n", { n: done.skills }));
-  } catch (e) { addMsg(t("add_failed", { error: e.message }), true); }
-  $("linkBtn").disabled = $("skillFile").disabled = false;
+  } catch (e) { addMsg(t("add_failed", { error: e.message }), true); } finally { $("linkBtn").disabled = $("skillFile").disabled = false; }
 }
 async function loadFilters() {
-  const [cats, srcs] = await Promise.all([api("/categories"), api("/sources")]);
+  const [cats, srcs] = await Promise.all([server.get(BASE + "/categories"), server.get(BASE + "/sources")]);
   state.sources = srcs;
   fillFilter($("source"), srcs.filter((s) => s.skills).map((s) => [s.id, `${s.label} (${s.skills})`]));
   renderSources();
@@ -330,7 +324,7 @@ $("skillFile").onchange = (e) => {
 $("refresh").onclick = async () => {
   say(t("updating"));
   try {
-    const r = await post("/refresh");
+    const r = await server.post(BASE + "/refresh");
     await Promise.all([loadSkills(), loadFilters(), loadTargets()]);
     renderAll();
     pollScan();

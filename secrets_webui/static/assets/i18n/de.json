@@ -63,7 +63,7 @@
   "saved": "Gespeichert",
   "not_deleted": "Nicht gelöscht: {error}",
   "delete_title": "{ref} löschen",
-  "delete_secret_body": "Der Wert wird aus dem Tresor entfernt. Danach lässt er sich nur aus dem Ordner backups wiederherstellen.",
+  "delete_secret_body": "Der Wert wird aus dem Tresor entfernt. Danach lässt er sich nur aus den Sicherungen auf der Seite „Schutz“ wiederherstellen.",
   "delete_secret": "Secret löschen",
   "secret_deleted": "Secret gelöscht",
   "delete_section_title": "Abschnitt {name} löschen",
@@ -268,5 +268,16 @@
   "restore": "Wiederherstellen",
   "restore_title": "Version vom {date} wiederherstellen?",
   "restore_body": "Alle Secrets werden auf diese Version zurückgesetzt. Die aktuelle bleibt als Sicherung, Sie können es also rückgängig machen.",
-  "ev_restored": "wiederhergestellt"
+  "ev_restored": "wiederhergestellt",
+  "who_app": "diese App",
+  "ev_look": "Darstellung geändert",
+  "ev_date": "Datum geändert",
+  "ev_preferences": "Einstellungen geändert",
+  "not_locked": "Nicht gesperrt: {error}",
+  "err_link": "Verwenden Sie einen Link wie https://github.com/owner/repository.",
+  "err_link_twice": "Dieser Link wurde schon hinzugefügt.",
+  "err_no_skills": "Keine Skills gefunden. Ein Skill ist ein Ordner mit einer Datei SKILL.md.",
+  "err_archive": "Das Archiv ist nicht verwendbar. Es ist beschädigt, zu groß oder enthält unsichere Namen.",
+  "replace_upload": "Den früheren Upload {name} ersetzen?",
+  "replace_upload_body": "Eine Datei mit diesem Namen wurde schon hinzugefügt. Deren Skills verschwinden aus dieser Liste. Bereits installierte Skills bleiben."
 }

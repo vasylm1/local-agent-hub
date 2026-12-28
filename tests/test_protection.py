@@ -90,13 +90,13 @@ def test_lock_and_unlock(protected, tool):
 
 
 def test_a_restart_locks_the_vault(protected):
-    from secrets_webui import vault
+    from secrets_webui import errors, vault
 
     again = vault.Vault(folder())
-    with pytest.raises(vault.Locked):
-        again.load()
-    again.unlock(PASSWORD)
-    assert again.load()["bank"] == {"pin": "PLAINTEXT-2"}
+    with pytest.raises(errors.Locked):
+        again.names()
+    again.unlock("test", PASSWORD)
+    assert again.read("test", "bank", "pin") == "PLAINTEXT-2"
 
 
 def test_damaged_file_is_noticed(protected):
@@ -107,7 +107,7 @@ def test_damaged_file_is_noticed(protected):
     doc["data"] = doc["data"][:-6] + ("AAAA" if doc["data"][-6:-2] != "AAAA" else "BBBB") + doc["data"][-2:]
     path.write_text(json.dumps(doc))
     with pytest.raises(vault.WrongPassword):
-        vault.Vault(folder()).unlock(PASSWORD)
+        vault.Vault(folder()).unlock("test", PASSWORD)
 
 
 def test_session_cookie_is_strict(client):
@@ -124,10 +124,10 @@ def test_change_password_also_covers_backups(protected):
     assert protected.post("/api/protection", json={**body, "current": "nope nope nope"}).status_code == 403
     assert protected.post("/api/protection", json=body).status_code == 200
     with pytest.raises(vault.WrongPassword):
-        vault.Vault(folder()).unlock(PASSWORD)
+        vault.Vault(folder()).unlock("test", PASSWORD)
     for backup in (folder() / "backups").glob("*.enc"):
         (folder() / "secrets.enc").write_bytes(backup.read_bytes())
-        vault.Vault(folder()).unlock("another long password")
+        vault.Vault(folder()).unlock("test", "another long password")
 
 
 def test_turning_protection_off_restores_the_plain_file(protected, tool):
