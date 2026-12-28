@@ -67,7 +67,7 @@ function renderList() {
   list.replaceChildren();
   if (!state.skills.length) {
     const box = el("div", "state");
-    box.append(el("h2", null, t("no_skills")), el("p", null, t("no_skills_text", { list: state.sources.map((s) => s.label).join(", ") })));
+    box.append(el("h2", null, t("no_skills")), el("p", null, t("no_skills_text")));
     list.append(box);
   } else if (!items.length) list.append(el("div", "state", t("no_skill_match")));
   for (const s of items) {
@@ -155,7 +155,11 @@ function updateBar() {
 function renderAll() { renderDest(); renderList(); }
 
 async function loadTargets() { state.targets = await api("/targets"); }
-async function loadSkills() { state.skills = (await api("")).skills; }
+async function loadSkills() {
+  state.skills = (await api("")).skills;
+  const rec = state.skills.some((s) => s.recommended);
+  $("recRow").hidden = $("selectRec").hidden = !rec;
+}
 
 async function pollScan() {
   try {
@@ -248,16 +252,52 @@ function fillFilter(select, options) {
   select.value = chosen;
   if (select.selectedIndex < 0) select.selectedIndex = 0;
 }
+function renderSources() {
+  $("refresh").hidden = !state.sources.some((s) => s.kind === "git");
+  $("sources").replaceChildren(...state.sources.map((s) => {
+    const b = el("button", "ds-btn ds-btn--outline ds-btn--sm");
+    b.type = "button";
+    b.innerHTML = ui.icon("trash", "ico--16") + `<span>${ui.esc(s.label)} (${s.skills})</span>`;
+    b.setAttribute("aria-label", t("forget_source", { label: s.label }));
+    b.onclick = () => forget(s);
+    return b;
+  }));
+}
+async function forget(source) {
+  if (!(await ui.confirm({ title: t("forget_source", { label: source.label }), body: t("forget_body"), action: t("remove"), danger: true }))) return;
+  try { await api("/sources/" + encodeURIComponent(source.id), { method: "DELETE" }); } catch (e) { addMsg(t("remove_failed", { error: e.message }), true); return; }
+  await reload();
+}
+function addMsg(text, bad) { const m = $("addMsg"); m.hidden = !text; m.textContent = text; m.className = "add-msg" + (bad ? " ds-error" : ""); }
+async function reload() {
+  await Promise.all([loadSkills(), loadFilters(), loadTargets()]);
+  state.selected = new Set(state.skills.filter((s) => state.selected.has(s.id)).map((s) => s.id));
+  renderAll();
+  pollScan();
+}
+async function add(path, body) {
+  $("linkBtn").disabled = $("skillFile").disabled = true;
+  addMsg(t("loading"));
+  try {
+    const done = await post(path, await body());
+    $("linkForm").reset();
+    await reload();
+    addMsg(t("added_n", { n: done.skills }));
+  } catch (e) { addMsg(t("add_failed", { error: e.message }), true); }
+  $("linkBtn").disabled = $("skillFile").disabled = false;
+}
 async function loadFilters() {
   const [cats, srcs] = await Promise.all([api("/categories"), api("/sources")]);
   state.sources = srcs;
   fillFilter($("source"), srcs.filter((s) => s.skills).map((s) => [s.id, `${s.label} (${s.skills})`]));
+  renderSources();
   fillFilter($("category"), Object.keys(cats).sort().map((c) => [c, `${c} (${cats[c]})`]));
 }
 
 async function init() {
   try {
     await Promise.all([loadSkills(), loadFilters(), loadTargets()]);
+    $("addBox").open = !state.skills.length;
     renderAll();
     pollScan();
   } catch (e) {
@@ -279,6 +319,11 @@ $("selectRec").onclick = () => {
   renderList();
 };
 $("clearSel").onclick = () => { state.selected.clear(); renderList(); };
+$("linkForm").onsubmit = (e) => { e.preventDefault(); add("/sources", async () => ({ url: $("link").value.trim() })); };
+$("skillFile").onchange = (e) => {
+  const file = e.target.files[0];
+  if (file) add("/upload", async () => ({ filename: file.name, data: await ui.base64(file) }));
+};
 $("refresh").onclick = async () => {
   say(t("updating"));
   try {

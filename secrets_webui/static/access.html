@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n="nav_access">Protection</title>
+<link rel="stylesheet" href="/assets/tokens.css">
+<link rel="stylesheet" href="/assets/components.css">
+<link rel="stylesheet" href="/assets/app.css">
+<script src="/assets/i18n.js"></script>
+<script src="/assets/app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main" data-i18n="skip">Skip to content</a>
+<div class="ds-shell">
+  <nav class="ds-sidebar" aria-label="Main" data-i18n-aria-label="nav_main">
+    <div class="ds-brand"><span class="ds-brand__mark" data-icon="lock"></span><span><span data-i18n="app_name">Local vault</span><small data-i18n="local_only">127.0.0.1 only</small></span></div>
+    <a class="ds-nav" href="/" data-icon="lock"><span data-i18n="nav_secrets">Secrets</span></a>
+    <a class="ds-nav" href="/skills" data-icon="book"><span data-i18n="nav_skills">Skills</span></a>
+    <a class="ds-nav" href="/access" aria-current="page" data-icon="shield"><span data-i18n="nav_access">Protection</span></a>
+    <div class="side-foot">
+      <label class="lang" data-icon="globe"><select id="langSelect" aria-label="Language" data-i18n-aria-label="language"></select></label>
+      <button class="ds-nav" id="lockBtn" type="button" data-icon="lock" hidden><span data-i18n="lock_now">Lock</span></button>
+      <button class="ds-nav" id="themeBtn" type="button"></button>
+      <a class="side-note" href="https://github.com/vasylm1/secrets-webui" target="_blank" rel="noreferrer" data-i18n="source_code">Source code (AGPL)</a>
+    </div>
+  </nav>
+
+  <main class="ds-main" id="main">
+    <div class="page">
+      <header class="page-head">
+        <div>
+          <h1 data-i18n="nav_access">Protection</h1>
+          <p data-i18n="access_intro">Encrypt the vault, decide what each tool may read, and see who used what.</p>
+        </div>
+      </header>
+
+      <section class="ds-card part" aria-labelledby="pwHead">
+        <h2 class="ds-h2" id="pwHead" data-i18n="password">Master password</h2>
+        <p class="muted" id="pwState" role="status"></p>
+        <div class="ds-alert ds-alert--warning" id="copies" role="status" hidden></div>
+        <form id="pwForm">
+          <label class="ds-field" id="currentRow" hidden><span class="ds-label" data-i18n="current_password">Current password</span><input class="ds-input" name="current" type="password" autocomplete="current-password"></label>
+          <label class="ds-field"><span class="ds-label" data-i18n="new_password">New password</span><input class="ds-input" name="password" type="password" autocomplete="new-password" required></label>
+          <label class="ds-field"><span class="ds-label" data-i18n="repeat_password">Repeat the password</span><input class="ds-input" name="again" type="password" autocomplete="new-password" required></label>
+          <p class="ds-hint" data-i18n="pw_rule">At least 10 characters. Nobody can recover it if you forget it.</p>
+          <label class="ds-check"><input name="noted" type="checkbox" required><span data-i18n="pw_saved">I have written the password down in a safe place</span></label>
+          <p class="ds-error" id="pwErr" role="alert" hidden></p>
+          <div class="btn-row wrap">
+            <button class="ds-btn ds-btn--primary" id="pwBtn" type="submit"></button>
+            <button class="ds-btn ds-btn--outline" id="pwOff" type="button" data-i18n="pw_remove" hidden>Remove encryption</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="ds-card part" aria-labelledby="tokHead">
+        <h2 class="ds-h2" id="tokHead" data-i18n="tokens_title">Tokens for tools</h2>
+        <p class="muted" id="tokIntro"></p>
+        <div id="tokArea" hidden>
+          <div id="tokNew" class="ds-alert ds-alert--success" role="status" hidden></div>
+          <div id="tokList"></div>
+          <form id="tokForm">
+            <label class="ds-field"><span class="ds-label" data-i18n="token_name">Name of the tool</span><input class="ds-input" name="name" maxlength="60" autocomplete="off" required></label>
+            <fieldset class="picks"><legend class="ds-label" data-i18n="token_may_read">May read</legend><div id="tokSections"></div></fieldset>
+            <p class="ds-error" id="tokErr" role="alert" hidden></p>
+            <div><button class="ds-btn ds-btn--primary" type="submit" data-i18n="token_create">Create token</button></div>
+          </form>
+        </div>
+      </section>
+
+      <section class="ds-card part" aria-labelledby="logHead">
+        <h2 class="ds-h2" id="logHead" data-i18n="log_title">Activity</h2>
+        <p class="muted" data-i18n="log_intro">Who used which secret, newest first. Values are never written here.</p>
+        <div id="log"><div class="ds-skeleton skel"></div></div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script src="/assets/access.js"></script>
+</body>
+</html>

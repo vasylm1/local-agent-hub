@@ -5,7 +5,10 @@ const countEl = $('count'), toggleAllBtn = $('toggleAll'), revealAllBtn = $('rev
 const { icon, esc, toast } = ui;
 
 const REMASK_MS = 45000;
+const WARN_DAYS = 14;
 let DATA = {};
+let META = { expires: {}, style: {}, ask: [] };
+let isProtected = false;
 let opened = loadOpened();
 let allRevealed = false;
 
@@ -29,6 +32,9 @@ async function loadSections() {
     const res = await fetch('/api/sections');
     if (!res.ok) throw new Error(res.statusText);
     DATA = await res.json();
+    const meta = await fetch('/api/meta');
+    if (meta.ok) META = await meta.json();
+    isProtected = (await ui.status).protected;
   } catch (e) {
     sectionsEl.innerHTML = `<div class="ds-alert ds-alert--danger" role="alert"><span class="ds-alert__mark">!</span><div><div class="ds-alert__title">${esc(t('load_failed'))}</div><div class="ds-alert__body">${esc(e.message)}. <a class="ds-alert__link" href="#" id="retry">${esc(t('try_again'))}</a></div></div></div>`;
     $('retry').onclick = (ev) => { ev.preventDefault(); loadSections(); };
@@ -39,32 +45,50 @@ async function loadSections() {
   render();
 }
 
-const HUES = ['green','blue','orange','purple','pink','yellow','teal'];
+const HUES = ['green', 'blue', 'orange', 'purple', 'pink', 'yellow', 'teal'];
+/* Guesses from the name. Appearance in the section's header overrides them. */
 const ICONS = [
-  [/proxmox|kopia|backup|immich/, 'database'], [/n8n|netlify|coolify/, 'bolt'],
-  [/home_assistant|^lab|orange_?pi/, 'home'], [/vaultwarden|windows|keystore|ssh/, 'shield'],
-  [/git|forg|forj|repo|open_?router/, 'code'], [/matrix|telegram|discord/, 'send'],
-  [/learning/, 'book'], [/vikunja/, 'check'], [/crm/, 'users'], [/kindle|phone|pixel/, 'phone'],
+  [/proxmox|kopia|backup|immich|database|postgres|mysql/, 'database'], [/n8n|netlify|vercel|coolify/, 'bolt'],
+  [/home_?assistant|raspberry|orange_?pi/, 'home'], [/vaultwarden|windows|keystore|ssh|gpg/, 'shield'],
+  [/git|forgejo|repo|open_?router|openai|anthropic/, 'code'], [/matrix|telegram|discord|slack|signal/, 'send'],
+  [/mail|smtp|imap/, 'mail'], [/cloudflare|domain|dns/, 'globe'], [/stripe|paypal|bank/, 'coins'], [/phone|android/, 'phone'],
 ];
 const CATS = [
-  { id: 'messaging', hue: 'purple', re: /matrix|discord|telegram|slack|signal/ },
-  { id: 'homelab', hue: 'green', re: /proxmox|home_assistant|orange_?pi|kopia|usb_backup|vaultwarden|^lab|immich|coolify|n8n|repo_sync|kindle/ },
-  { id: 'services', hue: 'blue', re: /git|forg|forj|netlify|open_?router|openai|anthropic|cloudflare/ },
-  { id: 'keys', hue: 'pink', re: /keystore|windows|ssh|offline|pass/ },
-  { id: 'apps', hue: 'orange', re: /vikunja|learning|crm|pixel/ },
+  { id: 'messaging', hue: 'purple', re: /matrix|discord|telegram|slack|signal|mail|smtp/ },
+  { id: 'homelab', hue: 'green', re: /proxmox|home_?assistant|raspberry|orange_?pi|kopia|backup|vaultwarden|immich|coolify|n8n|docker|router/ },
+  { id: 'services', hue: 'blue', re: /git|forgejo|netlify|vercel|open_?router|openai|anthropic|cloudflare|aws|azure|google|stripe/ },
+  { id: 'keys', hue: 'pink', re: /keystore|windows|ssh|gpg|offline|pass|cert/ },
+  { id: 'apps', hue: 'orange', re: /vikunja|notion|jira|crm|database|postgres|mysql/ },
 ];
 const OTHER = { id: 'other', hue: 'teal' };
-function catOf(name) { const n = name.toLowerCase(); return CATS.find(c => c.re.test(n)) || OTHER; }
+const BUILT_IN = [...CATS, OTHER];
+const CHOICES = ['lock', 'database', 'bolt', 'home', 'shield', 'code', 'send', 'mail', 'globe', 'phone', 'coins', 'briefcase',
+  'users', 'user', 'book', 'folder', 'image', 'palette', 'play', 'calendar', 'tag', 'star', 'flag', 'layers'];
+const styleOf = (name) => META.style[name] || {};
+const catName = (id) => BUILT_IN.some(c => c.id === id) ? t('cat_' + id) : id;
+function catOf(name) {
+  const own = styleOf(name).category;
+  if (own) return BUILT_IN.find(c => c.id === own) || { id: own, hue: hueOf(own) };
+  const n = name.toLowerCase();
+  return CATS.find(c => c.re.test(n)) || OTHER;
+}
 let activeCat = '';
 let BRANDS = new Set();
 function slug(name) { return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
 function hueOf(name) { let h = 0; for (const c of name.toLowerCase()) h = (h * 31 + c.charCodeAt(0)) >>> 0; return HUES[h % HUES.length]; }
 function tileHtml(name, size) {
-  const sl = slug(name);
-  const cls = `tile tile--${catOf(name).hue}${size ? ' tile--' + size : ''}`;
-  if (BRANDS.has(sl)) return `<span class="${cls} tile--brand"><img src="/assets/brands/${sl}.svg" alt="" width="26" height="26"></span>`;
-  const hit = ICONS.find(([re]) => re.test(name.toLowerCase()));
-  return `<span class="${cls}" aria-hidden="true">${hit ? icon(hit[1], 'ico--20') : `<b>${esc(name.trim()[0].toUpperCase())}</b>`}</span>`;
+  const sl = slug(name), look = styleOf(name);
+  const cls = `tile tile--${look.hue || catOf(name).hue}${size ? ' tile--' + size : ''}`;
+  if (!look.icon && BRANDS.has(sl)) return `<span class="${cls} tile--brand"><img src="/assets/brands/${sl}.svg" alt="" width="26" height="26"></span>`;
+  const guess = ICONS.find(([re]) => re.test(name.toLowerCase()));
+  const ico = look.icon || (guess && guess[1]);
+  return `<span class="${cls}" aria-hidden="true">${ico ? icon(ico, 'ico--20') : `<b>${esc(name.trim()[0].toUpperCase())}</b>`}</span>`;
+}
+
+/* Built-in categories first, then the user's own by name. */
+function order(ids) {
+  const own = ids.filter(id => !BUILT_IN.some(c => c.id === id)).sort((a, b) => a.localeCompare(b));
+  return [...BUILT_IN.filter(c => ids.includes(c.id)), ...own.map(id => ({ id, hue: hueOf(id) }))];
 }
 
 function renderChips(counts) {
@@ -81,7 +105,7 @@ function renderChips(counts) {
     box.append(b);
   };
   mk('', t('cat_all'), total);
-  for (const c of [...CATS, OTHER]) if (counts[c.id]) mk(c.id, t('cat_' + c.id), counts[c.id]);
+  for (const c of order(Object.keys(counts))) mk(c.id, catName(c.id), counts[c.id]);
 }
 
 function render() {
@@ -114,7 +138,7 @@ function render() {
     head.className = 'group__head';
     head.setAttribute('aria-expanded', String(isOpen));
     const countTxt = (q && matchKeys.length !== keys.length ? matchKeys.length + ' / ' : '') + t('keys', { n: keys.length });
-    head.innerHTML = `${tileHtml(name)}<span class="group__text"><span class="group__name">${highlight(name, q)}</span><span class="group__count">${esc(countTxt)}</span></span>`;
+    head.innerHTML = `${tileHtml(name)}<span class="group__text"><span class="group__name">${highlight(name, q)}</span><span class="group__count">${esc(countTxt)}${META.ask.includes(name) ? ' · ' + esc(t('ask_on')) : ''}</span></span>`;
     head.onclick = () => {
       if (searchEl.value.trim()) return;
       if (opened.has(name)) opened.delete(name); else opened.add(name);
@@ -125,9 +149,16 @@ function render() {
     };
     tools.append(head);
     if (isOpen) {
+      const look = btn(t('customize'), 'palette', '', () => customize(name));
+      look.setAttribute('aria-label', `${t('customize')} ${name}`);
+      const save = btn(t('export_env'), 'download', '', () => exportSection(name));
+      save.setAttribute('aria-label', `${t('export_env')} ${name}`);
       const delSection = btn(t('delete_section'), 'trash', '', () => deleteSection(name));
       delSection.setAttribute('aria-label', t('delete_section_title', { name }));
-      tools.append(delSection);
+      const acts = document.createElement('div');
+      acts.className = 'group__acts';
+      acts.append(look, save, delSection);
+      tools.append(acts);
     }
     card.appendChild(tools);
 
@@ -140,15 +171,15 @@ function render() {
     if (!buckets.has(cat.id)) buckets.set(cat.id, []);
     buckets.get(cat.id).push(card);
   }
-  for (const c of [...CATS, OTHER]) {
+  for (const c of order([...buckets.keys()])) {
     const list = buckets.get(c.id);
-    if (!list) continue;
     const h = document.createElement('h2');
     h.className = 'cat-h';
-    h.innerHTML = `<span class="cat-dot cat-dot--${c.hue}"></span>${esc(t('cat_' + c.id))}<span class="cat-n">${list.length}</span>`;
+    h.innerHTML = `<span class="cat-dot cat-dot--${c.hue}"></span>${esc(catName(c.id))}<span class="cat-n">${list.length}</span>`;
     sectionsEl.append(h, ...list);
   }
   renderChips(counts);
+  renderExpiring();
 
   if (shownSections === 0) {
     sectionsEl.innerHTML = q
@@ -168,6 +199,13 @@ function renderRow(section, key, q) {
   const keyEl = document.createElement('div');
   keyEl.className = 'key';
   keyEl.innerHTML = highlight(key, q);
+  const expires = (META.expires[section] || {})[key];
+  if (expires) {
+    const badge = document.createElement('span');
+    badge.className = 'ds-badge ds-badge--' + (daysLeft(expires) < 0 ? 'danger' : daysLeft(expires) <= WARN_DAYS ? 'warning' : 'success');
+    badge.textContent = expiryText(expires);
+    keyEl.append(badge);
+  }
 
   const valEl = document.createElement('div');
   valEl.className = 'val';
@@ -202,8 +240,8 @@ function renderRow(section, key, q) {
   const guard = (fn) => async () => { try { await fn(); } catch (e) { toast(t('read_failed', { error: e.message }), 'err'); } };
 
   showBtn.onclick = guard(async () => { if (revealedValue === null) reveal(await fetchValue()); else mask(); });
-  const copyBtn = btn(t('copy'), 'copy', '', guard(async () => { await navigator.clipboard.writeText(await fetchValue()); toast(t('value_copied')); }));
-  const refBtn = btn(t('copy_ref'), 'link', '', async () => { await navigator.clipboard.writeText(ref); toast(t('ref_copied', { ref })); });
+  const copyBtn = btn(t('copy'), 'copy', '', guard(async () => { await ui.copySecret(await fetchValue(), ref); }));
+  const refBtn = btn(t('copy_ref'), 'link', '', guard(async () => { await ui.copy(ref); toast(t('ref_copied', { ref })); }));
   refBtn.title = ref;
   const editBtn = btn(t('edit'), 'edit', '', guard(async () => startEdit(await fetchValue())));
   const delBtn = btn(t('delete'), 'trash', '', () => deleteKey(section, key));
@@ -215,11 +253,19 @@ function renderRow(section, key, q) {
     ta.className = 'ds-textarea';
     ta.value = currentValue;
     ta.setAttribute('aria-label', t('value_of', { ref }));
-    valEl.replaceWith(ta);
+    const shown = ta.value;
+    const field = document.createElement('div');
+    field.className = 'edit-fields';
+    field.innerHTML = `<label class="ds-field"><span class="ds-label">${esc(t('expiry'))}</span><input class="ds-input" type="date" value="${esc(expires || '')}"></label>`;
+    field.prepend(ta);
+    const date = field.querySelector('input');
+    valEl.replaceWith(field);
     ta.focus();
     const save = btn(t('save'), 'check', '', async () => {
-      const res = await fetch('/api/secret', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ section, key, value: ta.value }) });
-      if (!res.ok) { toast(t('not_saved', { error: await reason(res) }), 'err'); return; }
+      try {
+        if (ta.value !== shown) await ui.send('POST', '/api/secret', { section, key, value: ta.value });
+        if (date.value !== (expires || '')) await ui.send('PUT', '/api/meta/key', { section, key, expires: date.value || null });
+      } catch (e) { toast(t('not_saved', { error: e.message }), 'err'); return; }
       toast(t('saved'));
       loadSections();
     });
@@ -235,16 +281,86 @@ function renderRow(section, key, q) {
   return row;
 }
 
-/* The server answers in English; the two input rules have translations. */
-async function reason(res) {
-  const { detail } = await res.json().catch(() => ({}));
-  if (typeof detail !== 'string') return res.statusText;
-  return detail.startsWith('section names') ? t('err_section') : detail.startsWith('key names') ? t('err_key') : detail;
+/* ---- expiry dates */
+function localDay(iso) { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); }
+function daysLeft(iso) { return Math.round((localDay(iso) - new Date().setHours(0, 0, 0, 0)) / 86400000); }
+function expiryText(iso) { return t(daysLeft(iso) < 0 ? 'expired' : 'valid_until', { date: ui.date(localDay(iso)) }); }
+function renderExpiring() {
+  const soon = [];
+  for (const [section, dates] of Object.entries(META.expires)) {
+    for (const [key, iso] of Object.entries(dates)) if ((DATA[section] || []).includes(key) && daysLeft(iso) <= WARN_DAYS) soon.push([iso, `${section}.${key}`]);
+  }
+  const box = $('expiring');
+  box.hidden = !soon.length;
+  box.innerHTML = soon.length ? `<span class="ds-alert__mark">!</span><div><div class="ds-alert__title">${esc(t('expiring_title'))}</div>
+    <div class="ds-alert__body">${soon.sort().map(([iso, ref]) => `<div><span class="mono">${esc(ref)}</span>: ${esc(expiryText(iso))}</div>`).join('')}</div></div>` : '';
 }
+
+/* ---- appearance, export and import */
+async function customize(name) {
+  const look = styleOf(name);
+  const cats = [...new Set([...BUILT_IN.map(c => c.id), ...Object.values(META.style).map(s => s.category).filter(Boolean)])];
+  const hues = ['', ...HUES].map(h => `<option value="${h}"${h === (look.hue || '') ? ' selected' : ''}>${esc(h ? t('hue_' + h) : t('automatic'))}</option>`).join('');
+  const icons = ['', ...CHOICES].map((c, i) => `<label><input type="radio" name="icon" value="${c}"${c === (look.icon || '') ? ' checked' : ''} aria-label="${esc(c ? `${t('icon')} ${i}` : t('automatic'))}"><span>${c ? icon(c) : 'A'}</span></label>`).join('');
+  const ask = isProtected ? `<label class="ds-check"><input type="checkbox" name="ask"${META.ask.includes(name) ? ' checked' : ''}><span>${esc(t('ask_first'))}</span></label>` : '';
+  const ok = await ui.form({
+    title: name, action: t('save'),
+    body: `<label class="ds-field"><span class="ds-label">${esc(t('category_name'))}</span><input class="ds-input" name="category" maxlength="40" list="catList" autocomplete="off" value="${esc(look.category ? catName(look.category) : '')}" placeholder="${esc(t('automatic'))}"></label>
+      <datalist id="catList">${cats.map(c => `<option value="${esc(catName(c))}"></option>`).join('')}</datalist>
+      <label class="ds-field"><span class="ds-label">${esc(t('colour'))}</span><select class="ds-select" name="hue">${hues}</select></label>
+      <fieldset class="icons"><legend class="ds-label">${esc(t('icon'))}</legend>${icons}</fieldset>${ask}`,
+    async submit(form) {
+      const text = form.category.value.trim();
+      const known = cats.find(c => catName(c) === text);
+      const change = { section: name, category: known || text, hue: form.hue.value, icon: form.icon.value };
+      if (isProtected && form.ask.checked !== META.ask.includes(name)) change.ask = form.ask.checked;
+      await ui.send('PUT', '/api/meta/section', change);
+    },
+  });
+  if (ok) { activeCat = ''; toast(t('saved')); loadSections(); }
+}
+async function exportSection(name) {
+  if (!(await ui.confirm({ title: `${t('export_env')}: ${name}`, body: t('export_body'), action: t('export_env') }))) return;
+  const res = await fetch(`/api/export?${new URLSearchParams({ section: name })}`);
+  if (!res.ok) { toast(t('read_failed', { error: await ui.reason(res) }), 'err'); return; }
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(await res.blob());
+  link.download = (slug(name) || 'section') + '.env';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+}
+let importing = null;
+$('importFile').addEventListener('change', async (e) => {
+  const file = e.target.files[0], error = $('importErr');
+  importing = null; error.hidden = true; $('importFound').hidden = true;
+  if (!file) return;
+  try {
+    const upload = { filename: file.name, data: await ui.base64(file) };
+    const found = await ui.send('POST', '/api/import/preview', upload);
+    const have = found.filter(f => f.exists).length;
+    importing = upload;
+    $('importText').textContent = t('import_found', { n: found.length, have });
+    $('importList').textContent = found.map(f => `${f.section}.${f.key}${f.exists ? ' *' : ''}`).join('\n');
+    $('importReplaceRow').hidden = !have;
+    $('importReplace').checked = false;
+    $('importFound').hidden = false;
+  } catch (err) { error.firstElementChild.textContent = err.message; error.hidden = false; }
+});
+$('importForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!importing) return;
+  try {
+    const done = await ui.send('POST', '/api/import', { ...importing, replace: $('importReplace').checked });
+    e.target.reset(); importing = null; $('importFound').hidden = true; $('importBox').open = false;
+    toast(t('import_done', done));
+    loadSections();
+  } catch (err) { $('importErr').firstElementChild.textContent = err.message; $('importErr').hidden = false; }
+});
+
 async function remove(url, done) {
   try {
     const res = await fetch(url, { method: 'DELETE' });
-    if (!res.ok) throw new Error(await reason(res));
+    if (!res.ok) throw new Error(await ui.reason(res));
     toast(t(done));
   } catch (e) { toast(t('not_deleted', { error: e.message }), 'err'); }
   loadSections();
@@ -268,7 +384,7 @@ $('addForm').addEventListener('submit', async (e) => {
   const section = $('section').value.trim(), key = $('key').value.trim(), value = $('value').value;
   const res = await fetch('/api/secret', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ section, key, value }) });
   if (!res.ok) {
-    errBox.firstElementChild.textContent = await reason(res);
+    errBox.firstElementChild.textContent = await ui.reason(res);
     errBox.hidden = false;
     return;
   }

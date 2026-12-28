@@ -10,3 +10,8 @@ backups/
 secrets.md
 .lock
 .coverage
+dist/
+build/
+*.egg-info/
+activity.log
+secrets.enc

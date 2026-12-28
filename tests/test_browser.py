@@ -1,8 +1,13 @@
-"""The two pages in a real browser. Skipped when Playwright is not installed."""
+"""The pages in a real browser. Skipped when Playwright is not installed."""
 
+import datetime
+import io
 import json
 import os
+import threading
+import urllib.error
 import urllib.request
+import zipfile
 
 import pytest
 
@@ -32,21 +37,32 @@ def browser():
 def open_page(browser, app):
     contexts, problems = [], []
 
-    def make(path="/", locale="en-US", **options):
+    def make(path="/", locale="en-US", base=None, **options):
+        base = base or app[0]
         context = browser.new_context(locale=locale, **options)
         contexts.append(context)
         page = context.new_page()
         page.set_default_timeout(8000)
         page.on("pageerror", lambda e: problems.append(str(e)))
         page.on("console", lambda m: problems.append(m.text) if "Content Security Policy" in m.text else None)
-        page.on("request", lambda r: problems.append("outside request " + r.url) if not r.url.startswith(app[0]) else None)
-        page.goto(app[0] + path)
+        page.on("request", lambda r: problems.append("outside request " + r.url) if not r.url.startswith((base, 'blob:' + base)) else None)
+        page.goto(base + path)
         return page
 
     yield make
     for context in contexts:
         context.close()
     assert problems == []
+
+
+def call(url, method, path, body=None, token=None):
+    headers = {"Content-Type": "application/json", **({"Authorization": f"Bearer {token}"} if token else {})}
+    data = None if body is None else json.dumps(body).encode()
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url + path, data, headers, method=method), timeout=70) as res:
+            return res.status, json.load(res)
+    except urllib.error.HTTPError as err:
+        return err.code, json.load(err)
 
 
 def put(url, section, key, value):
@@ -113,9 +129,10 @@ def test_import_a_skill_and_block_a_bad_one(open_page, app):
 def test_every_language_fits_the_screen(open_page, locale, width):
     page = open_page("/", locale, viewport={"width": width, "height": 800})
     expect(page.locator("h1")).to_have_text(LANGS[locale])
-    for path in ("/", "/skills"):
+    for path in ("/", "/skills", "/access"):
         page.goto(page.url.split("/skills")[0].rstrip("/") + path)
         expect(page.locator("#langSelect option")).to_have_count(7)
+        page.wait_for_load_state("networkidle")
         assert page.evaluate("document.documentElement.scrollWidth - innerWidth") <= 0
         box = page.locator("#langSelect").bounding_box()
         assert box["x"] >= 0 and box["x"] + box["width"] <= width
@@ -127,3 +144,137 @@ def test_language_choice_is_remembered(open_page):
     expect(page.locator("h1")).to_have_text("Sekrety")
     page.click("a[href='/skills']")
     expect(page.locator("h1")).to_have_text("Umiejętności")
+
+
+def test_expiry_date_shows_a_badge_and_a_reminder(open_page, app):
+    put(app[0], "renew", "cert", "v")
+    page = open_page()
+    page.click(".group__head:has-text('renew')")
+    page.click("[aria-label='Edit renew.cert']")
+    page.fill(".edit-fields input[type=date]", (datetime.date.today() + datetime.timedelta(days=3)).isoformat())
+    page.get_by_role("button", name="Save", exact=True).click()
+    expect(page.locator("#expiring")).to_contain_text("renew.cert: valid until")
+    expect(page.locator(".key .ds-badge--warning")).to_be_visible()
+    page.click("[aria-label='Edit renew.cert']")
+    page.fill(".edit-fields input[type=date]", "2020-01-31")
+    page.get_by_role("button", name="Save", exact=True).click()
+    expect(page.locator("#expiring")).to_contain_text("expired on Jan 31, 2020")
+    call(app[0], "DELETE", "/api/section?section=renew")
+
+
+def test_own_category_colour_and_icon(open_page, app):
+    put(app[0], "looks", "k", "v")
+    page = open_page()
+    page.click(".group__head:has-text('looks')")
+    page.click("[aria-label='Appearance looks']")
+    page.fill("dialog [name=category]", "Garden <b>")
+    page.select_option("dialog [name=hue]", "yellow")
+    page.locator("dialog [name=icon][value=star]").check()
+    page.click("dialog [value=yes]")
+    expect(page.locator(".cat-h", has_text="Garden <b>")).to_be_visible()
+    expect(page.locator(".group.open .tile--yellow use")).to_have_attribute("href", "/assets/sprite.svg#i-star")
+
+
+def test_import_from_a_file_and_export_again(open_page, app):
+    page = open_page()
+    page.click("#importBox summary")
+    page.set_input_files("#importFile", {"name": "backup.env", "mimeType": "text/plain", "buffer": b"API_KEY=abc\nPORT=\"80 80\"\n"})
+    expect(page.locator("#importList")).to_have_text("backup.API_KEY\nbackup.PORT")
+    assert "abc" not in page.locator("#importFound").inner_text()
+    page.click("#importFound button")
+    page.click(".group__head:has-text('backup')")
+    page.click("[aria-label='Export .env backup']")
+    with page.expect_download() as download:
+        page.click("dialog [value=yes]")
+    assert download.value.suggested_filename == "backup.env"
+    text = open(download.value.path(), encoding="utf-8").read()
+    assert text.splitlines()[-2:] == ['API_KEY="abc"', 'PORT="80 80"']
+    page.click("#importBox summary")
+    page.set_input_files("#importFile", {"name": "x.json", "mimeType": "text/plain", "buffer": b"{broken"})
+    expect(page.locator("#importErr")).to_be_visible()
+
+
+def test_the_clipboard_is_cleared(open_page, app):
+    put(app[0], "clip", "k", "copied-value")
+    page = open_page(permissions=["clipboard-read", "clipboard-write"])
+    page.click(".group__head:has-text('clip')")
+    page.clock.install()
+    page.click("[aria-label='Copy clip.k']")
+    expect(page.locator("#toast")).to_contain_text("Copied")
+    read = "navigator.clipboard.readText()"
+    assert page.evaluate(read) == "copied-value"
+    page.clock.run_for(29000)
+    assert page.evaluate(read) == "copied-value"
+    page.clock.run_for(2000)
+    assert page.evaluate(read).strip() == ""
+
+
+def test_add_and_remove_a_skill_from_a_file(open_page, app):
+    data = io.BytesIO()
+    with zipfile.ZipFile(data, "w") as z:
+        z.writestr("tidy/SKILL.md", "---\nname: tidy\ndescription: Keeps things tidy\n---\nTidy up.\n")
+    page = open_page("/skills")
+    page.click("#addBox summary")
+    page.set_input_files("#skillFile", {"name": "tools.zip", "mimeType": "application/zip", "buffer": data.getvalue()})
+    expect(page.locator("#addMsg")).to_contain_text("Skills added: 1")
+    expect(page.locator(".id:text-is('tidy')")).to_be_visible()
+    page.set_input_files("#skillFile", {"name": "bad.zip", "mimeType": "application/zip", "buffer": b"no zip"})
+    expect(page.locator("#addMsg")).to_contain_text("Not added")
+    page.click("[aria-label='Remove tools']")
+    page.click("dialog [value=yes]")
+    expect(page.locator(".id:text-is('tidy')")).to_have_count(0)
+
+
+def test_password_token_question_and_lock(open_page, tmp_path):
+    """The whole path: encrypt, give a tool a token, answer its question, lock and unlock."""
+    with running_app(tmp_path) as (url, _):
+        put(url, "bank", "pin", "1234")
+        page = open_page("/access", base=url)
+        expect(page.locator("#tokIntro")).to_contain_text("only with a master password")
+        page.fill("[name=password]", "a long password")
+        page.fill("[name=again]", "a long passwort")
+        page.check("[name=noted]")
+        page.click("#pwBtn")
+        expect(page.locator("#pwErr")).to_have_text("The passwords are not the same.")
+        page.fill("[name=again]", "a long password")
+        page.click("#pwBtn")
+        expect(page.locator("#lockBtn")).to_be_visible()
+        assert call(url, "GET", "/api/sections")[0] == 401
+
+        page.fill("#tokForm [name=name]", "backup job")
+        page.locator("#tokForm [value=bank]").check()
+        page.click("#tokForm button")
+        token = page.locator(".once").inner_text()
+        assert call(url, "GET", "/api/secret?section=bank&key=pin", token=token) == (200, {"value": "1234"})
+
+        page.goto(url + "/")
+        page.click(".group__head:has-text('bank')")
+        page.click("[aria-label='Appearance bank']")
+        page.check("dialog [name=ask]")
+        page.click("dialog [value=yes]")
+        expect(page.locator(".group__count")).to_contain_text("asks first")
+        for button, status in (("deny", 403), ("0", 200)):
+            answers = []
+            tool = threading.Thread(target=lambda: answers.append(call(url, "GET", "/api/secret?section=bank&key=pin", token=token)))
+            tool.start()
+            expect(page.locator("dialog[data-question] h2")).to_have_text("backup job wants to read bank.pin")
+            page.click(f"dialog[data-question] [value='{button}']")
+            tool.join(10)
+            assert answers[0][0] == status
+
+        page.goto(url + "/access")
+        expect(page.locator("#log")).to_contain_text("refused by you")
+        assert "1234" not in page.content()
+        page.click("#lockBtn")
+        page.fill("dialog [name=password]", "wrong password")
+        page.click("dialog [value=yes]")
+        expect(page.locator("dialog .ds-error")).to_have_text("Wrong password.")
+        assert call(url, "GET", "/api/secret?section=bank&key=pin", token=token)[0] == 423
+        page.fill("dialog [name=password]", "a long password")
+        page.click("dialog [value=yes]")
+        expect(page.locator(".token")).to_contain_text("backup job")
+        page.click("#pwOff")
+        page.fill("dialog [name=password]", "a long password")
+        page.click("dialog [value=yes]")
+        expect(page.locator("#tokIntro")).to_contain_text("only with a master password")
+        assert call(url, "GET", "/api/secret?section=bank&key=pin")[1] == {"value": "1234"}

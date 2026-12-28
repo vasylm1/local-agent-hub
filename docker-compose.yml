@@ -3,7 +3,7 @@ services:
     build: .
     user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
     ports:
-      - "127.0.0.1:${PORT:-8766}:8000"   # keep 127.0.0.1: the app has no login
+      - "127.0.0.1:${PORT:-8766}:8000"   # keep 127.0.0.1: without a master password there is no login
     volumes:
       - ${SECRETS_DIR:-${HOME}/.secrets}:/secrets
       - ./data:/data

@@ -1,10 +1,8 @@
 #!/usr/bin/env bash
 # Sets up a virtual environment on first use, then starts the app on this machine only.
+# ./run.sh --demo starts it with made-up data.
 set -euo pipefail
 cd "$(dirname "$0")"
-
-PORT="${PORT:-8766}"
-export SECRETS_DIR="${SECRETS_DIR:-$HOME/.secrets}"
 
 if ! cmp -s requirements.txt .venv/installed.txt; then
   python3 -m venv .venv
@@ -12,5 +10,4 @@ if ! cmp -s requirements.txt .venv/installed.txt; then
   cp requirements.txt .venv/installed.txt
 fi
 
-echo "Open http://127.0.0.1:$PORT  (secrets: $SECRETS_DIR/secrets.md, stop: Ctrl+C)"
-exec .venv/bin/python -m uvicorn app:app --host 127.0.0.1 --port "$PORT"
+exec .venv/bin/python -m secrets_webui "$@"

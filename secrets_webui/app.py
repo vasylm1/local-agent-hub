@@ -342,6 +342,8 @@ def api_tokens():
 @app.post("/api/tokens")
 def api_new_token(item: TokenIn, request: Request):
     need_protection()
+    if item.name.strip().lower() in access.OWN_NAMES:
+        raise HTTPException(400, "choose another name; the activity log uses this one itself")
     token = "swt_" + secrets.token_urlsafe(32)
     entry = {"id": secrets.token_hex(6), "name": item.name.strip() or "token", "sections": sorted(set(item.sections)),
              "created": time.strftime("%Y-%m-%d"), "hash": access.token_hash(token)}

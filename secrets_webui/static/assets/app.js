@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
-/* Shared helpers: theme, icons, toast, confirm dialog. */
+/* Shared helpers: theme, icons, toast, dialogs, unlocking, approvals and the clipboard. */
 (function () {
   const root = document.documentElement;
   try { const t = localStorage.getItem('theme'); if (t) root.dataset.theme = t; } catch (e) {}
@@ -28,9 +28,139 @@
         d.showModal(); d.querySelector('[value=no]').focus();
       });
     },
+    /* A dialog with fields. submit(form) returns a problem to show, or nothing when done. */
+    form({ title, body, action, danger, submit }) {
+      return new Promise((resolve) => {
+        const d = document.createElement('dialog'); d.className = 'ds-dialog';
+        d.innerHTML = `<form><h2 class="ds-h2">${ui.esc(title)}</h2><div class="dialog-body">${body}</div>
+          <p class="ds-error" role="alert" hidden></p>
+          <div class="ds-dialog__actions"><button class="ds-btn ds-btn--outline" value="no" type="button">${ui.esc(t('cancel'))}</button>
+          <button class="ds-btn ${danger ? 'ds-btn--danger' : 'ds-btn--primary'}" value="yes" type="submit">${ui.esc(action)}</button></div></form>`;
+        document.body.appendChild(d);
+        const form = d.querySelector('form'), error = d.querySelector('.ds-error'), yes = d.querySelector('[value=yes]');
+        const done = (v) => { d.close(); d.remove(); resolve(v); };
+        d.querySelector('[value=no]').onclick = () => done(false);
+        d.addEventListener('cancel', (e) => { e.preventDefault(); done(false); });
+        form.onsubmit = async (e) => {
+          e.preventDefault();
+          yes.disabled = true;
+          const problem = await submit(form).catch(err => err.message);
+          yes.disabled = false;
+          if (!problem) return done(true);
+          error.textContent = problem; error.hidden = false;
+        };
+        d.showModal();
+      });
+    },
+    async send(method, path, body) {
+      const res = await fetch(path, { method, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+      if (!res.ok) throw new Error(await ui.reason(res));
+      return res.json();
+    },
+    /* The server answers in English; the rules people meet most have translations. */
+    async reason(res) {
+      const { detail } = await res.json().catch(() => ({}));
+      if (typeof detail !== 'string') return res.statusText || String(res.status);
+      if (detail.startsWith('section names')) return t('err_section');
+      if (detail.startsWith('key names')) return t('err_key');
+      if (detail.startsWith('wrong password')) return t('wrong_password');
+      return detail;
+    },
+    base64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result.split(',')[1] || '');
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(file);
+      });
+    },
+    date(iso, options) { return new Intl.DateTimeFormat(i18n.code, options || { dateStyle: 'medium' }).format(new Date(iso)); },
+
+    /* Over plain http on another host there is no clipboard API, only the old command. */
+    async copy(text) {
+      if (navigator.clipboard) return navigator.clipboard.writeText(text);
+      const area = document.createElement('textarea');
+      area.value = text; area.className = 'offscreen';
+      (document.querySelector('dialog[open]') || document.body).append(area);
+      area.select();
+      const ok = document.execCommand('copy');
+      area.remove();
+      if (!ok) throw new Error('clipboard');
+    },
+    /* Browsers only let the front window change the clipboard, so a missed
+       moment is caught up when the window comes back. */
+    async copySecret(text, ref) {
+      await ui.copy(text);
+      clearTimeout(clearing);
+      due = false;
+      if (!navigator.clipboard) return ui.toast(t('ref_copied', { ref }));
+      ui.toast(t('value_copied'));
+      clearing = setTimeout(() => { due = true; clearClipboard(); }, CLEAR_MS);
+    },
   };
+
+  const CLEAR_MS = 30000;
+  let clearing = null, due = false;
+  function clearClipboard() {
+    if (due) navigator.clipboard.writeText('').then(() => { due = false; }, () => {});
+  }
+  window.addEventListener('focus', clearClipboard);
+  document.addEventListener('copy', () => { clearTimeout(clearing); due = false; });
+
+  /* A locked vault or an ended session: ask for the password once, then repeat the request. */
+  const plainFetch = window.fetch.bind(window);
+  let unlocking = null;
+  function unlock() {
+    unlocking ??= ui.form({
+      title: t('unlock_title'), action: t('unlock'),
+      body: `<label class="ds-field"><span class="ds-label">${ui.esc(t('password'))}</span>
+        <input class="ds-input" name="password" type="password" autocomplete="current-password" required autofocus></label>`,
+      async submit(form) {
+        const res = await plainFetch('/api/unlock', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: form.password.value }) });
+        if (!res.ok) { form.password.select(); return ui.reason(res); }
+      },
+    }).finally(() => { unlocking = null; });
+    return unlocking;
+  }
+  window.fetch = async (url, options) => {
+    const res = await plainFetch(url, options);
+    if (res.status !== 401 && res.status !== 423) return res;
+    return (await unlock()) ? plainFetch(url, options) : res;
+  };
+
+  /* Questions from tools that want to read a section marked "ask me first". */
+  const asked = new Set();
+  function ask(question) {
+    asked.add(question.id);
+    const d = document.createElement('dialog'); d.className = 'ds-dialog'; d.dataset.question = question.id;
+    d.innerHTML = `<h2 class="ds-h2">${ui.esc(t('ask_title', question))}</h2><p class="dialog-body">${ui.esc(t('ask_body'))}</p>
+      <div class="ds-dialog__actions"><button class="ds-btn ds-btn--outline" value="deny" type="button">${ui.esc(t('deny'))}</button>
+      <button class="ds-btn ds-btn--outline" value="15" type="button">${ui.esc(t('allow_15'))}</button>
+      <button class="ds-btn ds-btn--primary" value="0" type="button">${ui.esc(t('allow_once'))}</button></div>`;
+    document.body.appendChild(d);
+    const answer = async (value) => {
+      d.close(); d.remove();
+      await plainFetch(`/api/approvals/${question.id}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ allow: value !== 'deny', minutes: Number(value) || 0 }) }).catch(() => {});
+    };
+    d.querySelectorAll('button').forEach(b => { b.onclick = () => answer(b.value); });
+    d.addEventListener('cancel', (e) => { e.preventDefault(); answer('deny'); });
+    d.showModal(); d.querySelector('[value=deny]').focus();
+  }
+  let title = '';
+  async function watchQuestions() {
+    try {
+      const res = await plainFetch('/api/approvals');
+      const open = res.ok ? await res.json() : [];
+      document.querySelectorAll('dialog[data-question]').forEach(d => { if (!open.some(q => q.id === d.dataset.question)) { d.close(); d.remove(); } });
+      open.filter(q => !asked.has(q.id)).forEach(ask);
+      document.title = (open.length ? `(${open.length}) ` : '') + title;
+    } catch (e) {}
+    setTimeout(watchQuestions, 2000);
+  }
+
   i18n.ready.then(() => {
     document.querySelectorAll('[data-icon]').forEach(n => { n.insertAdjacentHTML('afterbegin', ui.icon(n.dataset.icon)); });
+    if (!['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname)) document.querySelectorAll('[data-i18n=local_only]').forEach(n => { n.textContent = location.host; });
     const btn = document.getElementById('themeBtn');
     if (btn) {
       const dark = () => root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
@@ -38,5 +168,15 @@
       btn.onclick = () => { root.dataset.theme = dark() ? 'light' : 'dark'; try { localStorage.setItem('theme', root.dataset.theme); } catch (e) {} paint(); };
       paint();
     }
+    title = document.title;
+    ui.status = plainFetch('/api/status').then(r => r.json()).then(status => {
+      const lock = document.getElementById('lockBtn');
+      if (status.protected && lock) {
+        lock.hidden = false;
+        lock.onclick = async () => { await plainFetch('/api/lock', { method: 'POST' }); location.reload(); };
+      }
+      if (status.protected) watchQuestions();
+      return status;
+    });
   });
 })();

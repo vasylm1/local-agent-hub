@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Keeps other websites away from the API.
 
-The app has no login: it trusts whoever can reach 127.0.0.1. A browser can be
-tricked into reaching it for a hostile site, so every request is checked:
+Without a master password the app trusts whoever can reach 127.0.0.1. A browser
+can be tricked into reaching it for a hostile site, so every request is checked:
 
 - Host must be a local name. Stops DNS rebinding, where a site points its own
   domain at 127.0.0.1 to read answers.

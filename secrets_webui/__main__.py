@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""secrets-webui: start the app, then open http://127.0.0.1:8766
+
+  secrets-webui          your own vault, in ~/.secrets
+  secrets-webui --demo   made-up data in a temporary folder, gone when you stop it
+
+PORT            another port
+HOST            another address to listen on; keep 127.0.0.1 unless you know why
+ALLOWED_HOSTS   names or addresses the browser may use, besides 127.0.0.1 and localhost
+SECRETS_DIR     where the vault is kept
+"""
+
+import os
+import signal
+import sys
+import tempfile
+
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    if argv not in ([], ["--demo"]):
+        print(__doc__.strip())
+        return 0 if argv[0] in ("-h", "--help") else 2
+    if not argv:
+        return serve()
+    from . import demo
+
+    # Without this a plain stop signal would end the process before the folder is removed.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    with tempfile.TemporaryDirectory(prefix="secrets-webui-demo-") as folder:
+        demo.fill(folder)
+        return serve()
+
+
+def serve():
+    import uvicorn
+
+    host, port = os.environ.get("HOST", "127.0.0.1"), int(os.environ.get("PORT", "8766"))
+    from . import app, state
+
+    print(f"Open http://{'127.0.0.1' if host == '0.0.0.0' else host}:{port}  (vault: {state.SECRETS_DIR}, stop: Ctrl+C)", flush=True)
+    uvicorn.run(app.app, host=host, port=port, log_level="warning")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

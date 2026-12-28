@@ -684,7 +684,10 @@ def add_file(item: UploadIn):
             (repo / rel).parent.mkdir(parents=True, exist_ok=True)
             (repo / rel).write_bytes(content)
 
-    return _add_source({"id": _slug(title), "label": title}, unpack)
+    entry = {"id": _slug(title), "label": title}
+    if any(s["id"] == entry["id"] and s.get("url") for s in _config()["sources"]):
+        raise HTTPException(409, "a link with this name was already added")
+    return _add_source(entry, unpack)
 
 
 def _unzip(data):

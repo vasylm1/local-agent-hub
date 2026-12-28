@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "secrets-webui"
+description = "A local vault for API keys and passwords, with a web page, a command line tool and an MCP server"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "AGPL-3.0-or-later"
+license-files = ["LICENSE"]
+dependencies = ["fastapi>=0.115", "uvicorn>=0.30", "cryptography>=43"]
+dynamic = ["version"]
+
+[project.urls]
+Homepage = "https://github.com/vasylm1/secrets-webui"
+Changelog = "https://github.com/vasylm1/secrets-webui/blob/main/CHANGELOG.md"
+
+[project.scripts]
+secrets-webui = "secrets_webui.__main__:main"
+secret = "secrets_webui.cli:main"
+secrets-webui-mcp = "secrets_webui.mcp_server:main"
+
+[tool.setuptools]
+packages = ["secrets_webui"]
+
+[tool.setuptools.package-data]
+secrets_webui = ["static/**/*"]
+
+[tool.setuptools.dynamic]
+version = { attr = "secrets_webui.__version__" }

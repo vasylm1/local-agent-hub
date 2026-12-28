@@ -21,6 +21,7 @@ SESSION_SECONDS = 12 * 3600
 ASK_SECONDS = 60
 MAX_WAITING = 10
 LOG_LINES = 5000
+OWN_NAMES = {"browser", "local program", "someone"}
 
 
 @dataclass
