@@ -7,7 +7,7 @@ import zipfile
 
 import pytest
 
-import skills_install
+from secrets_webui import skills_install
 from server import ROOT, running_app
 
 
@@ -18,7 +18,7 @@ def app(tmp_path_factory):
 
 
 def install(url, *args):
-    return subprocess.run([sys.executable, str(ROOT / "skills_install.py"), "--base", url, *args],
+    return subprocess.run([sys.executable, str(ROOT / "secrets_webui" / "skills_install.py"), "--base", url, *args],
                           capture_output=True, text=True, timeout=30)
 
 

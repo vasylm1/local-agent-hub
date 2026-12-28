@@ -4,7 +4,7 @@ import tempfile
 import time
 from pathlib import Path
 
-import skills_scan
+from secrets_webui import skills_scan
 
 HEADER = "---\nname: demo\ndescription: demo skill\n---\n"
 

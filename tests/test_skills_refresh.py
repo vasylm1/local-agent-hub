@@ -4,7 +4,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-import skills_api
+from secrets_webui import skills_api
 
 
 def git(cwd, *args):

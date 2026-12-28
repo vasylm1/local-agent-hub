@@ -6,12 +6,15 @@ skill is any directory holding a SKILL.md. Claude Code (~/.claude/skills/<id>/) 
 use the same layout, so one copy of a skill works for both and the importer
 installs into both by default.
 
-Data lives in ./data: sources.json (what to serve; sources.example.json is used
-until it exists), sources/<id>/ (git clones),
+Data lives in ./data: sources.json (what to serve; empty until the user adds
+something), sources/<id>/ (git clones and
+unpacked uploads),
 removed.json (hidden from the catalog), installed.json (what this tool put
 where), backups/ (folders replaced by an import), scan-cache.json.
 """
 
+import base64
+import binascii
 import io
 import json
 import os
@@ -29,14 +32,17 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse, PlainTextResponse, Response
 from pydantic import BaseModel
 
-import secretstore
-import skills_scan
+from . import skills_scan, state
 
-SECRETS_DIR = Path(os.environ.get("SECRETS_DIR", "~/.secrets")).expanduser()
+def _data_dir():
+    if os.environ.get("SKILLS_DATA_DIR"):
+        return Path(os.environ["SKILLS_DATA_DIR"]).expanduser()
+    beside_code = Path(__file__).parent.parent / "data"  # where a git checkout kept it before 1.1
+    return beside_code if beside_code.is_dir() else state.SECRETS_DIR / "skills"
 
-DATA_DIR = Path(os.environ.get("SKILLS_DATA_DIR", Path(__file__).parent / "data"))
+
+DATA_DIR = _data_dir()
 SOURCES_FILE = DATA_DIR / "sources.json"
-EXAMPLE_SOURCES = Path(__file__).parent / "sources.example.json"
 SOURCES_DIR = DATA_DIR / "sources"
 REMOVED_FILE = DATA_DIR / "removed.json"
 MANIFEST_FILE = DATA_DIR / "installed.json"
@@ -61,6 +67,8 @@ TARGETS = {
 SKIP_DIRS = {".git", ".gemini", ".codex", "assets", "tests", "node_modules"}
 GENERIC_DIRS = {"skills", ".claude", ".curated", ".agents"}
 MAX_FILE_BYTES = 5_000_000
+MAX_UPLOAD_BYTES = 50_000_000
+MAX_UPLOAD_FILES = 2000
 
 router = APIRouter(prefix="/api/skills")
 _lock = threading.Lock()
@@ -88,7 +96,7 @@ def _write_json(path, data):
 
 
 def _config():
-    cfg = _read_json(SOURCES_FILE if SOURCES_FILE.exists() else EXAMPLE_SOURCES, {})
+    cfg = _read_json(SOURCES_FILE, {})
     return {"sources": cfg.get("sources", []), "recommended": cfg.get("recommended", {})}
 
 
@@ -126,8 +134,7 @@ def _git(repo, *args, timeout=120):
 
 
 def _secret(section, key):
-    store = SECRETS_DIR / "secrets.md"
-    return secretstore.parse(store.read_bytes().decode("utf-8"))[section][key]
+    return state.store.load()[section][key]
 
 
 def _git_env(src, secret=_secret):
@@ -157,11 +164,12 @@ def _update_source(src, repo):
             ["git", *args], capture_output=True, text=True, timeout=timeout, env=env)
         if not (repo / ".git").exists():
             repo.parent.mkdir(parents=True, exist_ok=True)
-            done = run("clone", "--depth", "1", src["url"], str(repo), timeout=600)
+            branch = ["--branch", src["branch"]] if src.get("branch") else []
+            done = run("clone", "--depth", "1", *branch, "--", src["url"], str(repo), timeout=600)
         else:
             if _git(repo, "status", "--porcelain").stdout.strip():
                 return False, "local changes in the clone, not updated"
-            done = run("-C", str(repo), "fetch", "--depth", "1", "origin", "HEAD", timeout=300)
+            done = run("-C", str(repo), "fetch", "--depth", "1", "origin", src.get("branch", "HEAD"), timeout=300)
             if done.returncode == 0:
                 done = run("-C", str(repo), "reset", "--hard", "FETCH_HEAD", timeout=120)
     except (subprocess.TimeoutExpired, OSError, KeyError) as err:
@@ -172,6 +180,8 @@ def _update_source(src, repo):
 
 
 def _commit(repo):
+    if not (repo / ".git").exists():
+        return ""  # an upload; git would answer for a parent folder
     run = _git(repo, "rev-parse", "HEAD")
     return run.stdout.strip() if run.returncode == 0 else ""
 
@@ -193,17 +203,27 @@ def _build_index():
     found = []  # (source dict, repo path, skill path)
     for src in cfg["sources"]:
         repo = SOURCES_DIR / src["id"]
-        if not (repo / ".git").exists():
+        if not repo.is_dir():
             continue
         exclude = tuple(src.get("exclude", []))
+        only = src.get("path", "")
+        whole = None  # a repository that is itself one skill
+        before = len(found)
         for root, dirs, files in os.walk(repo):
             dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS)
             if "SKILL.md" not in files or (Path(root) / "SKILL.md").is_symlink():
                 continue
             rel = Path(root).relative_to(repo).as_posix()
-            if rel == "." or any(rel == e or rel.startswith(e + "/") for e in exclude):
+            if rel == ".":
+                whole = (src, repo, repo)
+                continue
+            if only and not (rel == only or rel.startswith(only + "/")):
+                continue
+            if any(rel == e or rel.startswith(e + "/") for e in exclude):
                 continue
             found.append((src, repo, Path(root)))
+        if whole and not only and len(found) == before:
+            found.append(whole)
 
     # Ids: folder name; plugin sub-skills (init, run, ...) get their plugin
     # prefixed; a clash across sources keeps the earlier source's id.
@@ -351,7 +371,8 @@ def sources():
             "label": src.get("label", src["id"]),
             "homepage": src.get("homepage", ""),
             "license": src.get("license", ""),
-            "cloned": (SOURCES_DIR / src["id"] / ".git").exists(),
+            "cloned": (SOURCES_DIR / src["id"]).is_dir(),
+            "kind": "git" if src.get("url") else "upload",
             "skills": len(mine),
             "commit": mine[0]["commit"] if mine else "",
         })
@@ -568,12 +589,142 @@ def refresh():
     report = []
     with _lock:
         for src in _config()["sources"]:
+            if not src.get("url"):
+                continue
             ok, detail = _update_source(src, SOURCES_DIR / src["id"])
             report.append({"id": src["id"], "ok": ok, "detail": detail})
         _index = None
     count = len(get_index())
     start_scan()
     return {"ok": all(r["ok"] for r in report), "skills": count, "sources": report}
+
+
+# ------------------------------------------------------- skills the user adds
+
+
+class LinkIn(BaseModel):
+    url: str
+
+
+class UploadIn(BaseModel):
+    filename: str
+    data: str  # base64
+
+
+_LINK = re.compile(
+    r"https://(?P<host>[a-z0-9.-]+(?::\d+)?)/(?P<repo>[\w.-]+(?:/[\w.-]+)+?)(?:\.git)?"
+    r"(?:/tree/(?P<branch>[\w.][\w.-]*)(?:/(?P<path>[\w. /-]+))?)?/?", re.IGNORECASE)
+
+
+def _slug(text):
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:60] or "skills"
+
+
+def _add_source(entry, fill):
+    """Fill the source's folder, and keep it only when it holds at least one skill."""
+    global _index
+    repo = SOURCES_DIR / entry["id"]
+    with _lock:
+        cfg = _read_json(SOURCES_FILE, {})
+        others = [s for s in cfg.get("sources", []) if s["id"] != entry["id"]]
+        shutil.rmtree(repo, ignore_errors=True)
+        problem = fill(repo)
+        if not problem:
+            _write_json(SOURCES_FILE, {**cfg, "sources": [*others, entry]})
+            count = sum(1 for s in _build_index().values() if s["source"] == entry["id"])
+            problem = "" if count else "no skills found; a skill is a folder with a SKILL.md file"
+        if problem:
+            shutil.rmtree(repo, ignore_errors=True)
+            _write_json(SOURCES_FILE, {**cfg, "sources": others})
+        _index = None
+    start_scan()
+    if problem:
+        raise HTTPException(400, problem)
+    return {"id": entry["id"], "skills": count}
+
+
+@router.post("/sources")
+def add_link(item: LinkIn):
+    """Download the skills behind a link to a git repository, or to one folder in it."""
+    link = _LINK.fullmatch(item.url.strip())
+    if not link or ".." in item.url:
+        raise HTTPException(400, "use a link such as https://github.com/owner/repository")
+    name = link["repo"]
+    entry = {"id": _slug(name + "-" + (link["path"] or "")), "label": name + (f"/{link['path']}" if link["path"] else ""),
+             "url": f"https://{link['host']}/{name}.git", "homepage": item.url.strip()}
+    for key in ("branch", "path"):
+        if link[key]:
+            entry[key] = link[key].strip("/")
+    if any(s["id"] == entry["id"] for s in _config()["sources"]):
+        raise HTTPException(409, "this link was already added")
+
+    def download(repo):
+        ok, detail = _update_source(entry, repo)
+        return "" if ok else f"download failed: {detail}"
+
+    return _add_source(entry, download)
+
+
+@router.post("/upload")
+def add_file(item: UploadIn):
+    """Unpack a .zip or .skill file, or take a single SKILL.md."""
+    try:
+        data = base64.b64decode(item.data, validate=True)
+    except binascii.Error:
+        raise HTTPException(400, "the file could not be read") from None
+    name = Path(item.filename).name
+    if name.lower().endswith(".md"):
+        title = _frontmatter(data.decode("utf-8", "replace")).get("name") or Path(name).stem
+        files = {"SKILL.md": data}
+    else:
+        title, files = Path(name).stem, _unzip(data)
+
+    def unpack(repo):
+        for rel, content in files.items():
+            (repo / rel).parent.mkdir(parents=True, exist_ok=True)
+            (repo / rel).write_bytes(content)
+
+    return _add_source({"id": _slug(title), "label": title}, unpack)
+
+
+def _unzip(data):
+    files, left = {}, MAX_UPLOAD_BYTES
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as zf:
+            members = [m for m in zf.infolist() if not m.is_dir() and not m.filename.startswith("__MACOSX/")]
+            if len(members) > MAX_UPLOAD_FILES:
+                raise HTTPException(400, "the archive holds too many files")
+            for member in members:
+                parts = member.filename.replace("\\", "/").split("/")
+                if any(p in ("", ".", "..", ".git") or ":" in p for p in parts):
+                    raise HTTPException(400, "the archive contains an unsafe path")
+                with zf.open(member) as part:  # the size in the header can lie, so count while reading
+                    content = part.read(left + 1)
+                left -= len(content)
+                if left < 0:
+                    raise HTTPException(400, "the archive is too large")
+                files["/".join(parts)] = content
+    except (zipfile.BadZipFile, RuntimeError, NotImplementedError, EOFError):
+        raise HTTPException(400, "the file is not a readable .zip") from None
+    return files
+
+
+@router.delete("/sources/{source_id}")
+def remove_source(source_id: str):
+    """Forget a link or upload. Skills already installed from it stay."""
+    global _index
+    with _lock:
+        cfg = _read_json(SOURCES_FILE, {})
+        kept = [s for s in cfg.get("sources", []) if s["id"] != source_id]
+        if len(kept) == len(cfg.get("sources", [])):
+            raise HTTPException(404, "unknown source")
+        _write_json(SOURCES_FILE, {**cfg, "sources": kept})
+        folder = SOURCES_DIR / source_id
+        if folder.resolve().parent == SOURCES_DIR.resolve() and not folder.is_symlink():
+            shutil.rmtree(folder, ignore_errors=True)
+        _index = None
+    start_scan()
+    return {"ok": True}
 
 
 # ------------------------------------------------------------ per-skill reads

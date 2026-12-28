@@ -5,7 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-import vault
+from secrets_webui import vault
 
 
 def _write(args):

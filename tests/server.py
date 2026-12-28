@@ -29,7 +29,7 @@ def running_app(folder):
     env = {**os.environ, "SECRETS_DIR": str(folder / "secrets"), "SKILLS_DATA_DIR": str(folder / "data"),
            "SKILLS_CLAUDE_DIR": str(folder / "claude"), "SKILLS_CODEX_DIR": str(folder / "codex")}
     proc = subprocess.Popen(
-        [sys.executable, "-m", "uvicorn", "app:app", "--host", "127.0.0.1", "--port", str(port), "--log-level", "warning"],
+        [sys.executable, "-m", "uvicorn", "secrets_webui.app:app", "--host", "127.0.0.1", "--port", str(port), "--log-level", "warning"],
         cwd=ROOT, env=env)
     url = f"http://127.0.0.1:{port}"
     try:

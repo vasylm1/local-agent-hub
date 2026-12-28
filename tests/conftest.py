@@ -17,12 +17,19 @@ os.environ["SKILLS_CODEX_DIR"] = str(_tmp / "codex")
 import pytest  # noqa: E402
 
 
+@pytest.fixture(autouse=True)
+def fast_password_hash(monkeypatch):
+    from secrets_webui import crypto
+
+    monkeypatch.setattr(crypto, "SCRYPT_N", 2**10)
+
+
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
 
-    import app
-    import vault
+    from secrets_webui import access, app, state, vault
 
-    monkeypatch.setattr(app, "store", vault.Vault(tmp_path / "secrets"))
+    monkeypatch.setattr(state, "store", vault.Vault(tmp_path / "secrets"))
+    monkeypatch.setattr(state, "gate", access.Gate())
     return TestClient(app.app, base_url="http://127.0.0.1:8766", raise_server_exceptions=False)

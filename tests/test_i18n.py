@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-STATIC = Path(__file__).parent.parent / "static"
+STATIC = Path(__file__).parent.parent / "secrets_webui" / "static"
 I18N = STATIC / "assets" / "i18n"
 # Whole-number plural forms, plus the "other" fallback.
 FORMS = {"en": {"one", "other"}, "de": {"one", "other"}, "zh": {"other"}, "uk": {"one", "few", "many", "other"},

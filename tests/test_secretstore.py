@@ -2,7 +2,7 @@
 
 import pytest
 
-import secretstore
+from secrets_webui import secretstore
 
 VALUES = {
     "plain": "abc|def$ghi # not a comment",
