@@ -33,7 +33,7 @@ WATCH = """
   const name = (e) => {
     const icon = e.querySelector('use')?.getAttribute('href').split('#i-')[1];
     const place = e.closest('dialog') ? 'dialog' : e.closest('[id]:not(button):not(a):not(input):not(select)')?.id || '';
-    const what = e.id || ((e.tagName === 'SUMMARY' || e.matches('.group__head')) && 'heading') || e.name || (e.tagName === 'A' ? e.getAttribute('href') : '') || (e.closest('dialog') && e.value) ||
+    const what = e.id.replace(/^pick-.*/, 'pick') || ((e.tagName === 'SUMMARY' || e.matches('.group__head')) && 'heading') || e.name || (e.tagName === 'A' ? e.getAttribute('href') : '') || (e.closest('dialog') && e.value) ||
       icon || e.type || '';
     return `${place} ${e.tagName.toLowerCase()} ${what}`;
   };

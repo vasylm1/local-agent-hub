@@ -211,15 +211,13 @@ class Vault:
 
     def _backup(self, source, content, undo):
         keep = content["meta"].get("prefs", {}).get("backups", self.keep)
-        if undo:
-            keep = max(keep, 1)  # a restore can always be undone
-        if keep <= 0 or not source.exists():
+        if (keep <= 0 and not undo) or not source.exists():
             return
         self.backups.mkdir(exist_ok=True, mode=0o700)
         now = time.time_ns()
         stamp = time.strftime("%Y%m%d-%H%M%S", time.localtime(now // 10**9))
         write_private(self.backups / f"secrets-{stamp}-{now % 10**9:09d}{source.suffix}", source.read_bytes())
-        for old in self._backup_files()[:-keep]:
+        for old in self._backup_files()[:-keep] if keep > 0 else ():  # 0: keep no new ones, but do not delete the others
             old.unlink()
 
     def _backup_files(self):
@@ -228,11 +226,12 @@ class Vault:
 
     def _open_backup(self, path):
         """The secrets in it, or None when it is damaged or was made with another key."""
+        key = self._key
         try:
             raw = path.read_bytes()
             if path.suffix == ".md":
                 return secretstore.parse(raw.decode("utf-8"))
-            return crypto.load(self._key, raw)["secrets"] if self._key else None
+            return crypto.load(key, raw)["secrets"] if key else None
         except UNREADABLE:
             return None
 
@@ -263,27 +262,30 @@ class Vault:
         self.log.add(who, "password set")
 
     def unlock(self, who, password):
-        self._key = self._try(password)
         with self._locked_folder():
+            self._key = self._try(password)
             self._seal_leftovers()  # finishes the work if the app stopped while encrypting
-        self.log.add(who, "unlocked")
+            self.log.add(who, "unlocked")
 
     def lock(self, who):
-        self._need_protection()
-        self.log.add(who, "locked")
-        self._key = None
+        with self._locked_folder():  # never in the middle of a change that needs the key
+            self._need_protection()
+            self.log.add(who, "locked")
+            self._key = None
 
     def change_password(self, who, current, new):
         with self._locked_folder():
             self._need_protection()
             self._key = self._try(current)
             lock = crypto.lock_key(self._key, new)
-            for path in [self.sealed, *(p for p in self._backup_files() if p.suffix == ".enc")]:
+            write_private(self.sealed, crypto.dump(self._key, lock, self._content()))
+            for path in self._backup_files():
                 try:
-                    content = crypto.load(self._key, path.read_bytes())
+                    old = crypto.load(self._key, path.read_bytes()) if path.suffix == ".enc" else None
                 except UNREADABLE:
-                    continue  # a damaged backup, or one made with another key
-                write_private(path, crypto.dump(self._key, lock, content))
+                    continue  # damaged, or made with another key
+                if old is not None:
+                    write_private(path, crypto.dump(self._key, lock, old))
         self.log.add(who, "password set")
 
     def unprotect(self, who, password):
@@ -319,10 +321,16 @@ class Vault:
         return sorted(p.relative_to(self.dir).as_posix() for p in found if p.is_file())
 
     def seal(self, data, purpose):
-        return crypto.seal(self._key, data, purpose)
+        return crypto.seal(self._open_key(), data, purpose)
 
     def unseal(self, text, purpose):
-        return crypto.unseal(self._key, text, purpose)
+        return crypto.unseal(self._open_key(), text, purpose)
+
+    def _open_key(self):
+        key = self._key  # read once: another thread may lock the vault at any moment
+        if key is None:
+            raise Locked
+        return key
 
     def _need_protection(self):
         if not self.protected:
@@ -341,13 +349,18 @@ class Vault:
             raise WrongPassword from None
 
     def _seal_leftovers(self):
-        """Encrypt or remove what is still readable. Safe to repeat; what is not ours to delete stays and is reported."""
+        """Encrypt or remove what is still readable. Safe to repeat; what is not ours to delete stays and is reported.
+
+        The vault itself is safe by now, so a full disk or a damaged file only
+        leaves work for the next unlock. It must not keep the owner out.
+        """
         lock, now = crypto.lock_of(self.sealed.read_bytes()), self._content()
         for path in self._backup_files():
             old = self._open_backup(path) if path.suffix == ".md" else None
-            if old is not None:
-                write_private(path.with_suffix(".enc"), crypto.dump(self._key, lock, {"secrets": old, "meta": {}}))
-                path.unlink()
+            with contextlib.suppress(OSError):
+                if old is not None:
+                    write_private(path.with_suffix(".enc"), crypto.dump(self._key, lock, {"secrets": old, "meta": {}}))
+                    path.unlink()
         with contextlib.suppress(*UNREADABLE):
             if secretstore.parse(self.file.read_bytes().decode("utf-8")) == now["secrets"]:
                 self.file.resolve().unlink()
@@ -359,16 +372,15 @@ class Vault:
             with contextlib.suppress(OSError):
                 if time.time() - path.stat().st_mtime > 60 or path.parent == self.backups:  # a younger one may be the log's
                     path.unlink()
-        self.log.convert(encrypted=True)
+        with contextlib.suppress(OSError):
+            self.log.convert(encrypted=True)
 
     # ------------------------------------------------------------- storage
 
     def _content(self):
         """{"secrets": {section: {key: value}}, "meta": {...}}"""
         if self.protected:
-            if self._key is None:
-                raise Locked
-            return crypto.load(self._key, self.sealed.read_bytes())
+            return crypto.load(self._open_key(), self.sealed.read_bytes())
         content = {"secrets": {}, "meta": {}}
         with contextlib.suppress(FileNotFoundError):
             content["secrets"] = secretstore.parse(self.file.read_bytes().decode("utf-8"))

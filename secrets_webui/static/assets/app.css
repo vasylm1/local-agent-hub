@@ -17,7 +17,7 @@ mark { background: var(--accent); color: var(--accent-foreground); border-radius
 .ds-btn { white-space: nowrap; }
 .ds-btn .ico { margin-right: 2px; }
 .ds-nav[aria-current] .ds-nav__count { color: inherit; }
-@media (pointer: coarse) { .ds-select { min-height: var(--tap); } }
+@media (pointer: coarse) { .ds-select, .ds-check { min-height: var(--tap); } .ds-check { align-items: center; } }
 
 /* small helpers */
 .mono { font-family: var(--font-mono); }

@@ -34,11 +34,10 @@
       for (const k of Object.keys(expires[s])) if (!(k in (state.secrets[s] || {}))) delete expires[s][k];
       if (!Object.keys(expires[s]).length) delete expires[s];
     }
-    const keep = undo ? Math.max(prefs.backups, 1) : prefs.backups;
-    if (keep && !same(before, state.secrets)) {
+    if ((prefs.backups || undo) && !same(before, state.secrets)) {
       const at = now();
       state.backups.unshift({ id: `secrets-${at.replace(/[-:]/g, '').replace('T', '-')}-${digits(9)}`, at, secrets: before });
-      state.backups.length = Math.min(state.backups.length, keep);
+      if (prefs.backups) state.backups.length = Math.min(state.backups.length, prefs.backups);
     }
     log(what, ref);
     return done;

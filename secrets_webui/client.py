@@ -76,7 +76,8 @@ def tidy_stop():
         raise SystemExit(128 + number)
 
     signals = [s for s in (getattr(signal, name, None) for name in ("SIGTERM", "SIGHUP")) if s]
-    before = {s: signal.signal(s, stop) for s in signals}
+    # One that is ignored stays ignored: that is how nohup works.
+    before = {s: signal.signal(s, stop) for s in signals if signal.getsignal(s) != signal.SIG_IGN}
     try:
         yield
     finally:
@@ -134,12 +135,15 @@ class _Pump(threading.Thread):
         super().__init__(daemon=True)
         self.pipe, self.write, self.values = pipe, write, values
         self.waiting_since = None  # set while the command has nothing to say
+        self.given_up = False
         self.start()
 
     def run(self):
         hider, decode = Hider(self.values), codecs.getincrementaldecoder("utf-8")("replace")
         try:
             while chunk := self._read():
+                if self.given_up:
+                    raise OSError
                 self.write(hider.feed(decode.decode(chunk)))
             self.write(hider.feed(decode.decode(b"", True), last=True))
         except (OSError, ValueError):  # nobody reads our output any more
@@ -152,12 +156,13 @@ class _Pump(threading.Thread):
         finally:
             self.waiting_since = None
 
-    def finish(self):
+    def finish(self, deadline=None):
         """Wait until everything is passed on, but not for a background process that keeps the pipe open."""
         while self.is_alive():
             self.join(0.2)
-            since = self.waiting_since
-            if since is not None and time.monotonic() - since > 5:
+            since, now = self.waiting_since, time.monotonic()
+            if (since is not None and now - since > 5) or (deadline is not None and now > deadline):
+                self.given_up = True
                 return
 
 
@@ -180,8 +185,9 @@ def run(command, env, files, write_out, write_err, timeout=None, stdin=None, cwd
         except SystemExit:  # we were told to stop, so the command stops too
             _end(proc, group=timeout is not None)
             raise
+        deadline = None if timeout is None else time.monotonic() + 5
         for pump in pumps:
-            pump.finish()
+            pump.finish(deadline)
         return 128 - code if code < 0 else code  # as a shell reports a command that was killed
 
 
@@ -191,7 +197,9 @@ def _end(proc, group):
             os.killpg(proc.pid, signal.SIGKILL)
     else:
         proc.terminate()
-        with contextlib.suppress(subprocess.TimeoutExpired):
-            proc.wait(3)
-        proc.kill()
+        try:
+            with contextlib.suppress(subprocess.TimeoutExpired):
+                proc.wait(3)
+        finally:  # also when a second signal arrives while we wait
+            proc.kill()
     proc.wait()

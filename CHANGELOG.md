@@ -7,6 +7,7 @@ Please update if you use a master password.
 - Security: with an older version of the web framework, a crafted `Host` header could get past the login. The app now accepts only a plain host name there and no longer depends on it.
 - Changing only a date, a colour or a preference no longer uses up a backup. A restore can always be undone, also with backups turned off.
 - If the app is stopped while it encrypts the vault, it finishes the work at the next unlock. No readable copy is left behind.
+- A damaged activity log or a full disk no longer gets in the way of unlocking, and locking waits for a running change.
 - Import keeps values that share a name and reads the custom fields of a Bitwarden `.csv`.
 - `secret run` passes a stop signal on to the command and reports how it ended.
 - Adding a skill file with a name that is already there asks before it replaces the earlier one.

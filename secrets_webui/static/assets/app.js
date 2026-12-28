@@ -137,7 +137,7 @@
   let title = '';
   async function watchQuestions() {
     try {
-      const open = await server.quietly('GET', '/api/approvals').catch(() => []);
+      const open = await server.quietly('GET', '/api/approvals').catch(e => { if (!e.status) throw e; return []; });  // no answer at all: keep the open questions
       document.querySelectorAll('dialog[data-question]').forEach(d => { if (!open.some(q => q.id === d.dataset.question)) { d.close(); d.remove(); } });
       open.filter(q => !asked.has(q.id)).forEach(ask);
       document.title = (open.length ? `(${open.length}) ` : '') + title;

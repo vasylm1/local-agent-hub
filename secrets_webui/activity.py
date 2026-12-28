@@ -62,7 +62,7 @@ class Log:
 
     def _lines(self):
         try:
-            return self.file.read_text(encoding="utf-8").splitlines()
+            return self.file.read_text(encoding="utf-8", errors="replace").splitlines()
         except FileNotFoundError:
             return []
 
