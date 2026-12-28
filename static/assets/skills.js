@@ -1,0 +1,296 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+const $ = (id) => document.getElementById(id);
+const state = {
+  skills: [], targets: {}, sources: [],
+  use: { claude: true, codex: true },     // import into both by default
+  selected: new Set(), open: new Set(), lastBlocked: new Set(),
+};
+
+async function api(path, opts) {
+  const res = await fetch("/api/skills" + path, opts);
+  if (!res.ok) {
+    let detail = res.statusText;
+    try { detail = (await res.json()).detail || detail; } catch (e) {}
+    throw new Error(detail);
+  }
+  return res.json();
+}
+const post = (path, body) => api(path, {
+  method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}),
+});
+
+function say(text, kind) { const el = $("msg"); el.textContent = text; el.className = kind || ""; }
+const short = (p) => p.replace(/^(\/Users\/[^/]+|\/home\/[^/]+|\/root)(?=\/)/, "~");
+const activeTargets = () => Object.keys(state.targets).filter((k) => state.use[k]);
+const has = (key, id) => new Set((state.targets[key] || {}).installed || []).has(id);
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+function renderDest() {
+  const box = $("dest");
+  box.replaceChildren();
+  for (const [key, t] of Object.entries(state.targets)) {
+    const label = el("label", state.use[key] ? "on" : "");
+    const cb = document.createElement("input");
+    cb.type = "checkbox"; cb.checked = state.use[key];
+    cb.onchange = () => { state.use[key] = cb.checked; renderAll(); };
+    const txt = el("span");
+    txt.append(el("span", "t-name", window.t("install_into", { tool: t.label })),
+               el("span", "t-meta", window.t("present", { dir: short(t.dir), n: t.installed.length })));
+    label.append(cb, txt);
+    box.append(label);
+  }
+}
+
+function visible() {
+  const q = $("search").value.trim().toLowerCase();
+  const src = $("source").value, cat = $("category").value;
+  const status = $("status").value, risk = $("risk").value;
+  const rec = $("recOnly").checked;
+  const act = activeTargets();
+  return state.skills.filter((s) => {
+    if (src && s.source !== src) return false;
+    if (cat && s.category !== cat) return false;
+    if (risk && s.risk !== risk) return false;
+    if (rec && !s.recommended) return false;
+    if (status !== "all" && act.length) {
+      const all = act.every((k) => has(k, s.id));
+      if (status === "installed" ? !all : all) return false;
+    }
+    return !q || (s.id + " " + s.description).toLowerCase().includes(q);
+  });
+}
+
+function renderList() {
+  const list = $("list");
+  const items = visible();
+  $("count").textContent = t("shown_of", { shown: items.length, total: state.skills.length });
+  list.replaceChildren();
+  if (!state.skills.length) {
+    const box = el("div", "state");
+    box.append(el("h2", null, t("no_skills")), el("p", null, t("no_skills_text", { list: state.sources.map((s) => s.label).join(", ") })));
+    list.append(box);
+  } else if (!items.length) list.append(el("div", "state", t("no_skill_match")));
+  for (const s of items) {
+    const sel = state.selected.has(s.id);
+    const card = el("div", "ds-card skill" + (sel ? " selected" : "") + (state.open.has(s.id) ? " open" : ""));
+    const head = el("div", "head");
+    const cb = document.createElement("input");
+    cb.type = "checkbox"; cb.checked = sel;
+    cb.onchange = () => { cb.checked ? state.selected.add(s.id) : state.selected.delete(s.id); card.classList.toggle("selected", cb.checked); updateBar(); };
+    const grow = el("div", "grow");
+    grow.append(el("span", "id", s.id));
+    if (s.recommended) {
+      const star = el("span", "pill star", t("recommended"));
+      star.title = s.recommended;
+      grow.append(star);
+    }
+    grow.append(el("span", "pill dim", s.source), el("span", "pill", s.category));
+    grow.append(el("span", "pill " + (s.risk ? (s.risk === "clean" ? "ok" : s.risk) : "pending"),
+      t({ clean: "scan_clean", warn: "scan_warn", block: "scan_block" }[s.risk] || "scanning")));
+    for (const [key, t] of Object.entries(state.targets)) {
+      if (has(key, s.id)) grow.append(el("span", "pill ok", window.t("tool_installed", { tool: t.label })));
+    }
+    const view = el("button", "ds-btn ds-btn--ghost ds-btn--sm", t(state.open.has(s.id) ? "hide_details" : "view_details"));
+    view.onclick = () => { state.open.has(s.id) ? state.open.delete(s.id) : state.open.add(s.id); renderList(); };
+    head.append(cb, grow, view);
+    card.append(head, el("div", "desc", s.description || t("no_description")));
+    if (s.recommended) card.append(el("div", "why", t("why", { text: s.recommended })));
+
+    if (state.open.has(s.id)) {
+      const box = el("div");
+      card.append(box);
+      const pre = el("pre", "preview", t("loading"));
+      Promise.all([api("/" + encodeURIComponent(s.id)), api("/" + encodeURIComponent(s.id) + "/scan")])
+        .then(([d, scan]) => {
+          box.append(findingsEl(scan));
+          pre.textContent = d.content + `\n\n--- ${t("files")} ---\n` + d.files.join("\n");
+          box.append(pre);
+          if (s.risk === "block") {
+            const act = el("div", "actions");
+            const rm = el("button", "ds-btn ds-btn--outline ds-btn--sm", t("remove_from_catalog"));
+            rm.title = t("remove_body");
+            rm.onclick = () => removeSkill(s.id);
+            act.append(rm);
+            box.append(act);
+          }
+        })
+        .catch((e) => { pre.textContent = t("could_not_load", { error: e.message }); box.append(pre); });
+    }
+    list.append(card);
+  }
+  updateBar();
+}
+
+function findingsEl(report) {
+  const wrap = el("div", "findings");
+  if (!report.findings.length) {
+    wrap.append(el("div", "okmsg", t("found_none", { n: report.files_scanned })));
+    return wrap;
+  }
+  const note = [t("found_counts", report.counts)];
+  if (report.verdict === "block") note.push(t("found_block"));
+  if (report.verdict === "warn") note.push(t("found_warn"));
+  if (report.truncated) note.push(t("found_truncated"));
+  wrap.append(el("div", "note", note.join(" ")));
+  for (const f of report.findings) {
+    const row = el("div", "f");
+    const hard = f.severity === "critical" || f.severity === "high";
+    row.append(el("span", "pill " + (hard ? "block" : f.severity === "medium" ? "warn" : ""), t("sev_" + f.severity)),
+               el("span", "where", ` ${f.file}${f.line ? ":" + f.line : ""} `),
+               document.createTextNode(f.message));
+    if (f.snippet) row.append(el("code", null, f.snippet));
+    wrap.append(row);
+  }
+  return wrap;
+}
+
+function updateBar() {
+  const n = state.selected.size;
+  const act = activeTargets();
+  const names = act.map((k) => state.targets[k].label).join(" + ");
+  $("import").disabled = n === 0 || act.length === 0;
+  $("import").textContent = !act.length ? t("pick_destination") : n ? t("import_n", { n, tools: names }) : t("import");
+}
+
+function renderAll() { renderDest(); renderList(); }
+
+async function loadTargets() { state.targets = await api("/targets"); }
+async function loadSkills() { state.skills = (await api("")).skills; }
+
+async function pollScan() {
+  try {
+    const st = await api("/scan/status");
+    const v = st.verdicts;
+    $("scanbar").textContent = st.done
+      ? (st.total ? t("scan_done", v) : "")
+      : t("scan_running", { done: st.scanned, total: st.total });
+    await loadSkills();
+    renderList();
+    if (!st.done) setTimeout(pollScan, 2500);
+  } catch (e) { $("scanbar").textContent = t("scan_unavailable", { error: e.message }); }
+}
+
+async function removeSkill(id) {
+  if (!(await ui.confirm({ title: t("remove_title", { id }), body: t("remove_body"), action: t("remove"), danger: true }))) return;
+  try {
+    await api("/" + encodeURIComponent(id), { method: "DELETE" });
+    state.selected.delete(id); state.open.delete(id);
+    await loadSkills();
+    renderList();
+    say(t("removed", { id }), "ok");
+  } catch (e) { say(t("remove_failed", { error: e.message }), "err"); }
+}
+
+function describe(r, labels) {
+  const parts = Object.entries(r.targets).map(([k, r]) => {
+    const name = labels[k];
+    if (r.status === "installed") return `${name}: ${t(r.backup ? "st_backup" : "st_installed")}`;
+    if (r.status === "exists") return `${name}: ${t("st_exists")}`;
+    return `${name}: ${r.detail || r.status}`;
+  });
+  return `${r.id}${r.overridden ? ` (${t("scan_block")})` : r.verdict === "warn" ? ` (${t("scan_warn")})` : ""}: ${parts.join("; ")}`;
+}
+
+async function doImport() {
+  const ids = [...state.selected];
+  const targets = activeTargets();
+  if (!ids.length || !targets.length) return;
+  const replace = $("replace").checked;
+  const labels = Object.fromEntries(Object.entries(state.targets).map(([k, t]) => [k, t.label]));
+  const byId = Object.fromEntries(state.skills.map((s) => [s.id, s]));
+  let allow = [];
+  if ($("allowBlocked").checked) {
+    allow = ids.filter((i) => (byId[i] || {}).risk === "block" || state.lastBlocked.has(i));
+    if (allow.length && !(await ui.confirm({ title: t("override_title"), body: allow.join("\n") + "\n\n" + t("override_body"), action: t("install_anyway"), danger: true }))) return;
+  }
+  if (replace) {
+    const clash = ids.filter((i) => targets.some((k) => has(k, i))).length;
+    if (clash && !(await ui.confirm({ title: t("replace_title", { n: clash }), body: t("replace_body"), action: t("replace") }))) return;
+  }
+  $("import").disabled = true;
+  say(t("importing"));
+  try {
+    const out = await post("/import", { ids, targets, replace, allow_blocked: allow });
+    const lines = [];
+    state.lastBlocked = new Set();
+    let installed = 0, bad = false;
+    for (const r of out.results) {
+      if (r.status === "ok") {
+        const sts = Object.values(r.targets).map((t) => t.status);
+        installed += sts.filter((s) => s === "installed").length;
+        if (sts.some((s) => s === "error" || s === "name-conflict")) bad = true;
+        lines.push(describe(r, labels));
+        if (sts.every((s) => s === "installed" || s === "exists")) state.selected.delete(r.id);
+        if (r.verdict === "warn") state.open.add(r.id);
+      } else if (r.status === "blocked") {
+        bad = true; state.lastBlocked.add(r.id); state.open.add(r.id);
+        lines.push(`${r.id}: ${t("blocked_line")}`);
+        $("override").classList.add("show");
+      } else {
+        bad = true;
+        lines.push(`${r.id}: ${r.detail || r.status}`);
+      }
+    }
+    say(t("installs_done", { n: installed }) + "\n" + lines.join("\n"), bad ? "err" : "ok");
+    $("allowBlocked").checked = false;
+    await loadTargets();
+    renderAll();
+  } catch (e) {
+    say(t("import_failed", { error: e.message }), "err");
+    updateBar();
+  }
+}
+
+function fillFilter(select, options) {
+  const chosen = select.value;
+  select.length = 1; // keep "all"
+  for (const [value, text] of options) select.add(new Option(text, value));
+  select.value = chosen;
+  if (select.selectedIndex < 0) select.selectedIndex = 0;
+}
+async function loadFilters() {
+  const [cats, srcs] = await Promise.all([api("/categories"), api("/sources")]);
+  state.sources = srcs;
+  fillFilter($("source"), srcs.filter((s) => s.skills).map((s) => [s.id, `${s.label} (${s.skills})`]));
+  fillFilter($("category"), Object.keys(cats).sort().map((c) => [c, `${c} (${cats[c]})`]));
+}
+
+async function init() {
+  try {
+    await Promise.all([loadSkills(), loadFilters(), loadTargets()]);
+    renderAll();
+    pollScan();
+  } catch (e) {
+    $("list").replaceChildren(el("div", "state", t("skills_failed", { error: e.message })));
+  }
+}
+
+for (const id of ["search"]) $(id).oninput = renderList;
+for (const id of ["source", "category", "status", "risk", "recOnly"]) $(id).onchange = renderList;
+$("import").onclick = doImport;
+$("selectVisible").onclick = () => { for (const s of visible()) state.selected.add(s.id); renderList(); };
+$("selectRec").onclick = () => {
+  const act = activeTargets();
+  let n = 0;
+  for (const s of state.skills) {
+    if (s.recommended && s.risk !== "block" && !act.every((k) => has(k, s.id))) { state.selected.add(s.id); n++; }
+  }
+  say(n ? t("rec_selected", { n }) : t("rec_none"), "ok");
+  renderList();
+};
+$("clearSel").onclick = () => { state.selected.clear(); renderList(); };
+$("refresh").onclick = async () => {
+  say(t("updating"));
+  try {
+    const r = await post("/refresh");
+    await Promise.all([loadSkills(), loadFilters(), loadTargets()]);
+    renderAll();
+    pollScan();
+    const failed = r.sources.filter((s) => !s.ok).map((s) => `${s.id}: ${s.detail}`);
+    say(t("in_catalog", { n: r.skills }) + (failed.length ? "\n" + t("failed_list", { list: failed.join("; ") }) : ""), failed.length ? "err" : "ok");
+  } catch (e) { say(t("update_failed", { error: e.message }), "err"); }
+};
+document.addEventListener("keydown", (e) => {
+  if (e.key === "/" && !["INPUT", "SELECT"].includes(document.activeElement.tagName)) { e.preventDefault(); $("search").focus(); }
+});
+i18n.ready.then(init);

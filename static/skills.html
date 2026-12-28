@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n="nav_skills">Skills</title>
+<link rel="stylesheet" href="/assets/tokens.css">
+<link rel="stylesheet" href="/assets/components.css">
+<link rel="stylesheet" href="/assets/app.css">
+<script src="/assets/i18n.js"></script>
+<script src="/assets/app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main" data-i18n="skip">Skip to content</a>
+<div class="ds-shell">
+  <nav class="ds-sidebar" aria-label="Main" data-i18n-aria-label="nav_main">
+    <div class="ds-brand"><span class="ds-brand__mark" data-icon="lock"></span><span><span data-i18n="app_name">Local vault</span><small data-i18n="local_only">127.0.0.1 only</small></span></div>
+    <a class="ds-nav" href="/" data-icon="lock"><span data-i18n="nav_secrets">Secrets</span></a>
+    <a class="ds-nav" href="/skills" aria-current="page" data-icon="book"><span data-i18n="nav_skills">Skills</span></a>
+    <div class="side-foot">
+      <label class="lang" data-icon="globe"><select id="langSelect" aria-label="Language" data-i18n-aria-label="language"></select></label>
+      <button class="ds-nav" id="themeBtn" type="button"></button>
+      <div class="side-note" data-i18n="search_hint">Press / to search</div>
+      <a class="side-note" href="https://github.com/vasylm1/secrets-webui" target="_blank" rel="noreferrer" data-i18n="source_code">Source code (AGPL)</a>
+    </div>
+  </nav>
+  <main class="ds-main" id="main">
+    <div class="page">
+      <header class="page-head">
+        <div>
+          <h1 data-i18n="nav_skills">Skills</h1>
+          <p data-i18n="skills_intro">Pick skills and import them into Claude Code and Codex. Every import is safety-scanned first. Start a new session afterwards to load them.</p>
+        </div>
+        <button class="ds-btn ds-btn--outline ds-btn--sm" id="refresh" type="button" title="Download the newest version of every source" data-i18n-title="update_sources_hint" data-icon="refresh"><span data-i18n="update_sources">Update sources</span></button>
+      </header>
+      <div class="dest" id="dest"></div>
+      <div class="sticky-bar">
+        <div class="bar">
+          <div class="grow-in">
+            <span data-icon="search"></span>
+            <label class="ds-label" for="search" style="position:absolute;left:-999px" data-i18n="search_skills">Search skills</label>
+            <input class="ds-input" id="search" type="search" placeholder="Search skills" data-i18n-placeholder="search_skills" autocomplete="off" spellcheck="false">
+          </div>
+        </div>
+        <div class="filters">
+          <label class="ds-label" for="source" style="position:absolute;left:-999px" data-i18n="source">Source</label>
+          <select class="ds-select" id="source"><option value="" data-i18n="all_sources">All sources</option></select>
+          <label class="ds-label" for="category" style="position:absolute;left:-999px" data-i18n="category">Category</label>
+          <select class="ds-select" id="category"><option value="" data-i18n="all_categories">All categories</option></select>
+          <label class="ds-label" for="status" style="position:absolute;left:-999px" data-i18n="install_state">Install state</label>
+          <select class="ds-select" id="status">
+            <option value="all" data-i18n="any_state">Any install state</option>
+            <option value="new" data-i18n="not_installed">Not installed</option>
+            <option value="installed" data-i18n="installed">Installed</option>
+          </select>
+          <label class="ds-label" for="risk" style="position:absolute;left:-999px" data-i18n="risk">Risk</label>
+          <select class="ds-select" id="risk">
+            <option value="" data-i18n="any_risk">Any risk</option>
+            <option value="clean" data-i18n="risk_clean">Clean</option>
+            <option value="warn" data-i18n="risk_warn">Warnings</option>
+            <option value="block" data-i18n="risk_block">Blocked</option>
+          </select>
+          <label class="ds-check" style="align-items:center;font-size:var(--text-sm)"><input type="checkbox" id="recOnly"> <span data-i18n="recommended_only">Recommended only</span></label>
+        </div>
+        <div class="bar" style="margin:var(--space-3) 0 0">
+          <span class="count" id="count" role="status"></span>
+          <button class="ds-btn ds-btn--ghost ds-btn--sm" id="selectRec" type="button" data-i18n="select_recommended">Select recommended</button>
+          <button class="ds-btn ds-btn--ghost ds-btn--sm" id="selectVisible" type="button" data-i18n="select_shown">Select shown</button>
+          <button class="ds-btn ds-btn--ghost ds-btn--sm" id="clearSel" type="button" data-i18n="clear_selection">Clear selection</button>
+        </div>
+        <div class="scanbar" id="scanbar" role="status"></div>
+      </div>
+      <div class="list" id="list" aria-live="polite">
+        <div class="ds-skeleton skel"></div><div class="ds-skeleton skel"></div><div class="ds-skeleton skel"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="dock">
+  <div class="inner">
+    <button class="ds-btn ds-btn--primary" id="import" type="button" disabled data-i18n="import">Import</button>
+    <label><input type="checkbox" id="replace"> <span data-i18n="replace_existing">Replace existing (old copy is backed up)</span></label>
+    <label id="override"><input type="checkbox" id="allowBlocked"> <span data-i18n="allow_blocked">Install blocked skills anyway, I reviewed the findings</span></label>
+    <span class="spacer"></span>
+    <div id="msg" role="status"></div>
+  </div>
+</div>
+
+<script src="/assets/skills.js"></script>
+</body>
+</html>
