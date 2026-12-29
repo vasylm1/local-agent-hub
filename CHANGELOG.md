@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.1
+
+- On a phone the Skills page no longer gets too wide when a source has a very long name.
+
 ## 1.9.0
 
 - **My files** has an editor. Change a text, start a new file, or fill it from a file on your computer. Only the known places of your tools and what `AGENT_FILES` names can be written, a change by somebody else is never overwritten, and the last 20 texts of each file are kept.

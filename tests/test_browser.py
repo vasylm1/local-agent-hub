@@ -806,3 +806,16 @@ def test_a_written_skill_is_a_valid_one(open_page, tmp_path):
         page.click("dialog [value=yes]")
         expect(page.locator("dialog .ds-error")).to_contain_text("already added")
         expect(page.locator("dialog [name=steps]")).to_have_value("Other.")
+
+
+def test_a_long_source_name_fits_on_a_phone(open_page, tmp_path):
+    with running_app(tmp_path / "app") as (url, _):
+        page = open_page("/skills", base=url)
+        page.click("#newSkill")
+        page.fill("dialog [name=skill]", "knowledge-work-plugins-for-data-skills-to-validate-data-well")
+        page.fill("dialog [name=about]", "x")
+        page.fill("dialog [name=steps]", "y")
+        page.click("dialog [value=yes]")
+        expect(page.locator(".skill.selected .pill").first).to_contain_text("knowledge-work")
+        page.set_viewport_size({"width": 360, "height": 740})
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
