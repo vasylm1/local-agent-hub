@@ -212,6 +212,7 @@
   "tokens_title": "Jetons pour les outils",
   "tokens_intro": "Un jeton permet à un script ou un outil d’IA d’utiliser les sections choisies, et rien d’autre.",
   "tokens_need": "Les jetons et les demandes exigent un mot de passe principal. Sans lui, tout programme pourrait les contourner.",
+  "tokens_end": "Il peut expirer de lui-même, et vous voyez sa dernière utilisation.",
   "token_name": "Nom de l’outil",
   "token_may_read": "Peut lire",
   "token_all": "Toutes les sections, même futures",

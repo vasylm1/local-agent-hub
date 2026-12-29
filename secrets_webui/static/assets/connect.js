@@ -123,7 +123,7 @@ i18n.ready.then(async () => {
     const names = Object.keys(all).sort((a, b) => a.localeCompare(b));
     $('apiState').textContent = t(isProtected ? 'api_closed' : 'api_open');
     $('tokIntro').textContent = t(isProtected ? 'tokens_intro' : 'tokens_need');
-    if (!isProtected) $('tokIntro').insertAdjacentHTML('beforeend', ` <a href="/access">${esc(t('pw_set'))}</a>`);
+    $('tokWhy').hidden = isProtected;
     $('tokArea').hidden = !isProtected;
     $('exRef').replaceChildren(...names.flatMap(s => all[s].map(k => new Option(`${s}.${k}`, JSON.stringify([s, k])))));
     prepareForm(names);

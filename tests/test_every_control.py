@@ -328,7 +328,7 @@ def test_every_control_is_used_and_works(page_and_url):
     # ---- the API without a password
     page.click(".ds-nav[href='/connect']")
     skip_link()
-    page.click("#tokIntro a")
+    page.click("#tokWhy a")
 
     # ---- protection
     expect(page.locator("h1")).to_have_text("Protection")

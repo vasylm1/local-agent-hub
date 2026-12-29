@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.2
+
+- API, Protection and About: the cards of a row start and end at the same line. Activity and backups scroll inside their card.
+- Without a master password, the API page explains what tokens are for.
+- The recovery key is part of the master password card.
+
 ## 1.4.1
 
 - The API page uses the whole width: the columns end at about the same height, with and without a master password.

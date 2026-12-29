@@ -214,6 +214,7 @@
   "tokens_title": "Tokeny dla narzędzi",
   "tokens_intro": "Token pozwala jednemu skryptowi lub narzędziu AI używać wybranych sekcji i niczego więcej.",
   "tokens_need": "Tokeny i pytania działają tylko z hasłem głównym. Bez niego każdy program mógłby je obejść.",
+  "tokens_end": "Może sam wygasnąć, a Ty widzisz, kiedy ostatnio go użyto.",
   "token_name": "Nazwa narzędzia",
   "token_may_read": "Może czytać",
   "token_all": "Wszystkie sekcje, także przyszłe",

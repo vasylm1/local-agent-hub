@@ -40,24 +40,37 @@
       </header>
 
       <div class="parts">
-      <div class="stack">
-      <section class="ds-card part" aria-labelledby="addrHead">
+      <section class="ds-card halves" aria-labelledby="addrHead">
+        <div class="part">
         <h2 class="ds-h2" id="addrHead" data-i18n="api_address">Address</h2>
         <div class="copy-line"><code class="once" id="addr"></code><button class="ds-btn ds-btn--outline ds-btn--sm" id="addrCopy" type="button" data-icon="copy"><span data-i18n="copy">Copy</span></button></div>
+        </div>
+        <div class="part">
         <p id="apiState" role="status"></p>
         <p class="muted" id="addrLocal" data-i18n="api_local">It works only on this computer. Other devices and containers can't reach it.</p>
+        </div>
       </section>
 
       <section class="ds-card part" aria-labelledby="tokHead">
         <h2 class="ds-h2" id="tokHead" data-i18n="tokens_title">Tokens for tools</h2>
         <p class="muted" id="tokIntro"></p>
+        <div class="part" id="tokWhy" hidden>
+          <ul class="points">
+            <li data-i18n="security_3">A token reaches only the sections you choose. The app stores its hash, not the token itself.</li>
+            <li data-i18n="tokens_end">It can end by itself, and you see when it was last used.</li>
+            <li data-i18n="security_4">For sensitive sections the app can ask you before a tool gets the value.</li>
+          </ul>
+          <div><a class="ds-btn ds-btn--primary" href="/access" data-i18n="pw_set">Encrypt the vault</a></div>
+        </div>
         <div id="tokArea" hidden>
           <div id="tokNew" class="ds-alert ds-alert--success" role="status" hidden></div>
           <div id="tokList"></div>
           <form id="tokForm">
+            <div class="pick-two">
             <label class="ds-field"><span class="ds-label" data-i18n="token_name">Name of the tool</span><input class="ds-input" name="name" maxlength="60" autocomplete="off" required></label>
-            <fieldset class="picks"><legend class="ds-label" data-i18n="token_may_read">May read</legend><div id="tokSections"></div></fieldset>
             <label class="ds-field"><span class="ds-label" data-i18n="token_until">Works for</span><select class="ds-select" name="days"></select></label>
+            </div>
+            <fieldset class="picks"><legend class="ds-label" data-i18n="token_may_read">May read</legend><div id="tokSections"></div></fieldset>
             <label class="ds-check"><input name="write" type="checkbox"><span data-i18n="token_write">May also save values in these sections</span></label>
             <p class="ds-error" id="tokErr" role="alert" hidden></p>
             <div><button class="ds-btn ds-btn--primary" type="submit" data-i18n="token_create">Create token</button></div>
@@ -65,23 +78,6 @@
         </div>
       </section>
 
-      <section class="ds-card part" aria-labelledby="reqHead">
-        <h2 class="ds-h2" id="reqHead" data-i18n="req_title">Requests</h2>
-        <p class="muted" data-i18n="req_intro">What a token can do. Everything else works only in the browser, after you enter the password.</p>
-        <dl class="requests">
-          <dt>GET /api/sections</dt><dd data-i18n="req_names">Names of sections and keys, without values</dd>
-          <dt>GET /api/secret?section=&amp;key=</dt><dd data-i18n="req_one">One value</dd>
-          <dt>GET /api/section?section=</dt><dd data-i18n="req_section">All values of a section in one request</dd>
-          <dt>POST /api/secret</dt><dd data-i18n="req_save">Save one value, only with a token that may save</dd>
-          <dt>401</dt><dd data-i18n="code_401">The token is missing, wrong or no longer valid</dd>
-          <dt>403</dt><dd data-i18n="code_403">The token may not do this, or you refused</dd>
-          <dt>423</dt><dd data-i18n="code_423">The vault is locked</dd>
-        </dl>
-        <p class="links"><a href="/openapi.json" target="_blank" data-i18n="req_all">All requests (OpenAPI)</a> <a href="https://github.com/vasylm1/secrets-webui/blob/main/docs/API.md" target="_blank" rel="noreferrer" data-i18n="req_guide">API guide</a></p>
-      </section>
-      </div>
-
-      <div class="stack">
       <section class="ds-card part" aria-labelledby="exHead">
         <h2 class="ds-h2" id="exHead" data-i18n="ex_title">Examples</h2>
         <p class="muted" data-i18n="ex_intro">Choose a secret and the way you want to read it.</p>
@@ -100,7 +96,21 @@
         <pre class="preview" id="agText" tabindex="0" role="region" aria-labelledby="agHead"></pre>
         <div><button class="ds-btn ds-btn--outline ds-btn--sm" id="agCopy" type="button" data-icon="copy"><span data-i18n="copy">Copy</span></button></div>
       </section>
-      </div>
+
+      <section class="ds-card part" aria-labelledby="reqHead">
+        <h2 class="ds-h2" id="reqHead" data-i18n="req_title">Requests</h2>
+        <p class="muted" data-i18n="req_intro">What a token can do. Everything else works only in the browser, after you enter the password.</p>
+        <dl class="requests">
+          <dt>GET /api/sections</dt><dd data-i18n="req_names">Names of sections and keys, without values</dd>
+          <dt>GET /api/secret?section=&amp;key=</dt><dd data-i18n="req_one">One value</dd>
+          <dt>GET /api/section?section=</dt><dd data-i18n="req_section">All values of a section in one request</dd>
+          <dt>POST /api/secret</dt><dd data-i18n="req_save">Save one value, only with a token that may save</dd>
+          <dt>401</dt><dd data-i18n="code_401">The token is missing, wrong or no longer valid</dd>
+          <dt>403</dt><dd data-i18n="code_403">The token may not do this, or you refused</dd>
+          <dt>423</dt><dd data-i18n="code_423">The vault is locked</dd>
+        </dl>
+        <p class="links"><a href="/openapi.json" target="_blank" data-i18n="req_all">All requests (OpenAPI)</a> <a href="https://github.com/vasylm1/secrets-webui/blob/main/docs/API.md" target="_blank" rel="noreferrer" data-i18n="req_guide">API guide</a></p>
+      </section>
       </div>
     </div>
   </main>

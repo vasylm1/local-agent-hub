@@ -580,8 +580,7 @@ def test_unusual_use_and_ending_tokens_are_shown_on_the_first_page(open_page):
 
 
 @pytest.mark.parametrize("password", [False, True])
-def test_columns_end_at_about_the_same_height(open_page, tmp_path, password):
-    """Otherwise a large part of a wide window is empty."""
+def test_cards_in_a_row_start_and_end_at_the_same_line(open_page, tmp_path, password):
     with running_app(tmp_path) as (url, _):
         for section in ("github", "smtp", "proxmox", "openai"):
             put(url, section, "token", "x")
@@ -598,8 +597,13 @@ def test_columns_end_at_about_the_same_height(open_page, tmp_path, password):
             page.wait_for_selector(ready)
             for width in (1440, 2000):
                 page.set_viewport_size({"width": width, "height": 900})
-                left, right = page.evaluate("[...document.querySelectorAll('.parts > .stack')].map(e => e.getBoundingClientRect().height)")
-                assert min(left, right) > 0.6 * max(left, right), (path, width, left, right)
+                boxes = page.evaluate("[...document.querySelectorAll('.parts > *')].map(e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); })")
+                rows = {}
+                for left, top, right, bottom in boxes:
+                    rows.setdefault(top, []).append((left, right, bottom))
+                edges = {(min(c[0] for c in row), max(c[1] for c in row)) for row in rows.values()}
+                assert len(edges) == 1, (path, width, boxes)  # every row is full
+                assert all(len({c[2] for c in row}) == 1 and len(row) <= 2 for row in rows.values()), (path, width, boxes)
 
 
 def test_the_page_does_not_call_a_network_address_local(open_page, app):

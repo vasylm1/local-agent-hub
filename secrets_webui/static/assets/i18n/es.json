@@ -212,6 +212,7 @@
   "tokens_title": "Tokens para herramientas",
   "tokens_intro": "Un token permite a un script o herramienta de IA usar las secciones elegidas, y nada más.",
   "tokens_need": "Los tokens y las preguntas solo funcionan con contraseña maestra. Sin ella, cualquier programa podría saltárselos.",
+  "tokens_end": "Puede caducar por sí solo, y ves cuándo se usó por última vez.",
   "token_name": "Nombre de la herramienta",
   "token_may_read": "Puede leer",
   "token_all": "Todas las secciones, también las futuras",

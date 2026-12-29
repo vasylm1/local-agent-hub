@@ -210,6 +210,7 @@
   "tokens_title": "Tokens für Werkzeuge",
   "tokens_intro": "Ein Token lässt ein Skript oder KI-Werkzeug die gewählten Abschnitte verwenden, sonst nichts.",
   "tokens_need": "Tokens und Rückfragen funktionieren nur mit Hauptpasswort. Ohne könnte jedes Programm sie umgehen.",
+  "tokens_end": "Es kann von selbst ablaufen, und Sie sehen, wann es zuletzt benutzt wurde.",
   "token_name": "Name des Werkzeugs",
   "token_may_read": "Darf lesen",
   "token_all": "Alle Abschnitte, auch künftige",

@@ -246,13 +246,25 @@ pre.preview { margin: 8px 0 0; padding: 12px; background: var(--code); border: 1
 #override.show { display: flex; }
 
 /* ------------------------------------------------- API, protection, about */
-.parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: var(--space-4); align-items: start; }
-.parts .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
-.part { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+/* cards in pairs: those in one row start and end at the same line */
+.parts { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+.part { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+.part[hidden] { display: none; }
+.part > pre, #tokWhy { flex: 1 0 auto; }
+.part > .links, #tokWhy > :last-child { margin-top: auto; }  /* links and buttons of a row on one line */
+.pick-two :is(.ds-input, .ds-select) { height: 44px; }
+.halves { grid-column: 1 / -1; display: grid; gap: var(--space-4); }
+.sub { padding-top: var(--space-5); border-top: 1px solid var(--border); }
+@media (min-width: 1240px) {
+  .parts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .halves { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: calc(2 * var(--space-5) + var(--space-4) + 2px); align-items: center; }  /* in line with the cards below */
+  .fill { flex: 1 1 0; min-height: 220px; max-height: none; contain: size; overflow: auto; }  /* a long list scrolls and does not stretch the row */
+  #log.fill { display: flex; flex-direction: column; overflow: hidden; }
+}
 .part p { margin: 0; }
 .part > .muted { margin-top: calc(-1 * var(--space-2)); }
-.part form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); max-width: 520px; }
-#prefForm { max-width: none; gap: var(--space-3); }
+.part form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+#prefForm { gap: var(--space-3); }
 .pref { display: grid; grid-template-columns: minmax(0, 1fr) minmax(130px, 210px); gap: var(--space-3); align-items: center; }
 @media (max-width: 480px) { .pref { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
 

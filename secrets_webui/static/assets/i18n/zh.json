@@ -208,6 +208,7 @@
   "tokens_title": "工具令牌",
   "tokens_intro": "令牌只允许一个脚本或 AI 工具使用您选择的分组。",
   "tokens_need": "令牌和询问功能需要主密码。否则任何程序都能绕过。",
+  "tokens_end": "它可以自动到期，您也能看到它上次使用的时间。",
   "token_name": "工具名称",
   "token_may_read": "可读取",
   "token_all": "所有分组，包括以后新增的",

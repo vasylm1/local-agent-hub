@@ -210,6 +210,7 @@
   "tokens_title": "Tokens for tools",
   "tokens_intro": "A token lets one script or AI tool use the sections you choose, and nothing else.",
   "tokens_need": "Tokens and questions work only with a master password. Without one, any program could go around them.",
+  "tokens_end": "It can end by itself, and you see when it was last used.",
   "token_name": "Name of the tool",
   "token_may_read": "May read",
   "token_all": "All sections, also future ones",

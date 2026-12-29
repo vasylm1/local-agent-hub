@@ -40,15 +40,16 @@
       </header>
 
       <div class="parts">
-      <div class="stack">
       <section class="ds-card part" aria-labelledby="pwHead">
         <h2 class="ds-h2" id="pwHead" data-i18n="password">Master password</h2>
         <p class="muted" id="pwState" role="status"></p>
         <div class="ds-alert ds-alert--warning" id="copies" role="status" hidden></div>
         <form id="pwForm">
+          <div class="pick-two">
           <label class="ds-field" id="currentRow" hidden><span class="ds-label" data-i18n="current_password">Current password</span><input class="ds-input" name="current" type="password" autocomplete="current-password"></label>
           <label class="ds-field"><span class="ds-label" data-i18n="new_password">New password</span><input class="ds-input" name="password" type="password" autocomplete="new-password" required></label>
           <label class="ds-field"><span class="ds-label" data-i18n="repeat_password">Repeat the password</span><input class="ds-input" name="again" type="password" autocomplete="new-password" required></label>
+          </div>
           <label class="ds-check"><input name="show" type="checkbox"><span data-i18n="show_password">Show password</span></label>
           <p class="ds-hint" data-i18n="pw_rule">At least 10 characters. If you forget it, only a recovery key helps.</p>
           <label class="ds-check"><input name="noted" type="checkbox" required><span data-i18n="pw_saved">I have written the password down in a safe place</span></label>
@@ -59,13 +60,18 @@
             <button class="ds-btn ds-btn--outline" id="pwOff" type="button" data-i18n="pw_remove" hidden>Remove encryption</button>
           </div>
         </form>
-      </section>
-
-      <section class="ds-card part" id="recCard" aria-labelledby="recHead" hidden>
-        <h2 class="ds-h2" id="recHead" data-i18n="rec_title">Recovery key</h2>
+      <section class="part sub" id="recCard" aria-labelledby="recHead" hidden>
+        <h3 class="ds-h3" id="recHead" data-i18n="rec_title">Recovery key</h3>
         <p class="muted" data-i18n="rec_about">If you forget the master password, this key lets you set a new one. Print it and keep it away from this computer.</p>
         <p id="recState" role="status"></p>
         <div><button class="ds-btn ds-btn--outline" id="recBtn" type="button" data-icon="printer"><span></span></button></div>
+      </section>
+      </section>
+
+      <section class="ds-card part" aria-labelledby="logHead">
+        <h2 class="ds-h2" id="logHead" data-i18n="log_title">Activity</h2>
+        <p class="muted" data-i18n="log_intro">Who used which secret, newest first. Values are never written here.</p>
+        <div class="fill" id="log"><div class="ds-skeleton skel"></div></div>
       </section>
 
       <section class="ds-card part" aria-labelledby="prefHead">
@@ -80,22 +86,13 @@
           <label class="ds-check"><input name="skills" disabled type="checkbox"><span data-i18n="pref_skills">Show the page for skills of AI tools</span></label>
         </form>
       </section>
-      </div>
 
-      <div class="stack">
       <section class="ds-card part" aria-labelledby="bakHead">
         <h2 class="ds-h2" id="bakHead" data-i18n="backups_title">Backups</h2>
         <p class="muted" data-i18n="backups_intro">Every change first saves the previous version on this computer. For a second place, download a copy now and then.</p>
         <div><button class="ds-btn ds-btn--outline ds-btn--sm" id="bakGet" type="button" data-icon="download"><span data-i18n="backup_download">Download a copy</span></button></div>
-        <div class="scroll" id="bakList"></div>
+        <div class="scroll fill" id="bakList"></div>
       </section>
-
-      <section class="ds-card part" aria-labelledby="logHead">
-        <h2 class="ds-h2" id="logHead" data-i18n="log_title">Activity</h2>
-        <p class="muted" data-i18n="log_intro">Who used which secret, newest first. Values are never written here.</p>
-        <div id="log"><div class="ds-skeleton skel"></div></div>
-      </section>
-      </div>
       </div>
     </div>
   </main>
