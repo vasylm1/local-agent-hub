@@ -2,6 +2,7 @@
 """The activity log: one line per event, never a value. Encrypted together with the vault."""
 
 import contextlib
+import datetime
 import json
 import os
 import threading
@@ -11,6 +12,7 @@ MAX_BYTES = 2_000_000  # then the older half goes, except for the counts
 MAX_REF = 300
 USE = {"read", "saved", "denied", "refused"}
 ALWAYS_USUAL = 20  # requests a day that never look strange
+DAYS = 14  # how far back the requests of a token are shown day by day
 
 
 class Log:
@@ -40,17 +42,20 @@ class Log:
         return [{k: e[k] for k in ("at", "who", "what", "ref")} for e in self._entries(reversed(self._lines()[-limit:])) if e["what"] != "used"]
 
     def use(self, names, today):
-        """{name: {"last_used", "unusual"}} for the names of tokens.
+        """{name: {"last_used", "unusual", "days"}} for the names of tokens.
+
+        days: the requests on each of the last 14 days, today last.
 
         Unusual means: three times more requests today than on the busiest day
         before. A token without a day before has no usual amount yet.
         """
-        used, out = _count(self._entries(self._lines())) if names else {}, {}
+        used, out, shown = _count(self._entries(self._lines())) if names else {}, {}, _last_days(today)
         for name in names:
             days = used.get(name, {})
             now, before = days.get(today, {"count": 0})["count"], [d["count"] for day, d in days.items() if day != today]
             out[name] = {"last_used": max((d["at"] for d in days.values()), default=None),
-                         "unusual": bool(before) and now > max(ALWAYS_USUAL, 3 * max(before))}
+                         "unusual": bool(before) and now > max(ALWAYS_USUAL, 3 * max(before)),
+                         "days": [days.get(day, {"count": 0})["count"] for day in shown]}
         return out
 
     def convert(self, encrypted):
@@ -66,17 +71,19 @@ class Log:
                 self._write(new)
 
     def _trim(self):
-        """Keep the newest lines, and for each token its last day of the rest and the busiest one before."""
+        """Keep the newest lines, and for each token the counts of its last days and of the busiest day before them."""
         lines, size = self._lines(), 0
         cut = len(lines)
         while cut and size + len(lines[cut - 1]) < MAX_BYTES // 2:
             cut -= 1
             size += len(lines[cut])
-        kept = []
+        kept, recent = [], set(_last_days(time.strftime("%Y-%m-%d")))
         for who, days in _count(self._entries(lines[:cut])).items():
-            last = days.pop(max(days))
-            busiest = [max(days.values(), key=lambda d: d["count"])] if days else []
-            kept += [self._encode({"who": who, "what": "used", "ref": "", **day}) for day in (*busiest, last)]
+            keep = {max(days), *recent & days.keys()}
+            older = [day for day in days if day not in keep]
+            if older:
+                keep.add(max(older, key=lambda day: days[day]["count"]))
+            kept += [self._encode({"who": who, "what": "used", "ref": "", **days[day]}) for day in sorted(keep)]
         self._write(kept + lines[cut:])
 
     def _entries(self, lines):
@@ -105,6 +112,11 @@ class Log:
         from .vault import write_private
 
         write_private(self.file, "".join(line + "\n" for line in lines).encode("utf-8"))
+
+
+def _last_days(today):
+    last = datetime.date.fromisoformat(today)
+    return [(last - datetime.timedelta(days=n)).isoformat() for n in range(DAYS - 1, -1, -1)]
 
 
 def _count(entries):

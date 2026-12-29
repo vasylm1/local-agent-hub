@@ -3,12 +3,14 @@ const $ = (id) => document.getElementById(id);
 const { esc, icon, toast } = ui;
 const WHO = { browser: 'who_browser', 'local program': 'who_program', someone: 'who_someone', 'this app': 'who_app' };
 const LOG_ROWS = 100;
-let isProtected = false;
+const COPY_DAYS = 30;  // then the check asks for a new copy
+const found = {};  // what the server said last: status, meta, storage
+let isProtected = false, events = [];
 
 function problem(id, text) { $(id).textContent = text; $(id).hidden = !text; }
 
 async function showPassword() {
-  const status = await server.get('/api/status');
+  const status = found.status = await server.get('/api/status');
   isProtected = status.protected;
   $('pwState').textContent = isProtected ? t('pw_on') : `${t('pw_off')} ${t('pw_scripts')}`;
   $('pwBtn').textContent = t(isProtected ? 'pw_change' : 'pw_set');
@@ -62,7 +64,7 @@ $('pwOff').onclick = async () => {
 };
 
 async function showPrefs() {
-  const { prefs } = await server.get('/api/meta');
+  const { prefs } = found.meta = await server.get('/api/meta');
   ui.setPrefs(prefs);
   const time = (n) => n ? (n < 120 ? ui.amount(n, 'second') : ui.amount(n / 60, 'minute')) : t('never');
   const choices = { clipboard_seconds: [[15, 30, 60, 120, 0], time], hide_seconds: [[15, 45, 120, 300], time],
@@ -82,10 +84,39 @@ $('prefForm').onchange = async (e) => {
   showAll();
 };
 
+/* ---- the check: [title, state, text] for each line */
+const day = (iso) => ui.date(iso, { dateStyle: 'medium', timeStyle: 'short' });
+async function showChecks() {
+  const { status, meta, storage } = found, tokens = isProtected ? await server.get('/api/tokens') : [];
+  const ends = [...Object.entries(meta.expires).flatMap(([s, keys]) => Object.entries(keys).map(([k, iso]) => [iso, `${s}.${k}`])),
+    ...tokens.filter(x => x.expires).map(x => [x.expires, t('token_ref', { name: x.name })])]
+    .filter(([iso]) => ui.daysLeft(iso) <= ui.prefs.remind_days).sort();
+  const names = ends.slice(0, 3).map(([, name]) => name).join(', ') + (ends.length > 3 ? ` +${ends.length - 3}` : '');
+  const old = !storage.downloaded || Date.now() - new Date(storage.downloaded) > COPY_DAYS * 86400000;
+  const checks = [
+    [t('password'), !isProtected ? 'bad' : status.plain_copies.length ? 'warn' : 'ok', t(!isProtected ? 'check_open' : status.plain_copies.length ? 'check_readable' : 'check_closed')],
+    [t('rec_title'), status.recovery ? 'ok' : 'warn', t(status.recovery ? 'rec_on' : 'rec_off')],
+    [t('check_copy'), old ? 'warn' : 'ok', !storage.downloaded ? t('check_copy_none') : t(old ? 'check_copy_old' : 'check_copy_ok', { date: day(storage.downloaded) })],
+    [t('check_ends'), !ends.length ? 'ok' : ui.daysLeft(ends[0][0]) < 0 ? 'bad' : 'warn', ends.length ? t('check_ends_soon', { list: names }) : t('check_ends_ok')],
+  ];
+  const marks = { ok: 'check', warn: 'alert', bad: 'x' };
+  $('checks').innerHTML = checks.map(([title, state, text]) => `<li class="check check--${state}"><span class="ds-alert__mark">${icon(marks[state])}</span>
+    <div><b>${esc(title)}</b><span class="muted">${esc(text)}</span></div></li>`).join('');
+}
+
+function bytes(n) {
+  const [size, unit] = n < 1e6 ? [n / 1e3, 'kilobyte'] : [n / 1e6, 'megabyte'];
+  return new Intl.NumberFormat(i18n.code, { style: 'unit', unit, maximumFractionDigits: 1 }).format(size);
+}
+async function showStorage() {
+  const { folder, versions, size, downloaded } = found.storage = await server.get('/api/storage');
+  const facts = [['storage_folder', folder], ['storage_versions', versions ? `${versions} (${bytes(size)})` : '0'], ['storage_last', downloaded ? day(downloaded) : t('never')]];
+  $('bakInfo').innerHTML = facts.map(([name, value]) => `<dt>${esc(t(name))}</dt><dd${name === 'storage_folder' ? ' class="mono"' : ''}>${esc(value)}</dd>`).join('');
+}
 async function showBackups() {
   const list = await server.get('/api/backups');
   $('bakList').replaceChildren(...list.map((b) => {
-    const date = ui.date(b.at, { dateStyle: 'medium', timeStyle: 'short' });
+    const date = day(b.at);
     const names = b.differs.slice(0, 4).join(', ') + (b.differs.length > 4 ? ` +${b.differs.length - 4}` : '');
     const row = document.createElement('div');
     row.className = 'token';
@@ -103,25 +134,36 @@ async function showBackups() {
 }
 $('bakGet').onclick = async () => {
   if (!isProtected && !(await ui.confirm({ title: t('backup_download'), body: t('backup_plain'), action: t('backup_download') }))) return;
-  const day = new Date().toLocaleDateString('sv').replaceAll('-', '');
-  try { await server.download('/api/backup', null, `secrets-${day}.${isProtected ? 'enc' : 'md'}`); showLog(); } catch (err) { toast(t('read_failed', { error: err.message }), 'err'); }
+  const today = new Date().toLocaleDateString('sv').replaceAll('-', '');
+  try { await server.download('/api/backup', null, `secrets-${today}.${isProtected ? 'enc' : 'md'}`); showAll(); } catch (err) { toast(t('read_failed', { error: err.message }), 'err'); }
 };
 
+const whoText = (who) => WHO[who] ? t(WHO[who]) : who;
 async function showLog() {
-  const entries = (await server.get('/api/log')).slice(0, LOG_ROWS);
+  events = await server.get('/api/log');
+  const chosen = $('logWho').value, names = [...new Set(events.map(e => e.who).concat(chosen || []))];
+  $('logWho').replaceChildren(new Option(t('cat_all'), ''), ...names.map(n => new Option(whoText(n), n, false, n === chosen)));
+  showEvents();
+}
+function showEvents() {
+  const who = $('logWho').value, text = $('logRef').value.trim().toLowerCase();
+  const entries = events.filter(e => (!who || e.who === who) && e.ref.toLowerCase().includes(text)).slice(0, LOG_ROWS);
   const when = { dateStyle: 'medium', timeStyle: 'medium' };
   $('log').innerHTML = entries.length ? `<div class="ds-table-wrap" tabindex="0" role="region" aria-labelledby="logHead"><table class="ds-table"><tbody>${entries.map(e => `<tr>
-    <td class="muted nowrap">${esc(ui.date(e.at, when))}</td><td>${esc(WHO[e.who] ? t(WHO[e.who]) : e.who)}</td><td>${esc(t('ev_' + e.what.replaceAll(' ', '_')))}</td><td class="mono">${esc(e.ref)}</td></tr>`).join('')}</tbody></table></div>`
-    : `<p class="muted">${esc(t('log_empty'))}</p>`;
+    <td class="muted nowrap">${esc(ui.date(e.at, when))}</td><td>${esc(whoText(e.who))}</td><td>${esc(t('ev_' + e.what.replaceAll(' ', '_')))}</td><td class="mono">${esc(e.ref)}</td></tr>`).join('')}</tbody></table></div>`
+    : `<p class="muted">${esc(t(events.length ? 'no_match' : 'log_empty'))}</p>`;
 }
+$('logWho').onchange = $('logRef').oninput = showEvents;
 
 async function showAll() {
   try {
     await showPassword();
     await showPrefs();
     await showBackups();
+    await showStorage();
     await showLog();
     await showPassword();  // the list of readable copies needs the session the steps above may have opened
+    await showChecks();
   } catch (err) { $('log').innerHTML = `<p class="ds-error" role="alert">${esc(t('load_failed'))}: ${esc(err.message)}</p>`; }
 }
 i18n.ready.then(showAll);

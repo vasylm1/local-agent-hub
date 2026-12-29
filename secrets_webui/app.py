@@ -215,6 +215,11 @@ def api_backups():
     return state.store.versions()
 
 
+@app.get("/api/storage")
+def api_storage():
+    return state.store.storage()
+
+
 @app.post("/api/backups/{name}/restore")
 def api_restore(name: str, request: Request):
     state.store.restore(who(request), name)

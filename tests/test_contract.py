@@ -28,7 +28,7 @@ def env(name, text, **more):
 
 ENV = env("my.shop.env", "# comment\nexport A=1\nB=\"two \\\"words\\\"\\nline\"\nC='x # y'\nD=bare # note\nE=\nnot a line\n")
 LIST, META, LOG, BACKUPS = [("GET", p, None, 200) for p in ("/api/sections", "/api/meta", "/api/log", "/api/backups")]
-STATUS, TARGETS = ("GET", "/api/status", None, 200), ("GET", "/api/skills/targets", None, 200)
+STATUS, STORAGE, TARGETS = ("GET", "/api/status", None, 200), ("GET", "/api/storage", None, 200), ("GET", "/api/skills/targets", None, 200)
 
 
 def secret(section, key, value="v"):
@@ -37,7 +37,7 @@ def secret(section, key, value="v"):
 
 # (method, path, body, status). $backup and $token are the newest ones the server listed, $recovery is the last recovery key.
 STEPS = [
-    STATUS, LIST, META, LOG, BACKUPS, ("GET", "/api/tokens", None, 200), ("GET", "/api/approvals", None, 200),
+    STATUS, LIST, META, LOG, BACKUPS, STORAGE, ("GET", "/api/tokens", None, 200), ("GET", "/api/approvals", None, 200),
     # secrets
     ("GET", "/api/secret?section=github&key=token", None, 200),
     ("GET", "/api/secret?section=github&key=nothing", None, 404),
@@ -99,9 +99,9 @@ STEPS = [
     ("POST", "/api/protection", {"password": OTHER, "current": PASSWORD}, 200),
     ("POST", "/api/recover", {"recovery": "AAAA", "password": PASSWORD}, 403), STATUS,
     ("POST", "/api/recovery", {"password": "wrong"}, 403), ("POST", "/api/recovery", {"password": OTHER}, 200), STATUS,
-    ("GET", "/api/backup", None, 200), ("POST", "/api/approvals/unknown", {"allow": True, "minutes": 0}, 404),
+    ("GET", "/api/backup", None, 200), STORAGE, ("POST", "/api/approvals/unknown", {"allow": True, "minutes": 0}, 404),
     ("POST", "/api/lock", {}, 200), STATUS,
-    *[("GET", p, None, 423) for p in ("/api/sections", "/api/log", "/api/secret?section=github&key=token")],
+    *[("GET", p, None, 423) for p in ("/api/sections", "/api/log", "/api/storage", "/api/secret?section=github&key=token")],
     ("POST", "/api/secret", secret("s", "k"), 423), ("GET", "/api/skills", None, 200),
     ("POST", "/api/unlock", {"password": PASSWORD}, 403), ("POST", "/api/unlock", {"password": OTHER}, 200), LOG,
     ("POST", "/api/lock", {}, 200), ("POST", "/api/recover", {"recovery": "$recovery", "password": "short"}, 400),
@@ -128,9 +128,9 @@ SEND = """async ([method, path, body]) => {
 
 
 def plain(answer):
-    """Without what differs from run to run: ids, times, folders and the version."""
+    """Without what differs from run to run: ids, times, folders, sizes and the version."""
     if isinstance(answer, dict):
-        return {k: plain(v) for k, v in answer.items() if k not in ("version", "dir", "commit")}
+        return {k: plain(v) for k, v in answer.items() if k not in ("version", "dir", "commit", "folder", "size")}
     if isinstance(answer, list):
         return [plain(v) for v in answer]
     if isinstance(answer, str):

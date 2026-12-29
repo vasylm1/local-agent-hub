@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.6.0
+
+- **Security check** on the Protection page: whether a master password and a recovery key exist, when you last downloaded a copy, and which keys and tokens end soon.
+- **Try it** under Examples on the API page asks the server for the chosen secret and says whether it works. The value stays hidden.
+- **Use per token:** each token shows its requests on each of the last 14 days. This makes the warning about unusual use easier to judge.
+- **Activity** can be filtered by who did it and by section or key.
+- **Backups** shows the folder, the number and size of the earlier versions, and the last download.
+- API: `GET /api/tokens` also returns `days`, and `GET /api/storage` is new.
+
 ## 1.5.0
 
 - **Map:** the Skills page can show the skills as a mind map, grouped by topic. Each skill says what it does, how to start it and where it is installed.

@@ -228,8 +228,21 @@ class Vault:
         file = self.sealed if self.protected else self.file
         if not file.exists():
             raise NotFound
-        self.log.add(who, "exported")
-        return f"{file.stem}-{time.strftime('%Y%m%d')}{file.suffix}", file.read_bytes()
+        name, data = f"{file.stem}-{time.strftime('%Y%m%d')}{file.suffix}", file.read_bytes()
+        try:
+            with self._change(who, "exported") as content:
+                content["meta"]["downloaded"] = time.strftime("%Y-%m-%dT%H:%M:%S%z")
+        except OSError:  # a full disk is a good reason to take a copy, so it must not stop one
+            self.log.add(who, "exported")
+        return name, data
+
+    def storage(self):
+        """Where the earlier versions are, how much they take, and when a copy was last downloaded."""
+        files, folder = self._backup_files(), self.backups
+        with contextlib.suppress(ValueError):  # not in the home folder
+            folder = "~" / folder.relative_to(Path.home())
+        return {"folder": str(folder), "versions": len(files), "size": sum(f.stat().st_size for f in files),
+                "downloaded": self._content()["meta"].get("downloaded")}
 
     def _backup(self, source, content, undo):
         keep = content["meta"].get("prefs", {}).get("backups", self.keep)

@@ -54,11 +54,13 @@ From then on you enter the password after each start, and scripts need a token:
 2. Copy the token. It is shown only once.
 3. Give it to the tool as `SECRETS_TOKEN`.
 
-The list shows when each token was last used. The app reminds you before a token ends, and warns you when a token sends far more requests in a day than ever before: more than 20, and more than three times its busiest earlier day. A whole section counts as one request.
+The list shows when each token was last used, and its requests on each of the last 14 days. The app reminds you before a token ends, and warns you when a token sends far more requests in a day than ever before: more than 20, and more than three times its busiest earlier day. A whole section counts as one request.
 
 To be asked before a value is handed out, open the section, choose **Appearance** and tick **Ask me before a tool uses this section**. Keep the page open, as the question appears there. You choose whether your answer counts only this time, for 15 minutes, for an hour, or until you lock the vault. An answer that is remembered counts for the whole section, separately for reading and saving. Questions are off for every section until you turn them on.
 
-**Activity** lists the newest events: what was read, changed or refused, and by whom.
+**Security check**, at the top of the Protection page, shows what is in order and what is missing: a master password, a recovery key, a copy downloaded in the last 30 days, and keys or tokens that end soon.
+
+**Activity** lists the newest events: what was read, changed or refused, and by whom. Filter it by who did it, or by section or key.
 
 ## Use secrets in commands
 
@@ -151,14 +153,14 @@ For `secret`: `SECRETS_TOKEN`, and `SECRETS_URL` if the app uses another address
 
 ## The API
 
-Scripts can use the app directly: [API](API.md).
+Scripts can use the app directly: [API](API.md). To check a secret, open **API > Examples** and choose **Try it**. The app asks for the value and tells you whether it came, without showing it.
 
 ## Backups
 
 Before every change to a secret the app saves the previous version in `~/.secrets/backups`. The newest 20 are kept. With a master password they are encrypted too.
 
 - **Go back:** open **Protection > Backups**. Each version shows which names differ from now. Choose **Restore**. The current version is kept as a backup, so you can undo it.
-- **Second place:** these backups are on the same disk as the vault. Choose **Download a copy** now and then and keep the file elsewhere, for example on a USB drive. Set a master password first, so the copy is encrypted.
+- **Second place:** these backups are on the same disk as the vault. Choose **Download a copy** now and then and keep the file elsewhere, for example on a USB drive. Set a master password first, so the copy is encrypted. The app shows when you last did this and reminds you after 30 days, but it cannot know whether you still have the file.
 - **Use a downloaded copy:** stop the app, save the file as `~/.secrets/secrets.enc` (or `secrets.md` if it was not encrypted) and start the app. An encrypted copy opens with the password or the recovery key that was valid when you downloaded it.
 
 To remove a deleted secret completely, also delete the backups that contain it.

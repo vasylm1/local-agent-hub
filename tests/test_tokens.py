@@ -195,6 +195,26 @@ def test_trimming_the_log_forgets_neither_the_last_use_nor_the_usual_amount(prot
     assert {e["what"] for e in protected.get("/api/log").json()} == {"read"}  # the counts are not events
 
 
+def test_the_requests_of_the_last_14_days_are_counted(protected):
+    new(protected)
+    assert listed(protected)["days"] == [0] * 14
+    history("script", (14, 7), (13, 2), (5, 4), (0, 3))
+    assert listed(protected)["days"] == [2, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 3]  # oldest first, today last
+
+
+def test_trimming_the_log_keeps_the_last_14_days(protected, monkeypatch):
+    from secrets_webui import activity, state
+
+    monkeypatch.setattr(activity, "MAX_BYTES", 60_000)
+    new(protected)
+    history("script", (40, 90), (30, 1), *((ago, ago + 1) for ago in range(13, 0, -1)))
+    for _ in range(600):
+        state.store.log.add("script", "read", "shop.token")
+    assert state.store.log.file.stat().st_size <= 62_000
+    assert listed(protected)["days"] == [*range(14, 1, -1), 600]
+    assert listed(protected)["unusual"] is True  # 600 against 90, the busiest day, 40 days ago
+
+
 def test_a_whole_section_counts_as_one_request(protected, tool):
     for n in range(30):
         put(protected, "shop", f"k{n}", "x")

@@ -47,11 +47,12 @@ curl -s -X POST http://127.0.0.1:8766/api/secret -H "Content-Type: application/j
 | `GET /api/meta`, `PUT /api/meta/key`, `PUT /api/meta/section`, `PUT /api/meta/prefs` | Expiry dates, appearance, "ask me first" and preferences |
 | `POST /api/import/preview`, `POST /api/import` | Import a file |
 | `POST /api/tokens` | Create a token: `name`, `sections` (`["*"]` for all), and if you like `expires` (last day, `YYYY-MM-DD`) and `write` |
-| `GET /api/tokens`, `DELETE /api/tokens/{id}` | Tokens with their last use and `unusual`; delete one |
+| `GET /api/tokens`, `DELETE /api/tokens/{id}` | Tokens with their last use, `unusual` and `days` (requests on each of the last 14 days, today last); delete one |
 | `POST /api/recovery` | Make a recovery key: `password` |
 | `POST /api/recover` | Set a new password with it: `recovery`, `password` |
 | `GET /api/export?section=` | One section as `.env` |
 | `GET /api/backups`, `POST /api/backups/{id}/restore` | Earlier versions |
+| `GET /api/storage` | Folder of the earlier versions, their number and size in bytes, and when the vault file was last downloaded |
 | `GET /api/backup` | The vault file |
 | `GET /api/log` | Activity |
 | `POST /api/lock` | Lock the vault and end all sessions |

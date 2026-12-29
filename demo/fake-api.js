@@ -157,7 +157,9 @@
       const old = state.backups.find(b => b.id === id) || missing();
       return change('restored', id, () => { state.secrets = structuredClone(old.secrets); }, true);
     },
-    'GET /api/backup': () => { log('exported'); return state.password ? 'the online demo does not encrypt anything' : JSON.stringify(state.secrets, null, 2); },
+    'GET /api/storage': () => ({ folder: '~/.secrets/backups', versions: state.backups.length, downloaded: state.downloaded ?? null,
+      size: state.backups.reduce((sum, b) => sum + JSON.stringify(b.secrets).length, 0) }),
+    'GET /api/backup': () => { log('exported'); state.downloaded = now(); return state.password ? 'the online demo does not encrypt anything' : JSON.stringify(state.secrets, null, 2); },
 
     'POST /api/import/preview': (file) => {
       const [section, found] = readEnv(file);
@@ -208,7 +210,7 @@
       if (RESERVED.includes(name.toLowerCase())) refuse(400, 'choose another name; the activity log uses this one itself');
       if (wanted.expires && wanted.expires < now().slice(0, 10)) refuse(400, 'the end date is in the past');
       if (state.tokens.some(x => x.name.toLowerCase() === name.toLowerCase())) refuse(409, 'another token has this name');
-      state.tokens.push({ id, name, sections: [...new Set(wanted.sections)].sort(), created: now().slice(0, 10),
+      state.tokens.push({ id, name, sections: [...new Set(wanted.sections)].sort(), created: now().slice(0, 10), days: Array(14).fill(0),
         expires: wanted.expires ?? null, write: !!wanted.write, last_used: null, unusual: false });
       log('token created', name);
       return { token: 'swt_example_' + id, id };

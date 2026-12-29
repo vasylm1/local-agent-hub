@@ -611,3 +611,102 @@ def test_the_page_does_not_call_a_network_address_local(open_page, app):
     expect(page.locator("#addrLocal")).to_be_visible()
     page.evaluate("showAddress('http://192.0.2.1:3010')")
     expect(page.locator("#addrLocal")).to_be_hidden()
+
+
+def test_try_it_reads_the_secret_and_does_not_show_it(open_page, tmp_path):
+    with running_app(tmp_path) as (url, _):
+        put(url, "shop", "token", "Zauberwort")
+        page = open_page("/connect", base=url)
+        page.click("#exTry")
+        expect(page.locator("#exResult")).to_have_text("It works Characters: 10. The value stays hidden.")
+        assert "Zauberwort" not in page.content()
+        page.select_option("#exWith", "Python")
+        expect(page.locator("#exResult")).to_be_empty()  # it belonged to the earlier choice
+        call(url, "DELETE", "/api/secret?section=shop&key=token")
+        page.click("#exTry")
+        expect(page.locator("#exResult")).to_contain_text("Could not read the value")
+        page.reload()
+        expect(page.locator("#apiState")).to_contain_text("no master password")
+        expect(page.locator("#exTry")).to_be_disabled()
+
+
+def test_the_check_says_what_is_missing(open_page, tmp_path):
+    def states(page):
+        expect(page.locator("#checks li")).to_have_count(4)
+        return [c.split("--")[1] for c in page.locator("#checks li").evaluate_all("all => all.map(e => e.className)")]
+
+    def in_days(n):
+        return (datetime.date.today() + datetime.timedelta(days=n)).isoformat()
+
+    with running_app(tmp_path) as (url, _):
+        put(url, "shop", "token", "x")
+        page = open_page("/access", base=url)
+        assert states(page) == ["bad", "warn", "warn", "ok"]
+        call(url, "PUT", "/api/meta/key", {"section": "shop", "key": "token", "expires": in_days(3)})
+        page.reload()
+        assert states(page) == ["bad", "warn", "warn", "warn"]
+        expect(page.locator("#checks")).to_contain_text("Ended or ending soon: shop.token")
+        call(url, "PUT", "/api/meta/key", {"section": "shop", "key": "token", "expires": in_days(-1)})
+        expect(page.locator("#bakInfo")).to_contain_text("Last downloadNever")
+        page.click("#bakGet")
+        with page.expect_download():
+            page.click("dialog [value=yes]")
+        expect(page.locator("#checks li").nth(2)).to_have_class("check check--ok")
+        assert states(page) == ["bad", "warn", "ok", "bad"]
+        expect(page.locator("#bakInfo")).not_to_contain_text("Never")
+        call(url, "PUT", "/api/meta/key", {"section": "shop", "key": "token", "expires": None})
+        protect(page, url)
+        page.check("dialog [name=kept]")
+        page.click("dialog [value=close]")
+        expect(page.locator("#pwOff")).to_be_visible()
+        assert states(page) == ["ok", "ok", "ok", "ok"]
+
+
+def test_an_old_copy_needs_a_new_one(open_page, tmp_path):
+    long_ago = (datetime.datetime.now().astimezone() - datetime.timedelta(days=31)).isoformat()
+    with running_app(tmp_path) as (url, _):
+        page = open_page("/about", base=url)
+        page.route("**/api/storage", lambda route: route.fulfill(json={**route.fetch().json(), "downloaded": long_ago}))
+        page.goto(url + "/access")
+        expect(page.locator("#checks li").nth(2)).to_have_class("check check--warn")
+        expect(page.locator("#checks li").nth(2)).to_contain_text("Time for a new one")
+
+
+def test_activity_can_be_filtered(open_page, tmp_path):
+    with running_app(tmp_path) as (url, _):
+        for section in ("shop", "bank"):
+            put(url, section, "token", "x")
+        page = open_page("/", base=url)
+        page.evaluate("fetch('/api/secret?section=shop&key=token').then(r => r.text())")
+        page.goto(url + "/access")
+        rows = page.locator("#log tr")
+        expect(rows).to_have_count(3)
+        page.fill("#logRef", " SHOP ")
+        expect(rows).to_have_count(2)
+        page.select_option("#logWho", label="you, in the browser")
+        expect(rows).to_have_count(1)
+        page.select_option("#prefForm [name=remind_days]", "30")  # reads the log again
+        expect(page.locator("#toast")).to_have_text("Saved")
+        page.wait_for_load_state("networkidle")
+        expect(rows).to_have_count(1)
+        page.fill("#logRef", "nothing like this")
+        expect(page.locator("#log")).to_have_text("No match")
+
+
+def test_the_use_of_a_token_is_drawn_day_by_day(open_page, tmp_path):
+    with running_app(tmp_path) as (url, _):
+        page = open_page("/access", base=url)
+        protect(page, url, recovery=False)
+        expect(page.locator("#pwOff")).to_be_visible()
+        made = {"id": "0" * 12, "sections": ["*"], "created": "2026-01-01", "expires": None, "write": False, "unusual": False}
+        tokens = [{**made, "name": "busy", "last_used": "2026-01-01T10:00:00", "days": [0] * 11 + [5, 0, 10]},
+                  {**made, "name": "idle", "last_used": None, "days": [0] * 14}]
+        page.route("**/api/tokens", lambda route: route.fulfill(json=tokens))
+        page.goto(url + "/connect")
+        chart = page.locator("#tokList svg.use")
+        expect(chart).to_have_count(1)
+        assert chart.locator("path").count() == 2 and chart.locator("title").count() == 14
+        assert chart.get_attribute("aria-label").startswith("Requests in 14 days: 15, on the busiest day: 10")
+        heights = chart.locator("path").evaluate_all("all => all.map(e => e.getBBox().height)")
+        assert heights == [14, 28]
+        expect(page.locator("#tokList .token").first).to_contain_text("Requests in 14 days: 15")

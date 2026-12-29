@@ -40,6 +40,11 @@
       </header>
 
       <div class="parts">
+      <section class="ds-card part wide" aria-labelledby="chkHead">
+        <h2 class="ds-h2" id="chkHead" data-i18n="check_title">Security check</h2>
+        <ul class="checks" id="checks"></ul>
+      </section>
+
       <section class="ds-card part" aria-labelledby="pwHead">
         <h2 class="ds-h2" id="pwHead" data-i18n="password">Master password</h2>
         <p class="muted" id="pwState" role="status"></p>
@@ -71,6 +76,10 @@
       <section class="ds-card part" aria-labelledby="logHead">
         <h2 class="ds-h2" id="logHead" data-i18n="log_title">Activity</h2>
         <p class="muted" data-i18n="log_intro">Who used which secret, newest first. Values are never written here.</p>
+        <div class="pick-two">
+          <label class="ds-field"><span class="ds-label" data-i18n="log_who">Who</span><select class="ds-select" id="logWho"></select></label>
+          <label class="ds-field"><span class="ds-label" data-i18n="log_ref">Section or key</span><input class="ds-input" id="logRef" type="search" autocomplete="off"></label>
+        </div>
         <div class="fill" id="log"><div class="ds-skeleton skel"></div></div>
       </section>
 
@@ -88,9 +97,12 @@
       </section>
 
       <section class="ds-card part" aria-labelledby="bakHead">
-        <h2 class="ds-h2" id="bakHead" data-i18n="backups_title">Backups</h2>
+        <div class="head-line">
+          <h2 class="ds-h2" id="bakHead" data-i18n="backups_title">Backups</h2>
+          <button class="ds-btn ds-btn--outline ds-btn--sm" id="bakGet" type="button" data-icon="download"><span data-i18n="backup_download">Download a copy</span></button>
+        </div>
         <p class="muted" data-i18n="backups_intro">Every change first saves the previous version on this computer. For a second place, download a copy now and then.</p>
-        <div><button class="ds-btn ds-btn--outline ds-btn--sm" id="bakGet" type="button" data-icon="download"><span data-i18n="backup_download">Download a copy</span></button></div>
+        <dl class="facts" id="bakInfo"></dl>
         <div class="scroll fill" id="bakList"></div>
       </section>
       </div>

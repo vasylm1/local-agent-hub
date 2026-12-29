@@ -397,6 +397,11 @@ def test_every_control_is_used_and_works(page_and_url):
         page.set_checked("#prefForm [name=skills]", on)
         page.wait_for_function("on => ui.prefs.skills === on", arg=on)
         assert page.locator(".nav-skills").is_visible() is on
+    page.select_option("#logWho", index=1)
+    page.fill("#logRef", "github")
+    expect(page.locator("#log")).to_contain_text("github")
+    page.fill("#logRef", "")
+    page.select_option("#logWho", "")
     page.click("#bakGet")
     with page.expect_download() as saved:
         yes()
@@ -433,6 +438,8 @@ def test_every_control_is_used_and_works(page_and_url):
     for way in ("secret", "Python", "JavaScript", "n8n", "curl"):
         page.select_option("#exWith", way)
         expect(page.locator("#exCode")).to_contain_text("openai")
+    page.click("#exTry")
+    expect(page.locator("#exResult")).to_contain_text("It works")
     page.click("#exCopy")
     assert "section=openai&key=api_key" in page.evaluate(copied)
     page.click("#agCopy")

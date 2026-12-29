@@ -19,7 +19,8 @@ function tokenRow(token) {
     token.expires && [over ? 'danger' : soon ? 'warning' : 'success', ui.expiryText(token.expires)],
   ].filter(Boolean).map(([kind, text]) => `<span class="ds-badge ds-badge--${kind}">${esc(text)}</span>`).join('');
   const used = token.last_used ? t('token_used', { date: ui.date(token.last_used, { dateStyle: 'medium', timeStyle: 'short' }) }) : t('token_unused');
-  row.innerHTML = `<div><b>${esc(token.name)}</b><span class="muted">${esc(token.sections.includes('*') ? t('token_all') : token.sections.join(', '))}</span><span class="muted">${esc(used)}</span>${badges}</div>
+  row.innerHTML = `<div><b>${esc(token.name)}</b><span class="muted">${esc(token.sections.includes('*') ? t('token_all') : token.sections.join(', '))}</span><span class="muted">${esc(used)}</span>${token.days.some(Boolean) ? `<span class="muted">${esc(useText(token.days))}</span>` : ''}${badges}</div>
+    ${useChart(token.days)}
     <button class="ds-btn ds-btn--ghost ds-btn--sm" type="button" aria-label="${esc(`${t('delete')} ${token.name}`)}">${icon('trash', 'ico--16')}<span>${esc(t('delete'))}</span></button>`;
   row.querySelector('button').onclick = async () => {
     if (!(await ui.confirm({ title: t('delete_title', { ref: token.name }), action: t('delete'), danger: true }))) return;
@@ -29,6 +30,19 @@ function tokenRow(token) {
   };
   return row;
 }
+/* One bar per day, today on the right. The numbers are in the description and in the tooltips. */
+function useChart(days) {
+  const most = Math.max(...days);
+  if (!most) return '';
+  const day = (i) => { const date = new Date(); date.setDate(date.getDate() - days.length + 1 + i); return `${ui.date(date)}: ${days[i]}`; };
+  const bar = (n, i) => {
+    const x = i * 8, top = 30 - Math.max(3, Math.round(n / most * 28));
+    return `<g>${n ? `<path d="M${x} 30V${top + 2}q0-2 2-2h2q2 0 2 2V30z"/>` : ''}<rect x="${x - 1}" width="8" height="32"><title>${esc(day(i))}</title></rect></g>`;
+  };
+  const words = days.map((n, i) => n && day(i)).filter(Boolean).join('; ');
+  return `<svg class="use" viewBox="-1 0 112 32" role="img" aria-label="${esc(`${useText(days)} ${words}`)}">${days.map(bar).join('')}<line x1="-1" x2="111" y1="31" y2="31"/></svg>`;
+}
+const useText = (days) => t('token_days', { n: days.reduce((a, b) => a + b), most: Math.max(...days) });
 async function showTokens() {
   const tokens = isProtected ? await server.get('/api/tokens') : [];
   $('tokList').replaceChildren(...tokens.map(tokenRow));
@@ -81,11 +95,23 @@ const EXAMPLES = {
   n8n: (section, key) => `curl ${isProtected ? '-H "Authorization: Bearer swt_..." ' : ''}"${address('/api/secret', { section, key })}"`,
 };
 function showExample() {
+  $('exResult').textContent = '';
+  $('exTry').disabled = !$('exRef').value;  // an empty vault has nothing to try
   const [section, key] = JSON.parse($('exRef').value || '["github","token"]'), way = $('exWith').value;
   $('exCode').textContent = EXAMPLES[way](section, key);
   $('exHint').textContent = [way === 'secret' ? t('ex_command') : way === 'n8n' ? t('ex_n8n') : '', isProtected && way !== 'n8n' ? t('ex_token') : ''].join(' ').trim();
 }
 $('exRef').onchange = $('exWith').onchange = showExample;
+/* The page asks with its own session, so this checks the secret and the server, not a token. */
+$('exTry').onclick = async () => {
+  const chosen = $('exRef').value, [section, key] = JSON.parse(chosen);
+  let result;
+  try {
+    const { value } = await server.get('/api/secret', { section, key });
+    result = `<span class="ds-badge ds-badge--success">${esc(t('ex_works'))}</span> <span class="muted">${esc(t('ex_length', { n: [...value].length }))}</span>`;
+  } catch (err) { result = `<span class="ds-error">${esc(t('read_failed', { error: err.message }))}</span>`; }
+  if ($('exRef').value === chosen) $('exResult').innerHTML = result;
+};
 copyButton('exCopy', () => $('exCode').textContent, 'ex_title');
 
 /* In English in every language: it is written for the agent, not for the person. */
