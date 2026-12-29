@@ -1,6 +1,6 @@
 # Set up the vault
 
-For an agent that helps a person to install secrets-webui. You do the commands. The person does everything that shows or chooses a secret: the master password, the recovery key and the token.
+For an agent that helps a person to install local-agent-hub. You do the commands. The person does everything that shows or chooses a secret: the master password, the recovery key and the token.
 
 ## 1. Look first
 
@@ -12,7 +12,7 @@ An answer with `version` means that the app already runs: go to step 3. Otherwis
 
 ```sh
 python3 --version
-command -v pipx secret secrets-webui
+command -v pipx secret local-agent-hub
 ```
 
 If `pipx` is missing, ask the person before you install it.
@@ -20,16 +20,16 @@ If `pipx` is missing, ask the person before you install it.
 ## 2. Install and start
 
 ```sh
-pipx install git+https://github.com/vasylm1/secrets-webui
+pipx install git+https://github.com/vasylm1/local-agent-hub
 ```
 
 The app runs until it is stopped. Ask the person to start it in a terminal of their own, because a program that you start may end together with your session:
 
 ```sh
-secrets-webui
+local-agent-hub
 ```
 
-Then check it with the first command of this page. To try it with made-up data first, start `secrets-webui --demo`.
+Then check it with the first command of this page. To try it with made-up data first, start `local-agent-hub --demo`.
 
 Keep the address at `127.0.0.1`. Do not open the app to a network, and do not change `SECRETS_HOST`.
 
@@ -70,7 +70,7 @@ Tell the person what is installed, where the vault is (the folder `.secrets` in 
 ## Update
 
 ```sh
-pipx upgrade secrets-webui
+pipx upgrade local-agent-hub
 ```
 
 Then the person restarts the app and enters the password.

@@ -1,5 +1,5 @@
 {
-  "app_name": "Lokalny sejf",
+  "app_name": "Local Agent Hub",
   "local_only": "tylko 127.0.0.1",
   "skip": "Przejdź do treści",
   "nav_main": "Menu główne",
@@ -352,7 +352,7 @@
   "tool_missing": "nie znaleziono na tym komputerze",
   "tools_shared": "Niektóre narzędzia czytają też foldery innych. Jeśli umiejętność pojawia się dwa razy, zostaw ją tylko w jednym.",
   "about_intro": "Co robi ta aplikacja, co przechowuje i przed czym nie może ochronić.",
-  "about_what": "Przechowuje klucze API, tokeny i hasła w jednym zaszyfrowanym sejfie i przekazuje je Twoim narzędziom przez API na tym komputerze.",
+  "about_what": "Przechowuje klucze API, tokeny i hasła w jednym zaszyfrowanym sejfie i przekazuje je Twoim narzędziom przez API na tym komputerze. Zarządza też umiejętnościami Twoich agentów AI i plikami, które o Tobie czytają.",
   "about_version": "Wersja",
   "about_licence": "Licencja",
   "about_free": "AGPL 3.0 lub nowsza. Wolne oprogramowanie, bez gwarancji.",

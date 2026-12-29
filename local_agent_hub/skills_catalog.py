@@ -179,7 +179,7 @@ class Catalog:
 
     def add_own(self):
         """Add the skill that comes with this app, or bring it to the version of this app."""
-        entry = {"id": OWN_SKILL.parent.name.replace("_", "-"), "label": "secrets-webui", "added": uuid.uuid4().hex}
+        entry = {"id": OWN_SKILL.parent.name.replace("_", "-"), "label": "local-agent-hub", "added": uuid.uuid4().hex}
         with self._work:
             self._place_source(entry)
             return self._add(entry, lambda repo: shutil.copytree(OWN_SKILL, repo / OWN_SKILL.name))

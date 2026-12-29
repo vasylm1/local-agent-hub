@@ -1,5 +1,5 @@
 {
-  "app_name": "Bóveda local",
+  "app_name": "Local Agent Hub",
   "local_only": "solo 127.0.0.1",
   "skip": "Ir al contenido",
   "nav_main": "Menú principal",
@@ -350,7 +350,7 @@
   "tool_missing": "no se encuentra en este ordenador",
   "tools_shared": "Algunas herramientas también leen las carpetas de las demás. Si una habilidad aparece dos veces, déjala solo en una.",
   "about_intro": "Qué hace esta aplicación, qué guarda y de qué no puede protegerte.",
-  "about_what": "Guarda claves de API, tokens y contraseñas en una bóveda cifrada y los entrega a tus herramientas mediante una API en este ordenador.",
+  "about_what": "Guarda claves de API, tokens y contraseñas en una bóveda cifrada y los entrega a tus herramientas mediante una API en este ordenador. También gestiona las habilidades de tus agentes de IA y los archivos que leen sobre ti.",
   "about_version": "Versión",
   "about_licence": "Licencia",
   "about_free": "AGPL 3.0 o posterior. Software libre, sin garantía.",

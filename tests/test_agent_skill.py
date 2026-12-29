@@ -12,10 +12,10 @@ import pytest
 from test_skills_api import catalog  # noqa: F401
 from test_tools import call
 
-from secrets_webui import skills_scan
+from local_agent_hub import skills_scan
 from server import ROOT, running_app
 
-SKILL = ROOT / "secrets_webui" / "agent_skill" / "use-my-secrets"
+SKILL = ROOT / "local_agent_hub" / "agent_skill" / "use-my-secrets"
 PAGES = sorted(SKILL.rglob("*.md"))
 VALUE = "geheim-Wert-4711"
 SECRETS = {"github": ["token"], "server": ["ssh_key"], "openai": ["api_key"], "shop": ["database_url", "stripe_key", "STRIPE_KEY", "config"]}
@@ -50,7 +50,7 @@ def vault(tmp_path_factory):
             place = project if name in ("app", "deploy.sh") else tools
             (place / name).write_text(RECORDER.format(python=sys.executable))
             (place / name).chmod(0o755)
-        (tools / "secret").write_text(f'#!/bin/sh\nPYTHONPATH="{ROOT}" exec "{sys.executable}" -m secrets_webui.cli "$@"\n')
+        (tools / "secret").write_text(f'#!/bin/sh\nPYTHONPATH="{ROOT}" exec "{sys.executable}" -m local_agent_hub.cli "$@"\n')
         (tools / "secret").chmod(0o755)
         (project / ".env").write_text(f'# keys\nexport STRIPE_KEY="{VALUE}"\nOTHER={VALUE}\n')
         env = {"PATH": f"{tools}:{os.environ['PATH']}", "HOME": str(folder), "SECRETS_URL": url, "SECRETS_TOKEN": made["token"],
@@ -76,7 +76,7 @@ def test_every_page_is_named_and_there():
 def test_the_messages_in_the_table_are_the_ones_of_the_app():
     text = (SKILL / "SKILL.md").read_text(encoding="utf-8")
     messages = re.findall(r"^\| `([^`]+)`(?: \(\d+\))? \|", text, re.M)
-    code = "".join((ROOT / "secrets_webui" / f"{name}.py").read_text(encoding="utf-8") for name in ("client", "access", "errors"))
+    code = "".join((ROOT / "local_agent_hub" / f"{name}.py").read_text(encoding="utf-8") for name in ("client", "access", "errors"))
     assert len(messages) == 7
     assert [m for m in messages if m not in code] == []
 

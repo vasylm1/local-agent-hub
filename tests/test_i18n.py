@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-STATIC = Path(__file__).parent.parent / "secrets_webui" / "static"
+STATIC = Path(__file__).parent.parent / "local_agent_hub" / "static"
 I18N = STATIC / "assets" / "i18n"
 # Whole-number plural forms, plus the "other" fallback.
 FORMS = {"en": {"one", "other"}, "de": {"one", "other"}, "zh": {"other"}, "uk": {"one", "few", "many", "other"},
@@ -43,3 +43,7 @@ def test_used_and_defined_texts_match():
     dynamic = {k for k in TEXTS["en"] if k.startswith(("cat_", "sev_", "hue_", "ev_", "topic_"))}
     assert marked | called <= TEXTS["en"].keys()
     assert TEXTS["en"].keys() - marked - quoted - dynamic == set()
+
+
+def test_the_name_is_the_same_in_every_language():
+    assert {texts["app_name"] for texts in TEXTS.values()} == {"Local Agent Hub"}

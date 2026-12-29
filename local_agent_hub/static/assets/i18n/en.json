@@ -1,5 +1,5 @@
 {
-  "app_name": "Local vault",
+  "app_name": "Local Agent Hub",
   "local_only": "127.0.0.1 only",
   "skip": "Skip to content",
   "nav_main": "Main",
@@ -348,7 +348,7 @@
   "tool_missing": "not found on this computer",
   "tools_shared": "Some tools also read each other's folders. If a skill shows up twice, keep it in one of them.",
   "about_intro": "What this app does, what it keeps, and what it cannot protect you from.",
-  "about_what": "Keeps API keys, tokens and passwords in one encrypted vault and hands them to your tools through an API on this computer.",
+  "about_what": "Keeps API keys, tokens and passwords in one encrypted vault and hands them to your tools through an API on this computer. It also manages the skills of your AI agents and the files they read about you.",
   "about_version": "Version",
   "about_licence": "License",
   "about_free": "AGPL 3.0 or later. Free software, without warranty.",

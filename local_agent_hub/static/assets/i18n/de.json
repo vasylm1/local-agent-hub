@@ -1,5 +1,5 @@
 {
-  "app_name": "Lokaler Tresor",
+  "app_name": "Local Agent Hub",
   "local_only": "nur 127.0.0.1",
   "skip": "Zum Inhalt springen",
   "nav_main": "Hauptmenü",
@@ -348,7 +348,7 @@
   "tool_missing": "auf diesem Rechner nicht gefunden",
   "tools_shared": "Manche Werkzeuge lesen auch die Ordner der anderen. Wenn ein Skill doppelt erscheint, behalten Sie ihn nur in einem.",
   "about_intro": "Was diese App tut, was sie speichert und wovor sie nicht schützen kann.",
-  "about_what": "Bewahrt API-Schlüssel, Tokens und Passwörter in einem verschlüsselten Tresor auf und gibt sie Ihren Werkzeugen über eine API auf diesem Rechner.",
+  "about_what": "Bewahrt API-Schlüssel, Tokens und Passwörter in einem verschlüsselten Tresor auf und gibt sie Ihren Werkzeugen über eine API auf diesem Rechner. Verwaltet auch die Skills Ihrer KI-Agenten und die Dateien, die sie über Sie lesen.",
   "about_version": "Version",
   "about_licence": "Lizenz",
   "about_free": "AGPL 3.0 oder neuer. Freie Software, ohne Gewährleistung.",

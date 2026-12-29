@@ -1,11 +1,11 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/banner-dark.svg">
-  <img src="../../docs/images/banner-light.svg" alt="Local Secrets Manager" width="100%">
+  <img src="../../docs/images/banner-light.svg" alt="Local Agent Hub" width="100%">
 </picture>
 
-# Local Secrets Manager
+# Local Agent Hub
 
-[![Tests](https://github.com/vasylm1/secrets-webui/actions/workflows/tests.yml/badge.svg)](https://github.com/vasylm1/secrets-webui/actions/workflows/tests.yml)
+[![Tests](https://github.com/vasylm1/local-agent-hub/actions/workflows/tests.yml/badge.svg)](https://github.com/vasylm1/local-agent-hub/actions/workflows/tests.yml)
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](../../LICENSE)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)
 
@@ -58,7 +58,7 @@
 Власна папка задається налаштуванням:
 
 ```bash
-AGENT_FILES="About me=$HOME/persona" secrets-webui
+AGENT_FILES="About me=$HOME/persona" local-agent-hub
 ```
 
 ## Встановлення
@@ -66,8 +66,8 @@ AGENT_FILES="About me=$HOME/persona" secrets-webui
 Потрібен Python 3.11 або новіший на macOS чи Linux, а для навичок за посиланням ще й git. На Windows використовуйте WSL або Docker.
 
 ```bash
-pipx install git+https://github.com/vasylm1/secrets-webui
-secrets-webui
+pipx install git+https://github.com/vasylm1/local-agent-hub
+local-agent-hub
 ```
 
 Потім відкрийте http://127.0.0.1:8766. Зупинити: Ctrl+C.
@@ -75,7 +75,7 @@ secrets-webui
 Із вихідного коду або через Docker:
 
 ```bash
-git clone https://github.com/vasylm1/secrets-webui.git && cd secrets-webui
+git clone https://github.com/vasylm1/local-agent-hub.git && cd local-agent-hub
 ./run.sh
 ```
 
@@ -84,14 +84,14 @@ mkdir -p ~/.secrets ~/.claude/skills ~/.agents/skills data
 HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose up --build
 ```
 
-Ваш AI-агент може виконати встановлення й запитати вас про решту. Дайте йому цю сторінку: [налаштування для агентів](../../secrets_webui/agent_skill/use-my-secrets/references/setup.md) (англійською).
+Ваш AI-агент може виконати встановлення й запитати вас про решту. Дайте йому цю сторінку: [налаштування для агентів](../../local_agent_hub/agent_skill/use-my-secrets/references/setup.md) (англійською).
 
 ### Спробувати
 
 Вигадані дані в тимчасовій папці, яка зникає після зупинки:
 
 ```bash
-secrets-webui --demo
+local-agent-hub --demo
 ```
 
 ## Користування

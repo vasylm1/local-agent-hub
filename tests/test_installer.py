@@ -7,7 +7,7 @@ import zipfile
 
 import pytest
 
-from secrets_webui import skills_install
+from local_agent_hub import skills_install
 from server import ROOT, running_app
 
 
@@ -18,7 +18,7 @@ def app(tmp_path_factory):
 
 
 def install(url, *args):
-    return subprocess.run([sys.executable, str(ROOT / "secrets_webui" / "skills_install.py"), "--base", url, *args],
+    return subprocess.run([sys.executable, str(ROOT / "local_agent_hub" / "skills_install.py"), "--base", url, *args],
                           capture_output=True, text=True, timeout=30)
 
 
@@ -52,7 +52,7 @@ def test_archive_cannot_write_outside_its_folder(tmp_path):
 
 
 def run_in(home, url, *args, **env):
-    return subprocess.run([sys.executable, str(ROOT / "secrets_webui" / "skills_install.py"), "--base", url, *args], cwd=home,
+    return subprocess.run([sys.executable, str(ROOT / "local_agent_hub" / "skills_install.py"), "--base", url, *args], cwd=home,
                           env={"HOME": str(home), "PATH": "/usr/bin:/bin", **env}, capture_output=True, text=True, timeout=30)
 
 

@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: The tag must match the version in the code
-        run: test "$GITHUB_REF_NAME" = "v$(sed -n 's/^__version__ = "\(.*\)"/\1/p' secrets_webui/__init__.py)"
+        run: test "$GITHUB_REF_NAME" = "v$(sed -n 's/^__version__ = "\(.*\)"/\1/p' local_agent_hub/__init__.py)"
       - run: pipx run build
       - name: Publish with the newest part of the changelog
         env:

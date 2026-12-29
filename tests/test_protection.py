@@ -41,7 +41,7 @@ def token(protected, *sections, name="script"):
 
 
 def folder():
-    from secrets_webui import state
+    from local_agent_hub import state
 
     return state.store.dir
 
@@ -90,7 +90,7 @@ def test_lock_and_unlock(protected, tool):
 
 
 def test_a_restart_locks_the_vault(protected):
-    from secrets_webui import errors, vault
+    from local_agent_hub import errors, vault
 
     again = vault.Vault(folder())
     with pytest.raises(errors.Locked):
@@ -100,7 +100,7 @@ def test_a_restart_locks_the_vault(protected):
 
 
 def test_damaged_file_is_noticed(protected):
-    from secrets_webui import vault
+    from local_agent_hub import vault
 
     path = folder() / "secrets.enc"
     doc = json.loads(path.read_text())
@@ -117,7 +117,7 @@ def test_session_cookie_is_strict(client):
 
 
 def test_change_password_also_covers_backups(protected):
-    from secrets_webui import vault
+    from local_agent_hub import vault
 
     put(protected, "shop", "token", "PLAINTEXT-3")
     body = {"current": PASSWORD, "password": "another long password"}
@@ -193,7 +193,7 @@ def test_sensitive_section_refused(protected, tool):
 
 
 def test_approval_can_last_some_minutes(protected, tool, monkeypatch):
-    from secrets_webui import access
+    from local_agent_hub import access
 
     monkeypatch.setattr(access, "ASK_SECONDS", 0.2)
     _, headers = ask(protected, tool, True, minutes=15)
@@ -201,7 +201,7 @@ def test_approval_can_last_some_minutes(protected, tool, monkeypatch):
 
 
 def test_no_answer_means_no(protected, tool, monkeypatch):
-    from secrets_webui import access
+    from local_agent_hub import access
 
     monkeypatch.setattr(access, "ASK_SECONDS", 0.1)
     headers = token(protected, "*")

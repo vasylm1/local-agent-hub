@@ -4,7 +4,7 @@ import re
 
 from server import ROOT
 
-CSS = ROOT / "secrets_webui" / "static" / "assets" / "app.css"
+CSS = ROOT / "local_agent_hub" / "static" / "assets" / "app.css"
 
 
 def rules(text, around=""):

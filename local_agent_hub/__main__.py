@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""secrets-webui: start the app, then open http://127.0.0.1:8766
+"""local-agent-hub: start the app, then open http://127.0.0.1:8766
 
-  secrets-webui          your own vault, in ~/.secrets
-  secrets-webui --demo   made-up data in a temporary folder, gone when you stop it
+  local-agent-hub          your own vault, in ~/.secrets
+  local-agent-hub --demo   made-up data in a temporary folder, gone when you stop it
 
 PORT            another port
 SECRETS_HOST    another address to listen on; keep 127.0.0.1 unless you know why
@@ -27,7 +27,7 @@ def main(argv=None):
 
     # Without this a plain stop signal would end the process before the folder is removed.
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
-    with tempfile.TemporaryDirectory(prefix="secrets-webui-demo-") as folder:
+    with tempfile.TemporaryDirectory(prefix="local-agent-hub-demo-") as folder:
         demo.fill(folder)
         return serve(demo=True)
 

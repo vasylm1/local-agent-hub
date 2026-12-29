@@ -1,17 +1,17 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/banner-dark.svg">
-  <img src="../../docs/images/banner-light.svg" alt="Local Secrets Manager" width="100%">
+  <img src="../../docs/images/banner-light.svg" alt="Local Agent Hub" width="100%">
 </picture>
 
-# Local Secrets Manager
+# Local Agent Hub
 
-[![Tests](https://github.com/vasylm1/secrets-webui/actions/workflows/tests.yml/badge.svg)](https://github.com/vasylm1/secrets-webui/actions/workflows/tests.yml)
+[![Tests](https://github.com/vasylm1/local-agent-hub/actions/workflows/tests.yml/badge.svg)](https://github.com/vasylm1/local-agent-hub/actions/workflows/tests.yml)
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](../../LICENSE)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)
 
 [English](../../README.md) · [Deutsch](README.de.md) · **简体中文** · [Українська](README.uk.md) · [Polski](README.pl.md) · [Français](README.fr.md) · [Español](README.es.md)
 
-面向脚本和 AI 代理的本地密钥 API。密钥、令牌和密码保存在您电脑上的加密保险库中，每个工具只能获得您允许的内容。同一个应用还管理您的智能体的技能，以及它们读取的关于您的文件。
+面向脚本和 AI 代理的本地密钥 API。密钥、令牌和密码保存在您电脑上的加密保险库中，每个工具只能获得您允许的内容。同一个应用还管理您的代理的技能，以及它们读取的关于您的文件。
 
 ![搜索并复制密钥、设置主密码、创建令牌并回应工具的请求](../../docs/images/demo.gif)
 
@@ -34,9 +34,9 @@
 <td width="33%" valign="top"><img src="../../docs/images/icons/palette.svg" width="22" alt=""><br><b>自定义整理</b><br>自选类别、颜色和图标。</td>
 </tr>
 <tr>
-<td width="33%" valign="top"><img src="../../docs/images/icons/doc.svg" width="22" alt=""><br><b>您的文件</b><br>智能体读取的关于您的内容：您是谁、您的规则、您的语气。在一处阅读、编辑和添加，并保留之前的文本。</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/doc.svg" width="22" alt=""><br><b>您的文件</b><br>代理读取的关于您的内容：您是谁、您的规则、您的语气。在一处阅读、编辑和添加，并保留之前的文本。</td>
 <td width="33%" valign="top"><img src="../../docs/images/icons/edit.svg" width="22" alt=""><br><b>编写技能</b><br>名称、使用时机和步骤。它会像其他技能一样接受扫描，并安装到您勾选的工具中。</td>
-<td width="33%" valign="top"><img src="../../docs/images/icons/zap.svg" width="22" alt=""><br><b>智能体了解保险库</b><br>一个现成的技能教智能体使用您的密钥而不显示它们。</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/zap.svg" width="22" alt=""><br><b>代理了解保险库</b><br>一个现成的技能教代理使用您的密钥而不显示它们。</td>
 </tr>
 <tr>
 <td width="33%" valign="top"><img src="../../docs/images/icons/book.svg" width="22" alt=""><br><b>技能</b><br>可选：为 Claude Code、Codex、Hermes 和其他 AI 工具添加技能。每个技能都会先进行风险扫描。</td>
@@ -47,18 +47,18 @@
 
 ## 技能和您的文件
 
-![查看技能、编写一个技能、安装到多个工具，然后阅读和编辑智能体读取的关于您的文件](../../docs/images/skills.gif)
+![查看技能、编写一个技能、安装到多个工具，然后阅读和编辑代理读取的关于您的文件](../../docs/images/skills.gif)
 
 在**保护**的**偏好设置**中打开此页面。
 
 - **收集。** 通过链接或文件添加技能，或点击**编写技能**。每个技能都会进行风险扫描。
-- **安装。** 勾选您的工具并点击**导入**。**与我的工具同步**会收录智能体创建的技能，并更新较旧的副本。
-- **告诉智能体您是谁。** **我的文件**显示 `CLAUDE.md`、`AGENTS.md`、`SOUL.md` 以及您自己的文件夹，例如包含 `about-me.md` 和 `decisions.md` 的文件夹。在技能或规则中写明该文件夹，智能体在为您写作之前就会读取它。
+- **安装。** 勾选您的工具并点击**导入**。**与我的工具同步**会收录代理创建的技能，并更新较旧的副本。
+- **告诉代理您是谁。** **我的文件**显示 `CLAUDE.md`、`AGENTS.md`、`SOUL.md` 以及您自己的文件夹，例如包含 `about-me.md` 和 `decisions.md` 的文件夹。在技能或规则中写明该文件夹，代理在为您写作之前就会读取它。
 
 您自己的文件夹通过设置指定：
 
 ```bash
-AGENT_FILES="About me=$HOME/persona" secrets-webui
+AGENT_FILES="About me=$HOME/persona" local-agent-hub
 ```
 
 ## 安装
@@ -66,8 +66,8 @@ AGENT_FILES="About me=$HOME/persona" secrets-webui
 需要 macOS 或 Linux 上的 Python 3.11 或更高版本；通过链接添加技能还需要 git。Windows 请使用 WSL 或 Docker。
 
 ```bash
-pipx install git+https://github.com/vasylm1/secrets-webui
-secrets-webui
+pipx install git+https://github.com/vasylm1/local-agent-hub
+local-agent-hub
 ```
 
 然后打开 http://127.0.0.1:8766。按 Ctrl+C 停止。
@@ -75,7 +75,7 @@ secrets-webui
 从源代码运行，或使用 Docker：
 
 ```bash
-git clone https://github.com/vasylm1/secrets-webui.git && cd secrets-webui
+git clone https://github.com/vasylm1/local-agent-hub.git && cd local-agent-hub
 ./run.sh
 ```
 
@@ -84,14 +84,14 @@ mkdir -p ~/.secrets ~/.claude/skills ~/.agents/skills data
 HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose up --build
 ```
 
-您的 AI 代理可以完成安装，其余部分会询问您。请把此页面交给它：[代理安装指南](../../secrets_webui/agent_skill/use-my-secrets/references/setup.md)（英文）。
+您的 AI 代理可以完成安装，其余部分会询问您。请把此页面交给它：[代理安装指南](../../local_agent_hub/agent_skill/use-my-secrets/references/setup.md)（英文）。
 
 ### 试用
 
 使用临时文件夹中的示例数据，停止后自动删除：
 
 ```bash
-secrets-webui --demo
+local-agent-hub --demo
 ```
 
 ## 使用

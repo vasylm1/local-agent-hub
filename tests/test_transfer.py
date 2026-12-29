@@ -7,7 +7,7 @@ import zipfile
 
 import pytest
 
-from secrets_webui import transfer
+from local_agent_hub import transfer
 
 ENV = b'''# comment
 export TOKEN=abc

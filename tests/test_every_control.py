@@ -19,7 +19,7 @@ import zipfile
 
 import pytest
 
-from secrets_webui import __version__
+from local_agent_hub import __version__
 from server import ROOT
 from test_browser import call
 
@@ -58,7 +58,7 @@ def page_and_url(request):
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
     env = {**os.environ, "PORT": str(port), "ALLOWED_HOSTS": "secrets.test"}
-    app = subprocess.Popen([sys.executable, "-m", "secrets_webui", "--demo"], cwd=ROOT, env=env, stdout=subprocess.DEVNULL)
+    app = subprocess.Popen([sys.executable, "-m", "local_agent_hub", "--demo"], cwd=ROOT, env=env, stdout=subprocess.DEVNULL)
     try:
         for _ in range(100):
             try:
@@ -223,7 +223,7 @@ def test_every_control_is_used_and_works(page_and_url):
     expect(page.locator("#toggleAll")).to_have_text(re.compile("klappen"))
     page.select_option("#langSelect", "en")
     source = page.locator("a[href*='github.com']")
-    assert source.get_attribute("href") == "https://github.com/vasylm1/secrets-webui"
+    assert source.get_attribute("href") == "https://github.com/vasylm1/local-agent-hub"
     follow(source)
 
     # ---- skills

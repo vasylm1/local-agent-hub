@@ -31,7 +31,7 @@ def running_app(folder, **more_env):
            **{f"SKILLS_{tool.upper()}_DIR": str(folder / tool) for tool in TOOLS},
            "PORT": str(port), **more_env}
     proc = subprocess.Popen(
-        [sys.executable, "-m", "secrets_webui"], cwd=ROOT, env=env, stdout=subprocess.DEVNULL)
+        [sys.executable, "-m", "local_agent_hub"], cwd=ROOT, env=env, stdout=subprocess.DEVNULL)
     url = f"http://127.0.0.1:{port}"
     try:
         for _ in range(100):

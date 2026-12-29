@@ -8,7 +8,7 @@ sys.path.insert(0, str(ROOT))
 
 # Never touch a real vault or real skill folders: point everything at a temp dir
 # before the app is imported.
-_tmp = Path(tempfile.mkdtemp(prefix="secrets-webui-test-"))
+_tmp = Path(tempfile.mkdtemp(prefix="local-agent-hub-test-"))
 os.environ["SECRETS_DIR"] = str(_tmp / "secrets")
 os.environ["SKILLS_DATA_DIR"] = str(_tmp / "data")
 for _tool in ("claude", "codex", "hermes", "opencode", "gemini", "copilot", "cursor"):
@@ -19,7 +19,7 @@ import pytest  # noqa: E402
 
 @pytest.fixture(autouse=True)
 def fast_password_hash(monkeypatch):
-    from secrets_webui import crypto
+    from local_agent_hub import crypto
 
     monkeypatch.setattr(crypto, "SCRYPT_N", 2**10)
 
@@ -28,7 +28,7 @@ def fast_password_hash(monkeypatch):
 def client(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
 
-    from secrets_webui import access, app, state, vault
+    from local_agent_hub import access, app, state, vault
 
     monkeypatch.setattr(state, "store", vault.Vault(tmp_path / "secrets"))
     monkeypatch.setattr(state, "gate", access.Gate())

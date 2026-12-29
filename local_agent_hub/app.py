@@ -22,7 +22,7 @@ STATIC = Path(__file__).parent / "static"
 MIN_PASSWORD = 10
 
 # The built-in docs pages load scripts from a CDN, so only /openapi.json stays.
-app = FastAPI(title="Local secrets manager", version=__version__, docs_url=None, redoc_url=None)
+app = FastAPI(title="Local Agent Hub", version=__version__, docs_url=None, redoc_url=None)
 _password_lock = threading.Lock()
 
 # What works without a session. Everything else under /api/ needs one, except reading the skills catalog.

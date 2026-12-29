@@ -179,7 +179,7 @@ def test_the_online_demo_answers_like_the_server(site):  # noqa: F811
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
-    app = subprocess.Popen([sys.executable, "-m", "secrets_webui", "--demo"], cwd=ROOT, env={**os.environ, "PORT": str(port)},
+    app = subprocess.Popen([sys.executable, "-m", "local_agent_hub", "--demo"], cwd=ROOT, env={**os.environ, "PORT": str(port)},
                            stdout=subprocess.PIPE, text=True)
     try:
         app.stdout.readline()

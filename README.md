@@ -1,11 +1,11 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.svg">
-  <img src="docs/images/banner-light.svg" alt="Local Secrets Manager" width="100%">
+  <img src="docs/images/banner-light.svg" alt="Local Agent Hub" width="100%">
 </picture>
 
-# Local Secrets Manager
+# Local Agent Hub
 
-[![Tests](https://github.com/vasylm1/secrets-webui/actions/workflows/tests.yml/badge.svg)](https://github.com/vasylm1/secrets-webui/actions/workflows/tests.yml)
+[![Tests](https://github.com/vasylm1/local-agent-hub/actions/workflows/tests.yml/badge.svg)](https://github.com/vasylm1/local-agent-hub/actions/workflows/tests.yml)
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](LICENSE)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)
 
@@ -58,7 +58,7 @@ Turn the page on under **Protection**, **Preferences**.
 Your own folder is a setting:
 
 ```bash
-AGENT_FILES="About me=$HOME/persona" secrets-webui
+AGENT_FILES="About me=$HOME/persona" local-agent-hub
 ```
 
 ## Install
@@ -66,8 +66,8 @@ AGENT_FILES="About me=$HOME/persona" secrets-webui
 You need Python 3.11 or newer on macOS or Linux, and git for skills from a link. On Windows, use WSL or Docker.
 
 ```bash
-pipx install git+https://github.com/vasylm1/secrets-webui
-secrets-webui
+pipx install git+https://github.com/vasylm1/local-agent-hub
+local-agent-hub
 ```
 
 Then open http://127.0.0.1:8766. Stop with Ctrl+C.
@@ -75,7 +75,7 @@ Then open http://127.0.0.1:8766. Stop with Ctrl+C.
 From the source code, or with Docker:
 
 ```bash
-git clone https://github.com/vasylm1/secrets-webui.git && cd secrets-webui
+git clone https://github.com/vasylm1/local-agent-hub.git && cd local-agent-hub
 ./run.sh
 ```
 
@@ -84,14 +84,14 @@ mkdir -p ~/.secrets ~/.claude/skills ~/.agents/skills data
 HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose up --build
 ```
 
-Your AI agent can do the installation and ask you for the rest. Give it this page: [setup guide for agents](secrets_webui/agent_skill/use-my-secrets/references/setup.md).
+Your AI agent can do the installation and ask you for the rest. Give it this page: [setup guide for agents](local_agent_hub/agent_skill/use-my-secrets/references/setup.md).
 
 ### Try it
 
 Made-up data in a temporary folder, gone when you stop it:
 
 ```bash
-secrets-webui --demo
+local-agent-hub --demo
 ```
 
 ## Use

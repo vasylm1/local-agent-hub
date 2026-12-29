@@ -18,7 +18,7 @@ flowchart LR
 
 ## First steps
 
-1. Start the app with `secrets-webui` (or `./run.sh` from the source code) and open http://127.0.0.1:8766.
+1. Start the app with `local-agent-hub` (or `./run.sh` from the source code) and open http://127.0.0.1:8766.
 2. Open **Add or update a secret**. The section is usually the service, for example `github`. The key is what the value is, for example `token`.
 3. Save. Click the section to see its keys, then **Show** or **Copy**.
 
@@ -80,13 +80,13 @@ secret set github.token < new-token.txt
 
 `--file` writes the value to a temporary file for tools that expect one. `exec` is for interactive programs and hides nothing.
 
-If you started from the source code, use `.venv/bin/python -m secrets_webui.cli` instead of `secret`.
+If you started from the source code, use `.venv/bin/python -m local_agent_hub.cli` instead of `secret`.
 
 ## Connect an AI agent
 
 Open **API > For AI agents**, copy the text and paste it into the instructions of your agent, for example `AGENTS.md` or `CLAUDE.md`. It tells the agent where the secrets are and to use them through `secret run`, so that values stay out of its output. Create a token for the agent and start it with that token in `SECRETS_TOKEN`.
 
-For more than this short text, choose **Install as a skill**. It adds the skill `use-my-secrets` to the Skills page, where you pick your tools and choose **Import**. The agent then knows the rules, what each error means, and [recipes](../secrets_webui/agent_skill/use-my-secrets/references/recipes.md) for git, Docker, SSH and n8n. It can also [move the keys of a project](../secrets_webui/agent_skill/use-my-secrets/references/move-a-project.md) into the vault. After an update of the app, add the skill again and import it with **Replace existing**.
+For more than this short text, choose **Install as a skill**. It adds the skill `use-my-secrets` to the Skills page, where you pick your tools and choose **Import**. The agent then knows the rules, what each error means, and [recipes](../local_agent_hub/agent_skill/use-my-secrets/references/recipes.md) for git, Docker, SSH and n8n. It can also [move the keys of a project](../local_agent_hub/agent_skill/use-my-secrets/references/move-a-project.md) into the vault. After an update of the app, add the skill again and import it with **Replace existing**.
 
 The agent chooses the command, so it could still send a value somewhere. Give it only the sections it needs, and use "ask me first" for the sensitive ones.
 
@@ -116,7 +116,7 @@ A blocked skill can only be installed after you tick the box saying that you rev
 
 **My files** shows the texts your AI tools read about you and your rules, such as `CLAUDE.md`, `AGENTS.md` and Hermes' `SOUL.md`, as readable pages. **Edit** changes a text, **New file** adds one, empty or filled from a file on your computer. The app writes only to the known places of your tools and to what `AGENT_FILES` names. It keeps the last 20 texts of each file in the `file-backups` folder of `SKILLS_DATA_DIR`; **Previous text** in the editor brings back the latest one. Your tools read a change in their next session.
 
-Tools read `CLAUDE.md`, `AGENTS.md` and `SOUL.md` by themselves. Files in a folder of your own are read only when something points to them, for example a skill called `about-me` that says: "Read about-me.md and decisions.md in ~/persona before you write or suggest something for me." `secrets-webui --demo` shows such a set for a made-up person.
+Tools read `CLAUDE.md`, `AGENTS.md` and `SOUL.md` by themselves. Files in a folder of your own are read only when something points to them, for example a skill called `about-me` that says: "Read about-me.md and decisions.md in ~/persona before you write or suggest something for me." `local-agent-hub --demo` shows such a set for a made-up person.
 
 **Write a skill** makes a skill from a name, a description and instructions, adds it to the list and selects it. **Import** then puts it into your tools.
 
@@ -180,11 +180,11 @@ Copy the `~/.secrets` folder over a safe connection, for example `scp`, into the
 
 ## Update the app
 
-Stop the app, then run `pipx reinstall secrets-webui`, or `git pull` and `./run.sh`. Your secrets are stored outside the app and are not touched.
+Stop the app, then run `pipx reinstall local-agent-hub`, or `git pull` and `./run.sh`. Your secrets are stored outside the app and are not touched.
 
 ## Common questions
 
-**The page does not open.** Check that the app is still running in its terminal. If it says the address is in use, start with another port: `PORT=8800 secrets-webui`.
+**The page does not open.** Check that the app is still running in its terminal. If it says the address is in use, start with another port: `PORT=8800 local-agent-hub`.
 
 **I get "unknown host name".** Open the app as `127.0.0.1` or `localhost`. If you use another local name on purpose, add it to `ALLOWED_HOSTS`.
 
@@ -198,4 +198,4 @@ Stop the app, then run `pipx reinstall secrets-webui`, or `git pull` and `./run.
 
 ## Remove the app
 
-Run `pipx uninstall secrets-webui`, or delete the app folder. Your secrets stay in `~/.secrets` until you delete that folder too. Imported skills stay in the folders of your tools, for example `~/.claude/skills`.
+Run `pipx uninstall local-agent-hub`, or delete the app folder. Your secrets stay in `~/.secrets` until you delete that folder too. Imported skills stay in the folders of your tools, for example `~/.claude/skills`.

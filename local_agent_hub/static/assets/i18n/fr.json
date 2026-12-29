@@ -1,5 +1,5 @@
 {
-  "app_name": "Coffre local",
+  "app_name": "Local Agent Hub",
   "local_only": "127.0.0.1 uniquement",
   "skip": "Aller au contenu",
   "nav_main": "Menu principal",
@@ -350,7 +350,7 @@
   "tool_missing": "introuvable sur cet ordinateur",
   "tools_shared": "Certains outils lisent aussi les dossiers des autres. Si une compétence apparaît deux fois, gardez-la dans un seul.",
   "about_intro": "Ce que fait l’application, ce qu’elle conserve et ce contre quoi elle ne peut pas vous protéger.",
-  "about_what": "Conserve clés API, jetons et mots de passe dans un coffre chiffré et les transmet à vos outils par une API sur cet ordinateur.",
+  "about_what": "Conserve clés API, jetons et mots de passe dans un coffre chiffré et les transmet à vos outils par une API sur cet ordinateur. Gère aussi les compétences de vos agents d’IA et les fichiers qu’ils lisent sur vous.",
   "about_version": "Version",
   "about_licence": "Licence",
   "about_free": "AGPL 3.0 ou ultérieure. Logiciel libre, sans garantie.",

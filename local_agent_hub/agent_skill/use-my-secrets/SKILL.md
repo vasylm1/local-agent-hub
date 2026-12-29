@@ -1,6 +1,6 @@
 ---
 name: use-my-secrets
-description: Use API keys, tokens, passwords and SSH keys from the person's local secrets vault (secrets-webui) without showing them. Use when a command, script, deploy or API call needs a credential, before asking for a key or reading a .env file, when a request to the vault fails (401, 403, 423, "not approved"), and when keys should move out of .env files or code into the vault.
+description: Use API keys, tokens, passwords and SSH keys from the person's local secrets vault (local-agent-hub) without showing them. Use when a command, script, deploy or API call needs a credential, before asking for a key or reading a .env file, when a request to the vault fails (401, 403, 423, "not approved"), and when keys should move out of .env files or code into the vault.
 ---
 
 # Use my secrets
@@ -59,7 +59,7 @@ Read the message, do what the table says, and do not look for another way to the
 | `not approved in the browser` (403) | The person said no, or did not answer within a minute | Stop. Say what you wanted it for. Try again only when they tell you to |
 | `locked; enter the master password in the browser` (423) | The vault is locked | Ask the person to unlock it in the browser. Never ask for the master password |
 | `not found` (404) | There is no such name | Look at `secret list`. The name may be spelled differently or be missing |
-| `the app is not running` | Nothing answers | Ask the person to start it: `secrets-webui` |
+| `the app is not running` | Nothing answers | Ask the person to start it: `local-agent-hub` |
 
 Some sections ask the person first. Then the command waits up to 60 seconds, so give it at least 75 seconds before you stop it, and tell the person that a question is open in their browser. Send one request and wait for it.
 

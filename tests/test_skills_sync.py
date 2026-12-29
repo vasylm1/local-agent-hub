@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from secrets_webui import skills_topics, state
+from local_agent_hub import skills_topics, state
 from test_skills_api import SKILL, add_source, catalog, do_import  # noqa: F401  (catalog is a fixture)
 
 

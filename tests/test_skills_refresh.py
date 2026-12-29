@@ -4,7 +4,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from secrets_webui.skills_catalog import Catalog
+from local_agent_hub.skills_catalog import Catalog
 
 
 def git(cwd, *args):

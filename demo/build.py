@@ -18,13 +18,13 @@ sys.path.insert(0, str(HERE.parent))
 
 def fixtures():
     """Real answers of the app in demo mode, for everything that never changes, and the description of the API."""
-    from secrets_webui import demo
+    from local_agent_hub import demo
 
     with tempfile.TemporaryDirectory() as folder:
         demo.fill(folder)
         from fastapi.testclient import TestClient
 
-        from secrets_webui import app, skills_install, state
+        from local_agent_hub import app, skills_install, state
 
         client = TestClient(app.app, base_url="http://127.0.0.1")
 
@@ -70,7 +70,7 @@ def page_link(match):
 
 
 def build(out):
-    static = HERE.parent / "secrets_webui" / "static"
+    static = HERE.parent / "local_agent_hub" / "static"
     answers, description = fixtures()
     data = "const FAKE_DATA = " + json.dumps(answers, ensure_ascii=False) + ";\n"
     shutil.copytree(static, out)

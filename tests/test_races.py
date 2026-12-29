@@ -11,8 +11,8 @@ import time
 
 import pytest
 
-from secrets_webui import client as tool
-from secrets_webui import crypto, vault
+from local_agent_hub import client as tool
+from local_agent_hub import crypto, vault
 
 PASSWORD, OTHER = "correct horse battery", "another password"
 
@@ -150,14 +150,14 @@ def test_restoring_with_backups_off_keeps_the_other_versions(filled):
 
 
 def test_an_ignored_hangup_stays_ignored():
-    code = ("import signal, os, time\nfrom secrets_webui.client import tidy_stop\nsignal.signal(signal.SIGHUP, signal.SIG_IGN)\n"
+    code = ("import signal, os, time\nfrom local_agent_hub.client import tidy_stop\nsignal.signal(signal.SIGHUP, signal.SIG_IGN)\n"
             "with tidy_stop():\n    os.kill(os.getpid(), signal.SIGHUP)\n    time.sleep(0.1)\nprint('finished')")
     done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=10)
     assert (done.returncode, done.stdout.strip()) == (0, "finished")
 
 
 def test_a_second_stop_signal_still_ends_a_stubborn_command(tmp_path):
-    code = ("import json, sys\nfrom secrets_webui.client import run, tidy_stop\n"
+    code = ("import json, sys\nfrom local_agent_hub.client import run, tidy_stop\n"
             "with tidy_stop():\n    run(json.loads(sys.argv[1]), {}, {}, print, print)")
     pid = tmp_path / "pid"
     command = ["sh", "-c", f"trap '' TERM HUP; echo $$ > {pid}; while :; do sleep 0.1; done"]

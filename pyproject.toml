@@ -3,7 +3,7 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "secrets-webui"
+name = "local-agent-hub"
 description = "A local secrets API for your scripts and AI agents, with an encrypted vault and a manager for their skills and instruction files"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -13,18 +13,19 @@ dependencies = ["fastapi>=0.115", "uvicorn>=0.30", "cryptography>=43"]
 dynamic = ["version"]
 
 [project.urls]
-Homepage = "https://github.com/vasylm1/secrets-webui"
-Changelog = "https://github.com/vasylm1/secrets-webui/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/vasylm1/local-agent-hub"
+Changelog = "https://github.com/vasylm1/local-agent-hub/blob/main/CHANGELOG.md"
 
 [project.scripts]
-secrets-webui = "secrets_webui.__main__:main"
-secret = "secrets_webui.cli:main"
+local-agent-hub = "local_agent_hub.__main__:main"
+secrets-webui = "local_agent_hub.__main__:main"  # the name before 2.0.0
+secret = "local_agent_hub.cli:main"
 
 [tool.setuptools]
-packages = ["secrets_webui"]
+packages = ["local_agent_hub"]
 
 [tool.setuptools.package-data]
-secrets_webui = ["static/**/*", "agent_skill/**/*"]
+local_agent_hub = ["static/**/*", "agent_skill/**/*"]
 
 [tool.setuptools.dynamic]
-version = { attr = "secrets_webui.__version__" }
+version = { attr = "local_agent_hub.__version__" }

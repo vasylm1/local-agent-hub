@@ -32,7 +32,7 @@ def listed(client, name="script"):
 
 
 def test_a_token_works_through_its_last_day(protected, tool, monkeypatch):
-    from secrets_webui import vault
+    from local_agent_hub import vault
 
     h = headers(new(protected, expires=day(0)))
     assert listed(protected)["expires"] == day(0)
@@ -48,7 +48,7 @@ def test_a_token_cannot_start_expired(protected):
 
 
 def test_tokens_from_older_versions_still_work(protected, tool):
-    from secrets_webui import state
+    from local_agent_hub import state
 
     h = headers(new(protected))
     with state.store._change("test", "x") as content:
@@ -102,7 +102,7 @@ def answered(protected, allow, minutes, action):
 
 
 def test_permission_to_read_is_not_permission_to_write(protected, tool, monkeypatch):
-    from secrets_webui import access
+    from local_agent_hub import access
 
     h = headers(new(protected, "robot", ["*"], write=True))
     protected.put("/api/meta/section", json={"section": "bank", "ask": True})
@@ -142,7 +142,7 @@ def test_a_whole_section_is_asked_for_once(protected, tool):
 
 def history(who, *days):
     """Replace the log with `count` reads on each (days ago, count)."""
-    from secrets_webui import state
+    from local_agent_hub import state
 
     log = state.store.log
     entries = [{"at": f"{day(-ago)}T10:00:00+0000", "who": who, "what": "read", "ref": "shop.token"} for ago, count in days for _ in range(count)]
@@ -177,7 +177,7 @@ def test_unusual_use(protected, days, unusual):
 
 
 def test_trimming_the_log_forgets_neither_the_last_use_nor_the_usual_amount(protected, monkeypatch):
-    from secrets_webui import activity, state
+    from local_agent_hub import activity, state
 
     monkeypatch.setattr(activity, "MAX_BYTES", 60_000)
     for name in ("quiet", "steady", "sudden"):
@@ -203,7 +203,7 @@ def test_the_requests_of_the_last_14_days_are_counted(protected):
 
 
 def test_trimming_the_log_keeps_the_last_14_days(protected, monkeypatch):
-    from secrets_webui import activity, state
+    from local_agent_hub import activity, state
 
     monkeypatch.setattr(activity, "MAX_BYTES", 60_000)
     new(protected)
@@ -225,7 +225,7 @@ def test_a_whole_section_counts_as_one_request(protected, tool):
 
 
 def test_long_names_cannot_fill_the_log(protected, tool):
-    from secrets_webui import state
+    from local_agent_hub import state
 
     h, size = headers(new(protected)), state.store.log.file.stat().st_size
     assert put(tool, "shop", "k" * 100_000, "x", headers=h).status_code == 422
@@ -235,7 +235,7 @@ def test_long_names_cannot_fill_the_log(protected, tool):
 
 def test_text_that_cannot_be_saved_is_refused_without_a_question(protected, tool, monkeypatch):
     """A question about it could not even be shown, and would hide all others."""
-    from secrets_webui import access
+    from local_agent_hub import access
 
     h = headers(new(protected, write=True))
     protected.put("/api/meta/section", json={"section": "shop", "ask": True})
@@ -246,7 +246,7 @@ def test_text_that_cannot_be_saved_is_refused_without_a_question(protected, tool
 
 
 def test_a_refused_change_is_logged_whatever_its_name(protected, tool):
-    from secrets_webui import state
+    from local_agent_hub import state
 
     assert put(tool, "shop", "a:b", "x", headers=headers(new(protected))).status_code == 403
     assert protected.get("/api/log").json()[0]["ref"] == "shop.a:b"
@@ -255,7 +255,7 @@ def test_a_refused_change_is_logged_whatever_its_name(protected, tool):
 
 
 def test_a_token_deleted_while_it_waits_gets_nothing(protected, tool):
-    from secrets_webui import state
+    from local_agent_hub import state
 
     h = headers(new(protected, sections=["*"]))
     protected.put("/api/meta/section", json={"section": "bank", "ask": True})
@@ -285,7 +285,7 @@ def test_refused_attempts_count_as_use(protected, tool):
 
 
 def test_damaged_log_lines_do_not_get_in_the_way(protected, tool, monkeypatch):
-    from secrets_webui import activity, state
+    from local_agent_hub import activity, state
 
     h = headers(new(protected))
     with open(state.store.log.file, "a") as log:

@@ -3,7 +3,7 @@ import subprocess
 
 import pytest
 
-from secrets_webui import skills_catalog, state
+from local_agent_hub import skills_catalog, state
 
 SKILL = "---\nname: demo\ndescription: a demo\n---\nhello\n"
 

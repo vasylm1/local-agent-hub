@@ -439,7 +439,7 @@ def test_a_password_can_be_shown_while_typing(open_page):
 
 def test_every_page_has_the_same_menu():
     menus = set()
-    for page in sorted((ROOT / "secrets_webui" / "static").glob("*.html")):
+    for page in sorted((ROOT / "local_agent_hub" / "static").glob("*.html")):
         text = page.read_text(encoding="utf-8")
         assert text.count('aria-current="page"') == 1, page.name
         links = re.findall(r'<a class="ds-nav.*?</a>', text.replace(' aria-current="page"', "").replace('<span class="ds-nav__count" id="navCount"></span>', ""))
@@ -516,7 +516,7 @@ def test_the_examples_work(open_page, tmp_path):
 
         script = tmp_path / "bin"
         script.mkdir()
-        (script / "secret").write_text(f'#!/bin/sh\nexec "{sys.executable}" -m secrets_webui.cli "$@"\n')
+        (script / "secret").write_text(f'#!/bin/sh\nexec "{sys.executable}" -m local_agent_hub.cli "$@"\n')
         (script / "secret").chmod(0o755)
         path = f"{script}:{os.environ['PATH']}"
 

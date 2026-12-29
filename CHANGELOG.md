@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.0
+
+- **The app has a new name: Local Agent Hub.** It was called secrets-webui and Local Secrets Manager. It started as a vault with an API, and now it also looks after the skills of your agents and the files they read about you.
+- The command is `local-agent-hub`. `secrets-webui` and `secret` still work. Your vault, password, tokens, settings and the address of the API stay the same.
+- To update an earlier installation: `pipx uninstall secrets-webui`, then `pipx install git+https://github.com/vasylm1/local-agent-hub`. From the source code: `git pull`, then `./run.sh`. With Docker: `docker compose down` before `git pull`.
+- If you start the app with Python yourself, for example in a service, use `python -m local_agent_hub`.
+- The app has a new sign.
+
 ## 1.9.2
 
 - The demo shows a made-up person with files about them, and more example skills.

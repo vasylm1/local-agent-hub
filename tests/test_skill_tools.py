@@ -2,7 +2,7 @@
 
 import pytest
 
-from secrets_webui import skills_catalog, skills_install
+from local_agent_hub import skills_catalog, skills_install
 
 
 @pytest.fixture
@@ -63,7 +63,7 @@ def test_the_api_says_which_tools_are_there(client):
 
 
 def test_an_import_without_targets_uses_what_is_offered(client, monkeypatch):
-    from secrets_webui import state
+    from local_agent_hub import state
 
     monkeypatch.setattr(state.catalog, "targets", {"hermes": state.catalog.targets["hermes"]})
     assert client.post("/api/skills/import", json={"ids": []}).json()["targets"] == ["hermes"]

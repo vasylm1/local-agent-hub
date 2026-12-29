@@ -7,7 +7,7 @@ import urllib.request
 
 import pytest
 
-from secrets_webui import client
+from local_agent_hub import client
 from server import ROOT, running_app
 
 VALUE = 'p@ss "word" $x'
@@ -32,7 +32,7 @@ def app(tmp_path_factory):
 
 
 def secret(env, *args, **kw):
-    return subprocess.run([sys.executable, "-m", "secrets_webui.cli", *args], cwd=ROOT, env=env,
+    return subprocess.run([sys.executable, "-m", "local_agent_hub.cli", *args], cwd=ROOT, env=env,
                           capture_output=True, text=True, timeout=30, **kw)
 
 

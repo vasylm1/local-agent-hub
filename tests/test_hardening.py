@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from secrets_webui import transfer
+from local_agent_hub import transfer
 from server import ROOT, running_app
 
 PASSWORD = "correct horse battery"
@@ -35,7 +35,7 @@ def protect(client, password=PASSWORD, **more):
 
 
 def folder():
-    from secrets_webui import state
+    from local_agent_hub import state
 
     return state.store.dir
 
@@ -90,7 +90,7 @@ def test_deleting_a_token_closes_its_open_question(client):
 @pytest.mark.parametrize("action", ["protect", "change_password", "unprotect"])
 def test_a_crash_at_any_file_operation_loses_nothing(tmp_path, monkeypatch, action, step):
     """Stop before the file operation number `step`, start the app again, unlock, look at everything."""
-    from secrets_webui import vault
+    from local_agent_hub import vault
 
     v = vault.Vault(tmp_path)
     for n in range(3):
@@ -149,7 +149,7 @@ def test_a_damaged_backup_does_not_stop_a_password_change(client):
 
 
 def test_only_the_first_of_two_first_passwords_wins(client):
-    from secrets_webui import state
+    from local_agent_hub import state
 
     put(client, "a", "k", "v")
     out = []
@@ -166,7 +166,7 @@ def test_only_the_first_of_two_first_passwords_wins(client):
 
 
 def test_starting_again_after_a_forgotten_password(client):
-    from secrets_webui import state, vault
+    from local_agent_hub import state, vault
 
     put(client, "a", "k", "1")
     put(client, "a", "k", "2")
@@ -260,7 +260,7 @@ def app(tmp_path_factory):
         yield {**os.environ, "SECRETS_URL": url, "TMPDIR": str(home / "tmp"), "PYTHONPATH": str(ROOT)}, home / "tmp"
 
 
-CLI = f"{sys.executable} -m secrets_webui.cli"
+CLI = f"{sys.executable} -m local_agent_hub.cli"
 
 
 def test_a_closed_pipe_ends_the_command(app):
@@ -297,7 +297,7 @@ def test_the_code_of_a_killed_command_is_like_in_a_shell(app):
 
 @pytest.fixture
 def skills(client, tmp_path):
-    from secrets_webui import skills_catalog, state
+    from local_agent_hub import skills_catalog, state
 
     old, state.catalog = state.catalog, skills_catalog.Catalog(tmp_path / "data", {
         name: {"label": name, "dir": tmp_path / name} for name in ("claude", "codex")})
@@ -346,7 +346,7 @@ def test_strange_archives_are_refused(skills, files):
 
 
 def test_the_list_answers_while_a_source_is_downloaded(skills, monkeypatch):
-    from secrets_webui import state
+    from local_agent_hub import state
 
     upload(skills, "a.zip", {"helper/SKILL.md": skill("helper")})
     started, go = threading.Event(), threading.Event()
@@ -368,7 +368,7 @@ def test_the_list_answers_while_a_source_is_downloaded(skills, monkeypatch):
 
 
 def test_sources_of_version_1_0_are_kept(tmp_path):
-    from secrets_webui import skills_catalog
+    from local_agent_hub import skills_catalog
 
     repo = tmp_path / "data" / "sources" / "tools"
     (repo / "one").mkdir(parents=True)

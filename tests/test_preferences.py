@@ -66,7 +66,7 @@ def test_the_number_of_backups_follows_the_preference(client):
 
 
 def test_skills_are_off_until_there_are_some_or_the_person_says_so(client, monkeypatch, tmp_path):
-    from secrets_webui import skills_catalog, state
+    from local_agent_hub import skills_catalog, state
 
     monkeypatch.setattr(state, "catalog", skills_catalog.Catalog(tmp_path / "data", {}))
     shown = lambda: client.get("/api/meta").json()["prefs"]["skills"]  # noqa: E731

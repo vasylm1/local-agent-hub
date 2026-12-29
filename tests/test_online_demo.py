@@ -19,14 +19,14 @@ expect = sync_api.expect
 @pytest.fixture(scope="module")
 def site(tmp_path_factory):
     folder = tmp_path_factory.mktemp("pages")
-    subprocess.run([sys.executable, ROOT / "demo" / "build.py", folder / "secrets-webui"], check=True)
+    subprocess.run([sys.executable, ROOT / "demo" / "build.py", folder / "local-agent-hub"], check=True)
 
     class Quiet(http.server.SimpleHTTPRequestHandler):
         log_message = lambda *a: None
 
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=folder))
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    yield f"http://127.0.0.1:{server.server_port}/secrets-webui/"
+    yield f"http://127.0.0.1:{server.server_port}/local-agent-hub/"
     server.shutdown()
 
 

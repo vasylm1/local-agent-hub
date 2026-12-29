@@ -50,7 +50,7 @@ jobs:
       - run: pip install .
       - run: |
           cd /
-          secrets-webui --demo &
+          local-agent-hub --demo &
           curl --fail --silent --retry 20 --retry-delay 1 --retry-all-errors http://127.0.0.1:8766/api/status
           secret list | grep -x github.token
           secret run T=github.token -- sh -c 'test "$T" = example-github-token && echo "$T"' | grep -F '[hidden]'

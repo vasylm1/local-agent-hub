@@ -6,7 +6,7 @@ import errno
 import pytest
 from test_protection import PASSWORD, protected, put, tool  # noqa: F401
 
-from secrets_webui import state
+from local_agent_hub import state
 
 
 def storage(client):
@@ -48,7 +48,7 @@ def test_a_download_is_remembered(who, request):
 
 
 def test_a_full_disk_does_not_stop_a_download(client, monkeypatch):
-    from secrets_webui import vault
+    from local_agent_hub import vault
 
     put(client, "shop", "token", "one")
 

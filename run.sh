@@ -10,4 +10,4 @@ if ! cmp -s requirements.txt .venv/installed.txt; then
   cp requirements.txt .venv/installed.txt
 fi
 
-exec .venv/bin/python -m secrets_webui "$@"
+exec .venv/bin/python -m local_agent_hub "$@"

@@ -2,7 +2,7 @@
 
 import pytest
 
-from secrets_webui import secretstore
+from local_agent_hub import secretstore
 
 VALUES = {
     "plain": "abc|def$ghi # not a comment",

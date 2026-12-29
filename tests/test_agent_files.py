@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from secrets_webui import agent_files
+from local_agent_hub import agent_files
 
 ROOT = Path(__file__).resolve().parents[1]
 

@@ -10,7 +10,7 @@ NEW = "a completely new password"
 
 @pytest.fixture(autouse=True)
 def no_waiting(monkeypatch):
-    from secrets_webui import app
+    from local_agent_hub import app
 
     monkeypatch.setattr(app.time, "sleep", lambda seconds: None)
 
@@ -70,7 +70,7 @@ def test_using_it_ends_other_sessions(protected, tool):
 
 
 def test_a_new_key_replaces_the_old_one_also_in_backups(protected):
-    from secrets_webui import vault
+    from local_agent_hub import vault
 
     old, new = create(protected), create(protected)
     for file in [folder() / "secrets.enc", *(folder() / "backups").glob("*.enc")]:
@@ -126,7 +126,7 @@ def test_a_full_disk_changes_nothing(protected, tool, monkeypatch, action):
     import errno
     import tempfile
 
-    from secrets_webui import vault
+    from local_agent_hub import vault
 
     put(protected, "shop", "token", "PLAINTEXT-5")
     put(protected, "shop", "token", "PLAINTEXT-6")
