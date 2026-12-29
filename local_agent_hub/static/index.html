@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n="nav_secrets">Secrets</title>
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<link rel="stylesheet" href="/assets/tokens.css">
+<link rel="stylesheet" href="/assets/components.css">
+<link rel="stylesheet" href="/assets/app.css">
+<script src="/assets/i18n.js"></script>
+<script src="/assets/server.js"></script>
+<script src="/assets/app.js"></script>
+<script src="/assets/looks.js"></script>
+</head>
+<body>
+<a class="skip" href="#main" data-i18n="skip">Skip to content</a>
+<div class="ds-shell">
+  <nav class="ds-sidebar" aria-label="Main" data-i18n-aria-label="nav_main">
+    <div class="ds-brand"><span class="ds-brand__mark" data-icon="hub"></span><span><span data-i18n="app_name">Local Agent Hub</span><small data-i18n="local_only">127.0.0.1 only</small></span></div>
+    <a class="ds-nav" href="/" aria-current="page" data-icon="lock"><span data-i18n="nav_secrets">Secrets</span><span class="ds-nav__count" id="navCount"></span></a>
+    <a class="ds-nav" href="/connect" data-icon="code"><span data-i18n="nav_api">API</span></a>
+    <a class="ds-nav" href="/access" data-icon="shield"><span data-i18n="nav_access">Protection</span></a>
+    <a class="ds-nav nav-skills" href="/skills" data-icon="book"><span data-i18n="nav_skills">Skills</span></a>
+    <a class="ds-nav" href="/about" data-icon="info"><span data-i18n="nav_about">About</span></a>
+    <div class="side-foot">
+      <label class="lang" data-icon="globe"><select id="langSelect" aria-label="Language" data-i18n-aria-label="language"></select></label>
+      <button class="ds-nav" id="lockBtn" type="button" data-icon="lock" hidden><span data-i18n="lock_now">Lock</span></button>
+      <button class="ds-nav" id="themeBtn" type="button"></button>
+      <div class="side-note" data-i18n="search_hint">Press / to search</div>
+      <a class="side-note" href="https://github.com/vasylm1/local-agent-hub" target="_blank" rel="noreferrer" data-i18n="source_code">Source code (AGPL)</a>
+    </div>
+  </nav>
+
+  <main class="ds-main" id="main">
+    <div class="page">
+      <header class="page-head">
+        <div>
+          <h1 data-i18n="nav_secrets">Secrets</h1>
+          <p data-i18n="secrets_intro">Values stay masked until you choose Show, and hide again after 45 seconds. Nothing leaves this machine.</p>
+        </div>
+        <div class="btn-row">
+          <button class="ds-btn ds-btn--outline ds-btn--sm" id="toggleAll" type="button" data-i18n="collapse_all">Collapse all</button>
+          <button class="ds-btn ds-btn--outline ds-btn--sm" id="revealAll" type="button" data-icon="eye"><span data-i18n="reveal_all">Reveal all</span></button>
+        </div>
+      </header>
+
+      <div class="boxes">
+      <details class="ds-card add-box" id="addBox" style="padding:0">
+        <summary data-icon="plus"><span data-i18n="add_title">Add or update a secret</span></summary>
+        <form id="addForm">
+          <div class="ds-field">
+            <label class="ds-label" for="section" data-i18n="section">Section</label>
+            <input class="ds-input" id="section" name="section" list="sectionList" placeholder="proxmox" autocomplete="off" required>
+            <datalist id="sectionList"></datalist>
+            <span class="ds-hint" data-i18n="section_hint">Anything except a dot or a line break.</span>
+          </div>
+          <div class="ds-field">
+            <label class="ds-label" for="key" data-i18n="key">Key</label>
+            <input class="ds-input" id="key" name="key" placeholder="token_secret" autocomplete="off" required>
+            <span class="ds-hint" data-i18n="key_hint">Anything except a colon, a line break, or a leading #.</span>
+          </div>
+          <div class="ds-field">
+            <label class="ds-label" for="value" data-i18n="value">Value</label>
+            <textarea class="ds-textarea" id="value" name="value" placeholder="Paste the value. Multi-line is fine, for example an SSH key." data-i18n-placeholder="value_placeholder" required></textarea>
+          </div>
+          <div class="ds-field--error" id="addErr" role="alert" hidden><span class="ds-error"></span></div>
+          <div><button class="ds-btn ds-btn--primary" type="submit" data-i18n="save_secret">Save secret</button></div>
+        </form>
+      </details>
+
+      <details class="ds-card add-box" id="importBox" style="padding:0">
+        <summary data-icon="import"><span data-i18n="import_title">Import from a file</span></summary>
+        <form id="importForm">
+          <div class="ds-field">
+            <label class="ds-label" for="importFile" data-i18n="choose_file">Choose a file</label>
+            <input class="ds-input" id="importFile" type="file" accept=".env,.json,.csv,.1pux,.txt">
+            <span class="ds-hint" data-i18n="import_hint">A .env file, or an export from Bitwarden or 1Password.</span>
+          </div>
+          <div class="ds-field--error" id="importErr" role="alert" hidden><span class="ds-error"></span></div>
+          <div class="import-found" id="importFound" hidden>
+            <p id="importText" role="status"></p>
+            <pre class="preview" id="importList" tabindex="0"></pre>
+            <label class="ds-check" id="importReplaceRow"><input type="checkbox" id="importReplace"><span data-i18n="import_replace">Overwrite values that already exist</span></label>
+            <button class="ds-btn ds-btn--primary" type="submit" data-i18n="import">Import</button>
+          </div>
+        </form>
+      </details>
+      </div>
+      <div class="ds-alert ds-alert--danger" id="unusual" role="status" hidden></div>
+      <div class="ds-alert ds-alert--warning" id="expiring" role="status" hidden></div>
+      <div class="sticky-bar">
+        <div class="bar" style="margin:0">
+          <div class="grow-in">
+            <span data-icon="search"></span>
+            <label class="ds-label sr-only" for="search" data-i18n="filter_secrets">Filter sections and keys</label>
+            <input class="ds-input" id="search" type="search" placeholder="Filter sections and keys" data-i18n-placeholder="filter_secrets" autocomplete="off" spellcheck="false">
+          </div>
+          <span class="count" id="count" role="status"></span>
+        </div>
+      </div>
+
+      <div class="chips" id="cats" role="group" aria-label="Filter by category" data-i18n-aria-label="filter_category"></div>
+      <div id="sections">
+        <div class="ds-skeleton skel"></div><div class="ds-skeleton skel"></div><div class="ds-skeleton skel"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="/assets/secrets.js"></script>
+</body>
+</html>

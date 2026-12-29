@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+.pytest_cache/
+data/
+backups/
+*.log
+.DS_Store
+.env
+*.pem
+secrets.md
+.lock
+.coverage
+dist/
+build/
+*.egg-info/
+activity.log
+secrets.enc

@@ -1,0 +1,79 @@
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python: ["3.11", "3.13"]
+      fail-fast: false
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest
+  start-script:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: |
+          ./run.sh &
+          curl --fail --silent --retry 40 --retry-delay 2 --retry-all-errors http://127.0.0.1:8766/api/sections
+  install:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install .
+      - run: |
+          cd /
+          local-agent-hub --demo &
+          curl --fail --silent --retry 20 --retry-delay 1 --retry-all-errors http://127.0.0.1:8766/api/status
+          secret list | grep -x github.token
+          secret run T=github.token -- sh -c 'test "$T" = example-github-token && echo "$T"' | grep -F '[hidden]'
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements-dev.txt playwright==1.66.1
+      - run: playwright install --with-deps chromium
+      - run: python -m pytest tests/test_browser.py tests/test_online_demo.py tests/test_contract.py tests/test_every_control.py
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: pipx run pip-audit -r requirements.txt
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          mkdir -p ~/.secrets ~/.claude/skills ~/.agents/skills data
+          HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose up --build --detach
+          curl --fail --silent --retry 10 --retry-delay 2 --retry-all-errors http://127.0.0.1:8766/api/sections

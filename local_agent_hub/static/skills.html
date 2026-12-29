@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n="nav_skills">Skills</title>
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<link rel="stylesheet" href="/assets/tokens.css">
+<link rel="stylesheet" href="/assets/components.css">
+<link rel="stylesheet" href="/assets/app.css">
+<script src="/assets/i18n.js"></script>
+<script src="/assets/server.js"></script>
+<script src="/assets/app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main" data-i18n="skip">Skip to content</a>
+<div class="ds-shell">
+  <nav class="ds-sidebar" aria-label="Main" data-i18n-aria-label="nav_main">
+    <div class="ds-brand"><span class="ds-brand__mark" data-icon="hub"></span><span><span data-i18n="app_name">Local Agent Hub</span><small data-i18n="local_only">127.0.0.1 only</small></span></div>
+    <a class="ds-nav" href="/" data-icon="lock"><span data-i18n="nav_secrets">Secrets</span></a>
+    <a class="ds-nav" href="/connect" data-icon="code"><span data-i18n="nav_api">API</span></a>
+    <a class="ds-nav" href="/access" data-icon="shield"><span data-i18n="nav_access">Protection</span></a>
+    <a class="ds-nav nav-skills" href="/skills" aria-current="page" data-icon="book"><span data-i18n="nav_skills">Skills</span></a>
+    <a class="ds-nav" href="/about" data-icon="info"><span data-i18n="nav_about">About</span></a>
+    <div class="side-foot">
+      <label class="lang" data-icon="globe"><select id="langSelect" aria-label="Language" data-i18n-aria-label="language"></select></label>
+      <button class="ds-nav" id="lockBtn" type="button" data-icon="lock" hidden><span data-i18n="lock_now">Lock</span></button>
+      <button class="ds-nav" id="themeBtn" type="button"></button>
+      <div class="side-note" data-i18n="search_hint">Press / to search</div>
+      <a class="side-note" href="https://github.com/vasylm1/local-agent-hub" target="_blank" rel="noreferrer" data-i18n="source_code">Source code (AGPL)</a>
+    </div>
+  </nav>
+  <main class="ds-main" id="main">
+    <div class="page">
+      <header class="page-head">
+        <div>
+          <h1 data-i18n="nav_skills">Skills</h1>
+          <p data-i18n="skills_intro">Pick skills and import them into your AI tools. Every import is safety-scanned first. Start a new session afterwards to load them.</p>
+        </div>
+        <div class="btn-row wrap">
+        <button class="ds-btn ds-btn--outline ds-btn--sm" id="newSkill" type="button" data-icon="edit"><span data-i18n="skill_new">Write a skill</span></button>
+        <button class="ds-btn ds-btn--outline ds-btn--sm" id="sync" type="button" title="Compare this list with the folders of your tools" data-i18n-title="sync_hint" data-icon="swap"><span data-i18n="sync">Sync with my tools</span></button>
+        <button class="ds-btn ds-btn--outline ds-btn--sm" id="refresh" type="button" hidden title="Download the newest version of every source" data-i18n-title="update_sources_hint" data-icon="refresh"><span data-i18n="update_sources">Update sources</span></button>
+        </div>
+      </header>
+      <div class="views" role="group" aria-label="View" data-i18n-aria-label="view">
+        <button class="ds-btn ds-btn--outline" id="viewList" type="button" aria-pressed="true" data-icon="menu"><span data-i18n="view_list">List</span></button>
+        <button class="ds-btn ds-btn--outline" id="viewMap" type="button" aria-pressed="false" data-icon="route"><span data-i18n="view_map">Map</span></button>
+        <button class="ds-btn ds-btn--outline" id="viewFiles" type="button" aria-pressed="false" data-icon="doc"><span data-i18n="view_files">My files</span></button>
+      </div>
+      <details class="ds-card add-box" id="addBox" style="padding:0">
+        <summary data-icon="plus"><span data-i18n="add_skills">Add skills</span></summary>
+        <form id="linkForm">
+          <div class="ds-field">
+            <label class="ds-label" for="link" data-i18n="link_label">Link to a git repository, or to one folder in it</label>
+            <div class="bar" style="margin:0">
+              <input class="ds-input grow" id="link" type="url" placeholder="https://github.com/owner/repository" autocomplete="off" spellcheck="false" required>
+              <button class="ds-btn ds-btn--primary" id="linkBtn" type="submit" data-i18n="add_link">Download</button>
+            </div>
+          </div>
+          <div class="ds-field">
+            <label class="ds-label" for="skillFile" data-i18n="or_file">Or a .zip, .skill or SKILL.md file from this computer</label>
+            <input class="ds-input" id="skillFile" type="file" accept=".zip,.skill,.md">
+          </div>
+          <div class="ds-field">
+            <span class="ds-label" data-i18n="own_label">Or the skill that teaches an agent to use this vault</span>
+            <div><button class="ds-btn ds-btn--outline ds-btn--sm" id="ownBtn" type="button" data-icon="plus"><span data-i18n="own_add">Add use-my-secrets</span></button></div>
+          </div>
+          <p class="add-msg" id="addMsg" role="status" hidden></p>
+          <div class="btn-row wrap" id="sources"></div>
+          <div class="ds-field" id="removedBox" hidden>
+            <span class="ds-label" data-i18n="removed_list">Removed from the list</span>
+            <div class="btn-row wrap" id="removed"></div>
+          </div>
+        </form>
+      </details>
+      <div class="dest" id="dest"></div>
+      <p class="ds-hint dest-hint" data-i18n="tools_shared">Some tools also read each other's folders. If a skill shows up twice, keep it in one of them.</p>
+      <div class="sticky-bar">
+        <div class="bar">
+          <div class="grow-in">
+            <span data-icon="search"></span>
+            <label class="ds-label sr-only" for="search" data-i18n="search_skills">Search skills</label>
+            <input class="ds-input" id="search" type="search" placeholder="Search skills" data-i18n-placeholder="search_skills" autocomplete="off" spellcheck="false">
+          </div>
+        </div>
+        <div class="filters">
+          <label class="ds-label sr-only" for="source" data-i18n="source">Source</label>
+          <select class="ds-select" id="source"><option value="" data-i18n="all_sources">All sources</option></select>
+          <label class="ds-label sr-only" for="category" data-i18n="category">Category</label>
+          <select class="ds-select" id="category"><option value="" data-i18n="all_categories">All categories</option></select>
+          <label class="ds-label sr-only" for="status" data-i18n="install_state">Install state</label>
+          <select class="ds-select" id="status">
+            <option value="all" data-i18n="any_state">Any install state</option>
+            <option value="new" data-i18n="not_installed">Not installed</option>
+            <option value="installed" data-i18n="installed">Installed</option>
+          </select>
+          <label class="ds-label sr-only" for="risk" data-i18n="risk">Risk</label>
+          <select class="ds-select" id="risk">
+            <option value="" data-i18n="any_risk">Any risk</option>
+            <option value="clean" data-i18n="risk_clean">Clean</option>
+            <option value="warn" data-i18n="risk_warn">Warnings</option>
+            <option value="block" data-i18n="risk_block">Blocked</option>
+          </select>
+          <label class="ds-check" id="recRow" hidden style="align-items:center;font-size:var(--text-sm)"><input type="checkbox" id="recOnly"> <span data-i18n="recommended_only">Recommended only</span></label>
+        </div>
+        <div class="bar" style="margin:var(--space-3) 0 0">
+          <span class="count" id="count" role="status"></span>
+          <button class="ds-btn ds-btn--ghost ds-btn--sm" id="selectRec" type="button" hidden data-i18n="select_recommended">Select recommended</button>
+          <button class="ds-btn ds-btn--ghost ds-btn--sm" id="selectVisible" type="button" data-i18n="select_shown">Select shown</button>
+          <button class="ds-btn ds-btn--ghost ds-btn--sm" id="clearSel" type="button" data-i18n="clear_selection">Clear selection</button>
+        </div>
+        <div class="scanbar" id="scanbar" role="status"></div>
+      </div>
+      <div class="list" id="list">
+        <div class="ds-skeleton skel"></div><div class="ds-skeleton skel"></div><div class="ds-skeleton skel"></div>
+      </div>
+      <section class="map" id="map" aria-label="Map" data-i18n-aria-label="view_map" hidden></section>
+      <p class="ds-hint files-hint" id="filesHint" data-i18n="files_intro" hidden>What your AI tools read about you and your rules. A change counts from their next session. The previous text is kept.</p>
+      <section class="files" id="files" aria-label="My files" data-i18n-aria-label="view_files" hidden></section>
+    </div>
+  </main>
+</div>
+
+<div class="dock">
+  <div class="inner">
+    <button class="ds-btn ds-btn--primary" id="import" type="button" disabled data-i18n="import">Import</button>
+    <button class="ds-btn ds-btn--outline" id="uninstall" type="button" disabled data-i18n="uninstall">Uninstall</button>
+    <label><input type="checkbox" id="replace"> <span data-i18n="replace_existing">Replace existing (old copy is backed up)</span></label>
+    <label id="override"><input type="checkbox" id="allowBlocked"> <span data-i18n="allow_blocked">Install blocked skills anyway, I reviewed the findings</span></label>
+    <span class="spacer"></span>
+    <div id="msg" role="status"></div>
+  </div>
+</div>
+
+<script src="/assets/skills-map.js"></script>
+<script src="/assets/agent-files.js"></script>
+<script src="/assets/skills.js"></script>
+</body>
+</html>

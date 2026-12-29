@@ -1,0 +1,209 @@
+/* Design tokens: the single source of truth. "neutral white" design (from Markdown Reader).
+   Names follow shadcn/ui so Tailwind 4 and learning-lab consume them unchanged.
+   All colour values are opaque hex so they can be contrast-checked: run scripts/check_contrast.py.
+   Dark mode: [data-theme="dark"] or .dark (explicit), or the OS setting when no explicit light choice is made.
+
+   WCAG rules this palette is built to (verified by check_contrast.py):
+   - text pairs >= 4.5:1; --muted-foreground is the lightest allowed body-text colour
+   - --input (control border) >= 3:1 on page and card; --border is a hairline (decorative, exempt)
+   - --ring (focus) >= 3:1; status colours >= 3:1 as dots/bars/icons and >= 4.5:1 as text
+   - --faint is decorative/disabled only, never required text (placeholders use --muted-foreground) */
+
+:root {
+  /* surfaces */
+  --background: #ffffff;
+  --foreground: #1d1d1f;
+  --card: #f5f5f7;
+  --card-foreground: #1d1d1f;
+  --popover: #ffffff;
+  --popover-foreground: #1d1d1f;
+  --sidebar: #f5f5f7;
+  --code: #f5f5f7;
+  /* brand */
+  --primary: #1a5c3e;
+  --primary-foreground: #ffffff;
+  --primary-soft: #e4eee9;
+  --secondary: #f5f5f7;
+  --secondary-foreground: #1d1d1f;
+  --accent: #e4eee9;
+  --accent-foreground: #1a5c3e;
+  /* text and lines */
+  --muted: #ececf0;
+  --muted-foreground: #6e6e73;
+  --faint: #8e8e93;
+  --border: #e8e8e8;
+  --input: #8c8c8c;
+  --ring: #1f6f4a;
+  /* status */
+  --destructive: #b62324;
+  --destructive-soft: #f8e9e9;
+  --success: #136c39;
+  --success-soft: #e7f0eb;
+  --warning: #7d5a00;
+  --warning-soft: #f2eee6;
+  --info: #0b5a94;
+  --info-soft: #e7eef4;
+  /* chart series (categorical; each >= 3:1 on page and card; always label directly, never colour alone) */
+  --chart-1: #1a5c3e;
+  --chart-2: #0b5a94;
+  --chart-3: #b7791f;
+  --chart-4: #6639ba;
+  --chart-5: #b62324;
+  --chart-6: #5f6b7a;
+  --shadow-card: 0 10px 22px rgba(0, 0, 0, 0.08);
+  --shadow-pop: 0 12px 40px rgba(0, 0, 0, 0.18);
+  --hue-green-bg: #e2eddf; --hue-green-ink: #275c3e;
+  --hue-blue-bg: #e2ecf8; --hue-blue-ink: #275380;
+  --hue-orange-bg: #f7e8da; --hue-orange-ink: #8b4716;
+  --hue-purple-bg: #f1e7fb; --hue-purple-ink: #5b2f8f;
+  --hue-pink-bg: #fbe7ec; --hue-pink-ink: #96294f;
+  --hue-yellow-bg: #faf3d9; --hue-yellow-ink: #7a5c00;
+  --hue-teal-bg: #e3f4f1; --hue-teal-ink: #14665a;
+
+  /* shape and depth */
+  --radius: 14px;
+  --radius-sm: 6px;
+  --radius-md: 9px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-pill: 999px;
+
+  /* type */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif;
+  --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --track-heading: -0.02em;
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-base: 16px;
+  --text-lg: 20px;
+  --text-xl: 24px;
+  --text-2xl: 36px;
+  --text-display: 48px;
+
+  /* spacing scale (4px base): use these, not ad-hoc pixel values */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  /* motion */
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --duration-fast: 0.12s;
+  --duration: 0.2s;
+  --duration-slow: 0.35s;
+  --tap: 44px; /* minimum touch target */
+}
+
+:root[data-theme="dark"],
+.dark {
+  /* surfaces */
+  --background: #1e1e1e;
+  --foreground: #f5f5f7;
+  --card: #2a2a2c;
+  --card-foreground: #f5f5f7;
+  --popover: #2a2a2c;
+  --popover-foreground: #f5f5f7;
+  --sidebar: #252527;
+  --code: #2a2a2c;
+  /* brand */
+  --primary: #258458;
+  --primary-foreground: #ffffff;
+  --primary-soft: #1e352a;
+  --secondary: #2a2a2c;
+  --secondary-foreground: #f5f5f7;
+  --accent: #1e352a;
+  --accent-foreground: #84b09c;
+  /* text and lines */
+  --muted: #343437;
+  --muted-foreground: #9b9ba0;
+  --faint: #7d7d85;
+  --border: #343434;
+  --input: #838383;
+  --ring: #84b09c;
+  /* status */
+  --destructive: #ff9492;
+  --destructive-soft: #3e2f2e;
+  --success: #3fb950;
+  --success-soft: #233425;
+  --warning: #e3b341;
+  --warning-soft: #3a3323;
+  --info: #79c0ff;
+  --info-soft: #2b353e;
+  /* chart series (categorical; each >= 3:1 on page and card; always label directly, never colour alone) */
+  --chart-1: #4cc38a;
+  --chart-2: #79c0ff;
+  --chart-3: #e3b341;
+  --chart-4: #d2a8ff;
+  --chart-5: #ff9492;
+  --chart-6: #9b9ba0;
+  --shadow-card: 0 10px 22px rgba(0, 0, 0, 0.35);
+  --shadow-pop: 0 12px 40px rgba(0, 0, 0, 0.5);
+  --hue-green-bg: #26332c; --hue-green-ink: #8fd9c0;
+  --hue-blue-bg: #182a3d; --hue-blue-ink: #7fb0e8;
+  --hue-orange-bg: #3a2718; --hue-orange-ink: #e0a875;
+  --hue-purple-bg: #2c1f3d; --hue-purple-ink: #c99ae8;
+  --hue-pink-bg: #3a1c26; --hue-pink-ink: #e888a8;
+  --hue-yellow-bg: #3a3216; --hue-yellow-ink: #e0c060;
+  --hue-teal-bg: #173330; --hue-teal-ink: #6bc4b3;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-theme="dark"]) {
+    /* surfaces */
+    --background: #1e1e1e;
+    --foreground: #f5f5f7;
+    --card: #2a2a2c;
+    --card-foreground: #f5f5f7;
+    --popover: #2a2a2c;
+    --popover-foreground: #f5f5f7;
+    --sidebar: #252527;
+    --code: #2a2a2c;
+    /* brand */
+    --primary: #258458;
+    --primary-foreground: #ffffff;
+    --primary-soft: #1e352a;
+    --secondary: #2a2a2c;
+    --secondary-foreground: #f5f5f7;
+    --accent: #1e352a;
+    --accent-foreground: #84b09c;
+    /* text and lines */
+    --muted: #343437;
+    --muted-foreground: #9b9ba0;
+    --faint: #7d7d85;
+    --border: #343434;
+    --input: #838383;
+    --ring: #84b09c;
+    /* status */
+    --destructive: #ff9492;
+    --destructive-soft: #3e2f2e;
+    --success: #3fb950;
+    --success-soft: #233425;
+    --warning: #e3b341;
+    --warning-soft: #3a3323;
+    --info: #79c0ff;
+    --info-soft: #2b353e;
+    /* chart series (categorical; each >= 3:1 on page and card; always label directly, never colour alone) */
+    --chart-1: #4cc38a;
+    --chart-2: #79c0ff;
+    --chart-3: #e3b341;
+    --chart-4: #d2a8ff;
+    --chart-5: #ff9492;
+    --chart-6: #9b9ba0;
+    --shadow-card: 0 10px 22px rgba(0, 0, 0, 0.35);
+    --shadow-pop: 0 12px 40px rgba(0, 0, 0, 0.5);
+    --hue-green-bg: #26332c; --hue-green-ink: #8fd9c0;
+    --hue-blue-bg: #182a3d; --hue-blue-ink: #7fb0e8;
+    --hue-orange-bg: #3a2718; --hue-orange-ink: #e0a875;
+    --hue-purple-bg: #2c1f3d; --hue-purple-ink: #c99ae8;
+    --hue-pink-bg: #3a1c26; --hue-pink-ink: #e888a8;
+    --hue-yellow-bg: #3a3216; --hue-yellow-ink: #e0c060;
+    --hue-teal-bg: #173330; --hue-teal-ink: #6bc4b3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+}
