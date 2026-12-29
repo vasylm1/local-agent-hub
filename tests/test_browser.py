@@ -710,3 +710,54 @@ def test_the_use_of_a_token_is_drawn_day_by_day(open_page, tmp_path):
         heights = chart.locator("path").evaluate_all("all => all.map(e => e.getBBox().height)")
         assert heights == [14, 28]
         expect(page.locator("#tokList .token").first).to_contain_text("Requests in 14 days: 15")
+
+
+NOTE = """---
+name: x
+---
+# About me
+<!-- a note
+for the tool -->
+
+Text with **bold**, `code` and a [link](https://example.org/a).
+<img src=x onerror=alert(1)> [bad](javascript:alert(1))
+
+- one
+  - inside
+- two
+
+| A | B |
+|---|---|
+| 1 | 2 |
+
+```
+# not a heading
+```
+"""
+
+
+def test_my_files_are_shown_as_pages_and_never_run(open_page, tmp_path):
+    (tmp_path / "me").mkdir()
+    (tmp_path / "me" / "about.md").write_text(NOTE)
+    (tmp_path / "me" / "tone.md").write_text("Short.")
+    with running_app(tmp_path / "app", AGENT_FILES=f"Me={tmp_path / 'me'}") as (url, _):
+        page = open_page("/skills", base=url)
+        page.click("#viewFiles")
+        text = page.locator(".md")
+        expect(text.locator("h3")).to_have_text("About me")
+        assert text.locator("strong, code, ul ul li, td").all_text_contents() == ["bold", "code", "inside", "1", "2"]
+        assert text.locator("a").evaluate_all("list => list.map(a => a.href)") == ["https://example.org/a"]
+        assert text.locator("img").count() == 0
+        expect(text).to_contain_text("<img src=x")
+        expect(text).not_to_contain_text("for the tool")
+        for hidden in ("#list", "#dest", "#import", "#search"):
+            expect(page.locator(hidden)).to_be_hidden()
+        page.click(".files__item:has-text('tone.md')")
+        expect(text).to_have_text("Short.")
+        page.reload()
+        expect(page.locator(".files__item")).to_have_count(2)  # the view is remembered
+        page.set_viewport_size({"width": 360, "height": 740})
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.click("#viewList")
+        expect(page.locator("#list")).to_be_visible()
+        expect(page.locator("#files")).to_be_hidden()

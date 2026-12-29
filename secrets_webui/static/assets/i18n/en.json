@@ -432,6 +432,12 @@
   "ex_works": "It works",
   "ex_length": "Characters: {n}. The value stays hidden.",
   "token_days": "Requests in 14 days: {n}, on the busiest day: {most}",
+  "view_files": "My files",
+  "files_intro": "What your AI tools read about you and your rules. Read only: to change a text, edit the file or ask your AI tool.",
+  "files_none": "No files found",
+  "files_none_text": "Files such as CLAUDE.md, AGENTS.md or SOUL.md show up here once a tool has them. The setting AGENT_FILES adds your own.",
+  "files_facts": "Changed {date}, {size} KB",
+  "files_copied": "Text copied",
   "own_label": "Or the skill that teaches an agent to use this vault",
   "own_add": "Add use-my-secrets",
   "agent_skill": "Install as a skill"

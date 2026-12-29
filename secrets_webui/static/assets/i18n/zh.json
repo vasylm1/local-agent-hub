@@ -430,6 +430,12 @@
   "ex_works": "可以使用",
   "ex_length": "字符数：{n}。值保持隐藏。",
   "token_days": "14 天内的请求：{n}，最多的一天：{most}",
+  "view_files": "我的文件",
+  "files_intro": "你的 AI 工具读取的关于你和你的规则的内容。只读：要修改文字，请编辑文件或让 AI 工具来改。",
+  "files_none": "没有找到文件",
+  "files_none_text": "工具有了 CLAUDE.md、AGENTS.md 或 SOUL.md 等文件后，会显示在这里。用 AGENT_FILES 设置可以添加你自己的文件。",
+  "files_facts": "修改于 {date}，{size} KB",
+  "files_copied": "文字已复制",
   "own_label": "或添加教代理使用此保险库的技能",
   "own_add": "添加 use-my-secrets",
   "agent_skill": "安装为技能"

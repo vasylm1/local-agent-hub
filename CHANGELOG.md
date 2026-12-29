@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.0
+
+- **My files** on the Skills page shows what your AI tools read about you and your rules (`CLAUDE.md`, `AGENTS.md`, `SOUL.md` and others) as readable pages. `AGENT_FILES` adds your own. Read only.
+- API: `GET /api/agent-files` is new. It needs a session; a token cannot read it.
+
 ## 1.7.0
 
 - **A skill for your agents:** `use-my-secrets` teaches an AI agent to use the vault without showing values. It holds the rules, what to do when a request fails, recipes for git, GitHub, Docker, SSH and n8n, and guides to move the keys of a project into the vault and to set the app up. Add it on the API page with **Install as a skill**, or on the Skills page. It is never added by itself.

@@ -286,6 +286,14 @@ def test_every_control_is_used_and_works(page_and_url):
     expect(cards).to_have_count(2)
     cards.first.locator(".head button").click()
 
+    # what the tools read about the person
+    page.click("#viewFiles")
+    expect(page.locator(".files__item")).to_have_count(2)
+    page.locator(".files__item").last.click()
+    expect(page.locator(".md")).to_contain_text("Short and direct")
+    page.click(".files__about button")
+    expect(toast).to_have_text("Text copied")
+
     # the same skills as a map
     page.click("#viewMap")
     expect(page.locator("#list")).to_be_hidden()

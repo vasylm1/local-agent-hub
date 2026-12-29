@@ -37,12 +37,14 @@ def fixtures():
             if get("/api/skills/scan/status")["done"]:
                 break
             time.sleep(0.1)
-        paths = ["/api/skills" + p for p in ("", "/categories", "/sources", "/targets", "/scan/status")]
+        paths = ["/api/skills" + p for p in ("", "/categories", "/sources", "/targets", "/scan/status")] + ["/api/agent-files"]
         for skill in get("/api/skills")["skills"]:
             paths += [f"/api/skills/{skill['id']}", f"/api/skills/{skill['id']}/scan"]
         answers = {path: get(path) for path in paths}
         for name, target in answers["/api/skills/targets"].items():
             target["dir"] = "~/" + skills_install.TOOLS[name][1]
+        for file in answers["/api/agent-files"]["files"]:
+            file["path"] = {"Claude Code": "~/.claude/", "Hermes": "~/.hermes/"}[file["group"]] + file["name"]
         # What the vault holds, read through its own interface: now, and before the examples were filled in.
         vault, me = state.store, "browser"
         log = vault.log.read()

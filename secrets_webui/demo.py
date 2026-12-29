@@ -19,6 +19,8 @@ SECRETS = {
 }
 STYLE = {"web shop": {"category": "Work", "hue": "yellow", "icon": "briefcase"}}
 EXPIRES_IN_DAYS = {("github", "token"): 6, ("cloudflare", "api_token"): 120, ("smtp", "password"): -2}
+RULES = "# My rules\n\n- Run the tests before you say that something is done.\n- Ask before you delete data.\n- Keep keys in the vault, never in code.\n"
+TONE = "# How to talk to me\n\nShort and direct. Say so when you are **not sure**.\n"
 SKILL = "---\nname: {name}\ndescription: {about}\n---\n\n# {title}\n\n{body}\n"
 SKILLS = [
     ("meeting-notes", "Turns rough notes into decisions, owners and dates", "List the decisions first. Give every task one owner and one date."),
@@ -36,6 +38,10 @@ def fill(folder):
         os.environ[f"SKILLS_{tool.upper()}_DIR"] = str(folder / tool / "skills")
     for tool in ("claude", "codex", "hermes"):  # the others count as not installed
         (folder / tool).mkdir(parents=True)
+
+    (folder / "claude" / "CLAUDE.md").write_text(RULES, encoding="utf-8")
+    (folder / "hermes" / "SOUL.md").write_text(TONE, encoding="utf-8")
+    os.environ.pop("AGENT_FILES", None)
 
     store, who = vault.Vault(folder / "vault"), "browser"
     today = datetime.date.today()

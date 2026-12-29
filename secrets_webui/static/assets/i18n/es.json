@@ -434,6 +434,12 @@
   "ex_works": "Funciona",
   "ex_length": "Caracteres: {n}. El valor sigue oculto.",
   "token_days": "Solicitudes en 14 días: {n}, en el día con más: {most}",
+  "view_files": "Mis archivos",
+  "files_intro": "Lo que tus herramientas de IA leen sobre ti y tus reglas. Solo lectura: para cambiar un texto, edita el archivo o pídeselo a tu herramienta de IA.",
+  "files_none": "No se encontraron archivos",
+  "files_none_text": "Los archivos como CLAUDE.md, AGENTS.md o SOUL.md aparecen aquí cuando una herramienta los tiene. El ajuste AGENT_FILES añade los tuyos.",
+  "files_facts": "Modificado el {date}, {size} KB",
+  "files_copied": "Texto copiado",
   "own_label": "O la habilidad que enseña a un agente a usar esta bóveda",
   "own_add": "Añadir use-my-secrets",
   "agent_skill": "Instalar como habilidad"

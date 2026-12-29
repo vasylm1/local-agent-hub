@@ -432,6 +432,12 @@
   "ex_works": "Funktioniert",
   "ex_length": "Zeichen: {n}. Der Wert bleibt verborgen.",
   "token_days": "Anfragen in 14 Tagen: {n}, am stärksten Tag: {most}",
+  "view_files": "Meine Dateien",
+  "files_intro": "Was deine KI-Werkzeuge über dich und deine Regeln lesen. Nur zum Lesen: Ändere die Datei selbst oder bitte dein KI-Werkzeug darum.",
+  "files_none": "Keine Dateien gefunden",
+  "files_none_text": "Dateien wie CLAUDE.md, AGENTS.md oder SOUL.md erscheinen hier, sobald ein Werkzeug sie hat. Die Einstellung AGENT_FILES fügt eigene hinzu.",
+  "files_facts": "Geändert am {date}, {size} KB",
+  "files_copied": "Text kopiert",
   "own_label": "Oder der Skill, der einem Agenten beibringt, diesen Tresor zu nutzen",
   "own_add": "use-my-secrets hinzufügen",
   "agent_skill": "Als Skill installieren"

@@ -114,6 +114,8 @@ A blocked skill can only be installed after you tick the box saying that you rev
 
 **Check for updates** downloads the newest version from your links. Removing a source does not touch skills that are already installed.
 
+**My files** shows the texts your AI tools read about you and your rules, such as `CLAUDE.md`, `AGENTS.md` and Hermes' `SOUL.md`, as readable pages. It only reads. Add your own files or folders with `AGENT_FILES`.
+
 **Map** shows the same skills as a mind map, grouped by topic. Open a topic, then a skill, to read what it does and how to start it. Solid boxes are installed in one of your tools. The topic is a guess from the name and the description.
 
 **Sync with my tools** compares the list with the folders of the tools you ticked and shows the differences before it does anything:
@@ -147,6 +149,7 @@ Set these as environment variables before you start the app.
 | `SECRETS_BACKUPS` | `20` | Previous versions to keep; `0` turns backups off |
 | `SKILLS_TOOLS` | all | Tools to offer on the Skills page, for example `claude,codex` |
 | `SKILLS_CLAUDE_DIR`, `SKILLS_CODEX_DIR`, `SKILLS_HERMES_DIR` and so on | the usual folder of each tool | Where to install its skills. Codex: `~/.codex/skills` if it exists, otherwise `~/.agents/skills` |
+| `AGENT_FILES` | empty | More texts for **My files**: `About me=/folder:Rules=/home/me/CLAUDE.md`. A folder adds its `.md` files. Separate with `;` on Windows |
 | `SKILLS_DATA_DIR` | `~/.secrets/skills`, or `data` in the source folder if it exists | Skills you added |
 
 For `secret`: `SECRETS_TOKEN`, and `SECRETS_URL` if the app uses another address.

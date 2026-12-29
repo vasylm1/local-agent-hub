@@ -436,6 +436,12 @@
   "ex_works": "Działa",
   "ex_length": "Liczba znaków: {n}. Wartość pozostaje ukryta.",
   "token_days": "Zapytania w 14 dni: {n}, najwięcej w ciągu dnia: {most}",
+  "view_files": "Moje pliki",
+  "files_intro": "Co Twoje narzędzia AI czytają o Tobie i Twoich zasadach. Tylko do odczytu: aby zmienić tekst, edytuj plik lub poproś narzędzie AI.",
+  "files_none": "Nie znaleziono plików",
+  "files_none_text": "Pliki takie jak CLAUDE.md, AGENTS.md lub SOUL.md pojawią się tutaj, gdy narzędzie je ma. Ustawienie AGENT_FILES dodaje własne.",
+  "files_facts": "Zmieniono {date}, {size} KB",
+  "files_copied": "Skopiowano tekst",
   "own_label": "Albo umiejętność, która uczy agenta korzystać z tego sejfu",
   "own_add": "Dodaj use-my-secrets",
   "agent_skill": "Zainstaluj jako umiejętność"

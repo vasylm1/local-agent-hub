@@ -62,13 +62,15 @@ function setView(view) {
   state.view = view;
   try { localStorage.setItem("skillView", view); } catch (e) {}
   renderList();
+  if (view === "files") agentFiles.show();
 }
 
 function renderList() {
   const list = $("list");
-  const items = visible(), map = state.view === "map";
-  list.hidden = map; $("map").hidden = !map;
-  $("viewList").setAttribute("aria-pressed", !map); $("viewMap").setAttribute("aria-pressed", map);
+  const items = visible(), map = state.view === "map", files = state.view === "files";
+  document.body.classList.toggle("show-files", files);
+  list.hidden = map || files; $("map").hidden = !map; $("files").hidden = $("filesHint").hidden = !files;
+  $("viewList").setAttribute("aria-pressed", !map && !files); $("viewMap").setAttribute("aria-pressed", map); $("viewFiles").setAttribute("aria-pressed", files);
   if (map) renderMap(items);
   $("count").textContent = t("shown_of", { shown: items.length, total: state.skills.length });
   list.replaceChildren();
@@ -343,11 +345,12 @@ async function loadFilters() {
 }
 
 async function init() {
-  try { state.view = localStorage.getItem("skillView") === "map" ? "map" : "list"; } catch (e) {}
+  try { const last = localStorage.getItem("skillView"); if (["map", "files"].includes(last)) state.view = last; } catch (e) {}
   try {
     await Promise.all([loadSkills(), loadFilters(), loadTargets()]);
     $("addBox").open = !state.skills.length;
     renderAll();
+    if (state.view === "files") agentFiles.show();
     pollScan();
   } catch (e) {
     $("list").replaceChildren(el("div", "state", t("skills_failed", { error: e.message })));
@@ -360,6 +363,7 @@ $("import").onclick = doImport;
 $("sync").onclick = doSync;
 $("viewList").onclick = () => setView("list");
 $("viewMap").onclick = () => setView("map");
+$("viewFiles").onclick = () => setView("files");
 $("selectVisible").onclick = () => { for (const s of visible()) state.selected.add(s.id); renderList(); };
 $("selectRec").onclick = () => {
   const act = activeTargets();

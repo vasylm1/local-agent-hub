@@ -71,6 +71,7 @@
           <div class="btn-row" role="group" aria-label="View" data-i18n-aria-label="view">
             <button class="ds-btn ds-btn--outline ds-btn--sm" id="viewList" type="button" aria-pressed="true" data-icon="menu"><span data-i18n="view_list">List</span></button>
             <button class="ds-btn ds-btn--outline ds-btn--sm" id="viewMap" type="button" aria-pressed="false" data-icon="route"><span data-i18n="view_map">Map</span></button>
+            <button class="ds-btn ds-btn--outline ds-btn--sm" id="viewFiles" type="button" aria-pressed="false" data-icon="doc"><span data-i18n="view_files">My files</span></button>
           </div>
           <div class="grow-in">
             <span data-icon="search"></span>
@@ -110,6 +111,8 @@
         <div class="ds-skeleton skel"></div><div class="ds-skeleton skel"></div><div class="ds-skeleton skel"></div>
       </div>
       <section class="map" id="map" aria-label="Map" data-i18n-aria-label="view_map" hidden></section>
+      <p class="ds-hint files-hint" id="filesHint" data-i18n="files_intro" hidden>What your AI tools read about you and your rules. Read only: to change a text, edit the file or ask your AI tool.</p>
+      <section class="files" id="files" aria-label="My files" data-i18n-aria-label="view_files" hidden></section>
     </div>
   </main>
 </div>
@@ -125,6 +128,7 @@
 </div>
 
 <script src="/assets/skills-map.js"></script>
+<script src="/assets/agent-files.js"></script>
 <script src="/assets/skills.js"></script>
 </body>
 </html>

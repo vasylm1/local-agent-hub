@@ -111,7 +111,7 @@ STEPS = [
     STATUS, LIST, META, LOG, ("GET", "/api/tokens", None, 200),
     # skills
     *[("GET", "/api/skills" + p, None, 200) for p in ("", "/categories", "/sources", "/scan/status", "/release-notes", "/release-notes/scan")],
-    TARGETS, ("GET", "/api/skills/unknown", None, 404),
+    TARGETS, ("GET", "/api/agent-files", None, 200), ("GET", "/api/skills/unknown", None, 404),
     ("POST", "/api/skills/import", {"ids": ["meeting-notes", "unknown"], "targets": ["claude"]}, 200), TARGETS,
     ("POST", "/api/skills/import", {"ids": ["meeting-notes"], "targets": ["claude", "codex"]}, 200),
     ("POST", "/api/skills/import", {"ids": ["release-notes"], "targets": ["hermes", "cursor"]}, 200), TARGETS,
@@ -130,7 +130,7 @@ SEND = """async ([method, path, body]) => {
 def plain(answer):
     """Without what differs from run to run: ids, times, folders, sizes and the version."""
     if isinstance(answer, dict):
-        return {k: plain(v) for k, v in answer.items() if k not in ("version", "dir", "commit", "folder", "size")}
+        return {k: plain(v) for k, v in answer.items() if k not in ("version", "dir", "commit", "folder", "size", "path")}
     if isinstance(answer, list):
         return [plain(v) for v in answer]
     if isinstance(answer, str):

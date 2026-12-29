@@ -14,7 +14,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Res
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import __version__, access, guard, skills_api, state, transfer
+from . import __version__, access, agent_files, guard, skills_api, state, transfer
 from .errors import Locked, NotAllowed, NotFound, Refused
 from .vault import WrongPassword
 
@@ -365,6 +365,11 @@ def api_answer(question_id: str, item: AnswerIn):
     if not state.gate.answer(question_id, item.allow, item.minutes):
         raise NotFound("this question is no longer open")
     return {"ok": True}
+
+
+@app.get("/api/agent-files")
+def api_agent_files():
+    return {"files": agent_files.read()}
 
 
 @app.get("/api/log")

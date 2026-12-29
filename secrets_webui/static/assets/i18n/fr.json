@@ -434,6 +434,12 @@
   "ex_works": "Ça marche",
   "ex_length": "Caractères : {n}. La valeur reste masquée.",
   "token_days": "Requêtes en 14 jours : {n}, le jour le plus chargé : {most}",
+  "view_files": "Mes fichiers",
+  "files_intro": "Ce que vos outils d’IA lisent sur vous et vos règles. Lecture seule : pour changer un texte, modifiez le fichier ou demandez-le à votre outil d’IA.",
+  "files_none": "Aucun fichier trouvé",
+  "files_none_text": "Les fichiers comme CLAUDE.md, AGENTS.md ou SOUL.md apparaissent ici dès qu’un outil les possède. Le réglage AGENT_FILES ajoute les vôtres.",
+  "files_facts": "Modifié le {date}, {size} Ko",
+  "files_copied": "Texte copié",
   "own_label": "Ou la compétence qui apprend à un agent à utiliser ce coffre",
   "own_add": "Ajouter use-my-secrets",
   "agent_skill": "Installer comme compétence"
