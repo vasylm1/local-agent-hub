@@ -369,7 +369,30 @@ def api_answer(question_id: str, item: AnswerIn):
 
 @app.get("/api/agent-files")
 def api_agent_files():
-    return {"files": agent_files.read()}
+    return agent_files.read()
+
+
+class AgentFileIn(BaseModel):
+    path: str
+    text: str
+    version: str  # of the text the person was looking at
+
+
+class NewAgentFileIn(BaseModel):
+    place: str
+    name: str = ""
+    text: str
+
+
+@app.put("/api/agent-files")
+def api_save_agent_file(item: AgentFileIn):
+    agent_files.save(item.path, item.text, item.version)
+    return {"ok": True}
+
+
+@app.post("/api/agent-files")
+def api_add_agent_file(item: NewAgentFileIn):
+    return {"path": agent_files.add(item.place, item.name, item.text)}
 
 
 @app.get("/api/log")

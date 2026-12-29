@@ -36,6 +36,7 @@ def secret(section, key, value="v"):
 
 
 # (method, path, body, status). $backup and $token are the newest ones the server listed, $recovery is the last recovery key.
+FILES = ("GET", "/api/agent-files", None, 200)
 STEPS = [
     STATUS, LIST, META, LOG, BACKUPS, STORAGE, ("GET", "/api/tokens", None, 200), ("GET", "/api/approvals", None, 200),
     # secrets
@@ -111,7 +112,15 @@ STEPS = [
     STATUS, LIST, META, LOG, ("GET", "/api/tokens", None, 200),
     # skills
     *[("GET", "/api/skills" + p, None, 200) for p in ("", "/categories", "/sources", "/scan/status", "/release-notes", "/release-notes/scan")],
-    TARGETS, ("GET", "/api/agent-files", None, 200), ("GET", "/api/skills/unknown", None, 404),
+    TARGETS, FILES, ("GET", "/api/skills/unknown", None, 404),
+    ("PUT", "/api/agent-files", {"path": "$file", "text": "# New rules", "version": "$version"}, 200),
+    ("PUT", "/api/agent-files", {"path": "$file", "text": "# Late", "version": "$version"}, 409), FILES,
+    ("PUT", "/api/agent-files", {"path": "$file", "text": " ", "version": "$version"}, 400),
+    ("PUT", "/api/agent-files", {"path": "unknown", "text": "x", "version": ""}, 404),
+    ("POST", "/api/agent-files", {"place": "$folder", "name": "tests.md", "text": "Run them."}, 200),
+    ("POST", "/api/agent-files", {"place": "$folder", "name": "tests.md", "text": "Again."}, 409),
+    ("POST", "/api/agent-files", {"place": "$folder", "name": "../tests.md", "text": "Out."}, 400),
+    ("POST", "/api/agent-files", {"place": "$known", "text": "# Codex"}, 200), ("POST", "/api/agent-files", {"place": "unknown", "text": "x"}, 404), FILES,
     ("POST", "/api/skills/import", {"ids": ["meeting-notes", "unknown"], "targets": ["claude"]}, 200), TARGETS,
     ("POST", "/api/skills/import", {"ids": ["meeting-notes"], "targets": ["claude", "codex"]}, 200),
     ("POST", "/api/skills/import", {"ids": ["release-notes"], "targets": ["hermes", "cursor"]}, 200), TARGETS,
@@ -130,7 +139,7 @@ SEND = """async ([method, path, body]) => {
 def plain(answer):
     """Without what differs from run to run: ids, times, folders, sizes and the version."""
     if isinstance(answer, dict):
-        return {k: plain(v) for k, v in answer.items() if k not in ("version", "dir", "commit", "folder", "size", "path")}
+        return {k: plain(v) for k, v in answer.items() if k not in ("version", "dir", "commit", "folder", "size", "path", "place")}
     if isinstance(answer, list):
         return [plain(v) for v in answer]
     if isinstance(answer, str):
@@ -144,6 +153,8 @@ def answers(page):
         path = re.sub(r"\$(\w+)", lambda m: newest[m[1]], path)
         if body and body.get("recovery") == "$recovery":
             body = {**body, "recovery": newest["recovery"].lower()}
+        if path == "/api/agent-files" and body:
+            body = {k: newest.get(v[1:], v) if v.startswith("$") else v for k, v in body.items()}
         status, text = page.evaluate(SEND, [method, path, body])
         if path == "/api/backup":
             text = ""  # the vault file itself; the stand-in has none
@@ -153,6 +164,10 @@ def answers(page):
             answer = text
         if path.startswith("/api/recover") and status == 200:
             newest["recovery"] = answer["recovery"]
+        if path == "/api/agent-files" and method == "GET":
+            newest |= {"file": answer["files"][0]["path"], "version": answer["files"][0]["version"],
+                       "folder": next(p["place"] for p in answer["places"] if p["name"] is None),
+                       "known": next((p["place"] for p in answer["places"] if p["name"] == "AGENTS.md"), "")}
         for name, listed in (("backup", "/api/backups"), ("token", "/api/tokens")):
             if path == listed and method == "GET" and answer:
                 newest[name] = answer[0]["id"]

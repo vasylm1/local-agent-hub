@@ -60,7 +60,9 @@ curl -s -X POST http://127.0.0.1:8766/api/secret -H "Content-Type: application/j
 | `POST /api/skills/sources` | Add skills from a link: `{"url": "..."}` |
 | `GET /api/skills/sync` | What differs between the catalog and your tools, without changing anything. `targets=claude,codex` picks the tools |
 | `POST /api/skills/sync` | Bring both in step: `{"targets": ["claude"]}`. Each result is `collected`, `updated`, `same`, `left`, `blocked`, `invalid`, `name-conflict` or `error` |
-| `GET /api/agent-files` | The texts your AI tools read about you (`CLAUDE.md`, `AGENTS.md`, `SOUL.md` and what `AGENT_FILES` names). Needs a session; a token cannot read them |
+| `GET /api/agent-files` | The texts your AI tools read about you (`CLAUDE.md`, `AGENTS.md`, `SOUL.md` and what `AGENT_FILES` names). Needs a session; a token cannot read them. `places` lists where a new file can go |
+| `PUT /api/agent-files` | Change one: `{"path": "...", "text": "...", "version": "..."}` with `path` and `version` from the list. 409 when the file changed since. Needs a session |
+| `POST /api/agent-files` | Add one: `{"place": "...", "name": "about-me.md", "text": "..."}` with `place` from the list. Never replaces a file. Needs a session |
 | `POST /api/skills/upload` | Add skills from a file: `filename`, `data` as base64, and `replace` to overwrite an earlier upload with the same name |
 
 ## Answers that are not 200

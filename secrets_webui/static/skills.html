@@ -38,10 +38,16 @@
           <p data-i18n="skills_intro">Pick skills and import them into your AI tools. Every import is safety-scanned first. Start a new session afterwards to load them.</p>
         </div>
         <div class="btn-row wrap">
+        <button class="ds-btn ds-btn--outline ds-btn--sm" id="newSkill" type="button" data-icon="edit"><span data-i18n="skill_new">Write a skill</span></button>
         <button class="ds-btn ds-btn--outline ds-btn--sm" id="sync" type="button" title="Compare this list with the folders of your tools" data-i18n-title="sync_hint" data-icon="swap"><span data-i18n="sync">Sync with my tools</span></button>
         <button class="ds-btn ds-btn--outline ds-btn--sm" id="refresh" type="button" hidden title="Download the newest version of every source" data-i18n-title="update_sources_hint" data-icon="refresh"><span data-i18n="update_sources">Update sources</span></button>
         </div>
       </header>
+      <div class="views" role="group" aria-label="View" data-i18n-aria-label="view">
+        <button class="ds-btn ds-btn--outline" id="viewList" type="button" aria-pressed="true" data-icon="menu"><span data-i18n="view_list">List</span></button>
+        <button class="ds-btn ds-btn--outline" id="viewMap" type="button" aria-pressed="false" data-icon="route"><span data-i18n="view_map">Map</span></button>
+        <button class="ds-btn ds-btn--outline" id="viewFiles" type="button" aria-pressed="false" data-icon="doc"><span data-i18n="view_files">My files</span></button>
+      </div>
       <details class="ds-card add-box" id="addBox" style="padding:0">
         <summary data-icon="plus"><span data-i18n="add_skills">Add skills</span></summary>
         <form id="linkForm">
@@ -68,11 +74,6 @@
       <p class="ds-hint dest-hint" data-i18n="tools_shared">Some tools also read each other's folders. If a skill shows up twice, keep it in one of them.</p>
       <div class="sticky-bar">
         <div class="bar">
-          <div class="btn-row" role="group" aria-label="View" data-i18n-aria-label="view">
-            <button class="ds-btn ds-btn--outline ds-btn--sm" id="viewList" type="button" aria-pressed="true" data-icon="menu"><span data-i18n="view_list">List</span></button>
-            <button class="ds-btn ds-btn--outline ds-btn--sm" id="viewMap" type="button" aria-pressed="false" data-icon="route"><span data-i18n="view_map">Map</span></button>
-            <button class="ds-btn ds-btn--outline ds-btn--sm" id="viewFiles" type="button" aria-pressed="false" data-icon="doc"><span data-i18n="view_files">My files</span></button>
-          </div>
           <div class="grow-in">
             <span data-icon="search"></span>
             <label class="ds-label sr-only" for="search" data-i18n="search_skills">Search skills</label>
@@ -111,7 +112,7 @@
         <div class="ds-skeleton skel"></div><div class="ds-skeleton skel"></div><div class="ds-skeleton skel"></div>
       </div>
       <section class="map" id="map" aria-label="Map" data-i18n-aria-label="view_map" hidden></section>
-      <p class="ds-hint files-hint" id="filesHint" data-i18n="files_intro" hidden>What your AI tools read about you and your rules. Read only: to change a text, edit the file or ask your AI tool.</p>
+      <p class="ds-hint files-hint" id="filesHint" data-i18n="files_intro" hidden>What your AI tools read about you and your rules. A change counts from their next session. The previous text is kept.</p>
       <section class="files" id="files" aria-label="My files" data-i18n-aria-label="view_files" hidden></section>
     </div>
   </main>

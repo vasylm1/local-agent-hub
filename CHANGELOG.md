@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.9.0
+
+- **My files** has an editor. Change a text, start a new file, or fill it from a file on your computer. Only the known places of your tools and what `AGENT_FILES` names can be written, a change by somebody else is never overwritten, and the last 20 texts of each file are kept.
+- `~/.claude/rules` is a known place now, so there is always one where you can add a file.
+- **Write a skill** on the Skills page makes a skill from a name, a description and instructions. It goes through the same safety scan as every other skill.
+- List, Map and **My files** are large tabs at the top of the Skills page. The About page says who made the app.
+- API: `PUT` and `POST /api/agent-files` are new. They need a session; a token cannot use them.
+
 ## 1.8.0
 
 - **My files** on the Skills page shows what your AI tools read about you and your rules (`CLAUDE.md`, `AGENTS.md`, `SOUL.md` and others) as readable pages. `AGENT_FILES` adds your own. Read only.

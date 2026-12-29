@@ -47,6 +47,9 @@
     return done;
   }
 
+  const texts = () => state.texts ??= structuredClone(FAKE_DATA.get['/api/agent-files']);
+  const longText = (text) => text.trim() || refuse(400, 'the text is empty');
+
   /* .env files only; the real app also reads exports of password managers. */
   function readEnv({ filename, data }) {
     const text = new TextDecoder().decode(Uint8Array.from(atob(data), c => c.charCodeAt(0)));
@@ -218,6 +221,26 @@
     'DELETE /api/tokens/*': (_, __, id) => {
       const name = state.tokens.find(x => x.id === id)?.name || '';
       state.tokens = state.tokens.filter(x => x.id !== id); log('token deleted', name); return done;
+    },
+
+    'GET /api/agent-files': () => texts(),
+    'PUT /api/agent-files': ({ path, text, version }) => {
+      longText(text);
+      const file = texts().files.find(f => f.path === path) || refuse(404, 'unknown file');
+      if (file.version !== version) refuse(409, 'the file was changed by somebody else in the meantime');
+      if (file.text !== text) Object.assign(file, { previous: file.text, text, size: text.length, changed: new Date().toISOString(), version: digits(16) });
+      return done;
+    },
+    'POST /api/agent-files': ({ place, name = '', text }) => {
+      longText(text);
+      const { files, places } = texts(), at = places.findIndex(p => p.place === place), chosen = places[at] || refuse(404, 'unknown place');
+      if (!chosen.name && !/^[^\\/:*?"<>|\x00-\x1f.][^\\/:*?"<>|\x00-\x1f]{0,79}\.md$/i.test(name)) refuse(400, 'a file name ends with .md and has no / in it');
+      const path = chosen.name ? place : `${place}/${name}`;
+      if (files.some(f => f.path === path)) refuse(409, 'a file with this name already exists');
+      const order = ['Claude Code', 'Codex', 'Hermes'], near = files.findLastIndex(f => order.indexOf(f.group) <= order.indexOf(chosen.group));
+      files.splice(near + 1, 0, { group: chosen.group, name: path.split('/').pop(), path, size: text.length, changed: new Date().toISOString(), text, version: digits(16), previous: null });
+      if (chosen.name) places.splice(at, 1);
+      return { path };
     },
 
     'GET /api/skills/targets': () => {

@@ -317,6 +317,11 @@ async function reload() {
   renderAll();
   pollScan();
 }
+/* Filters left on would hide what was just added. */
+function showAll() {
+  for (const id of ["search", "source", "category", "risk"]) $(id).value = "";
+  $("status").value = "all"; $("recOnly").checked = false;
+}
 async function add(path, body) {
   $("linkBtn").disabled = $("skillFile").disabled = $("ownBtn").disabled = true;
   addMsg(t("loading"));
@@ -329,9 +334,7 @@ async function add(path, body) {
     });
     if (!done) { $("linkForm").reset(); addMsg(""); return; }
     $("linkForm").reset();
-    // Filters left on would hide what was just added.
-    for (const id of ["search", "source", "category", "risk"]) $(id).value = "";
-    $("status").value = "all"; $("recOnly").checked = false;
+    showAll();
     await reload();
     addMsg(t("added_n", { n: done.skills }));
   } catch (e) { addMsg(t("add_failed", { error: e.message }), true); } finally { $("linkBtn").disabled = $("skillFile").disabled = $("ownBtn").disabled = false; }
@@ -380,6 +383,30 @@ $("skillFile").onchange = (e) => {
   const file = e.target.files[0];
   if (file) add("/upload", async () => ({ filename: file.name, data: await ui.base64(file) }));
 };
+/* The description goes into the header as a block, so no character in it needs care. */
+const skillText = (name, about, steps) => `---\nname: ${name}\ndescription: >-\n  ${about.replace(/\s+/g, " ")}\n---\n\n${steps}\n`;
+async function writeSkill() {
+  let done, name;
+  const ok = await ui.form({
+    title: t("skill_new"), action: t("skill_add"),
+    body: `<label class="ds-field"><span class="ds-label">${ui.esc(t("skill_name"))}</span><input class="ds-input" name="skill" placeholder="weekly-report" pattern="[a-z][a-z0-9]*(-[a-z0-9]+)*" maxlength="60" title="${ui.esc(t("skill_name_rule"))}" autocomplete="off" autocapitalize="none" spellcheck="false" required autofocus><span class="ds-hint">${ui.esc(t("skill_name_rule"))}</span></label>
+      <label class="ds-field"><span class="ds-label">${ui.esc(t("skill_when"))}</span><textarea class="ds-textarea" name="about" rows="2" maxlength="1000" required></textarea></label>
+      <label class="ds-field"><span class="ds-label">${ui.esc(t("skill_steps"))}</span><textarea class="ds-textarea skill-text" name="steps" required></textarea></label>`,
+    async submit(form) {
+      name = form.skill.value;
+      if (!form.about.value.trim() || !form.steps.value.trim()) return t("err_text_empty");
+      const text = skillText(name, form.about.value.trim(), form.steps.value.trim());
+      done = await server.post(BASE + "/upload", { filename: "SKILL.md", data: await ui.base64(new Blob([text])) });
+    },
+  });
+  if (!ok) return;
+  showAll();
+  await reload();
+  for (const s of state.skills) if (s.source === done.id) state.selected.add(s.id);
+  setView("list");
+  say(t("skill_added", { name }), "ok");
+}
+$("newSkill").onclick = writeSkill;
 $("ownBtn").onclick = () => add("/own", async () => ({}));
 $("refresh").onclick = async () => {
   say(t("updating"));

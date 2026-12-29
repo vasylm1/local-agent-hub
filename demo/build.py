@@ -5,6 +5,7 @@
 """
 
 import json
+import os
 import re
 import shutil
 import sys
@@ -43,8 +44,11 @@ def fixtures():
         answers = {path: get(path) for path in paths}
         for name, target in answers["/api/skills/targets"].items():
             target["dir"] = "~/" + skills_install.TOOLS[name][1]
-        for file in answers["/api/agent-files"]["files"]:
-            file["path"] = {"Claude Code": "~/.claude/", "Hermes": "~/.hermes/"}[file["group"]] + file["name"]
+        # The folders of the example, as they would look at home.
+        texts = json.dumps(answers["/api/agent-files"])
+        for tool in ("claude", "codex", "hermes"):
+            texts = texts.replace(json.dumps(str(Path(folder) / tool) + os.sep)[1:-1], f"~/.{tool}/")
+        answers["/api/agent-files"] = json.loads(texts)
         # What the vault holds, read through its own interface: now, and before the examples were filled in.
         vault, me = state.store, "browser"
         log = vault.log.read()

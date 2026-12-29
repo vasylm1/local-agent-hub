@@ -761,3 +761,48 @@ def test_my_files_are_shown_as_pages_and_never_run(open_page, tmp_path):
         page.click("#viewList")
         expect(page.locator("#list")).to_be_visible()
         expect(page.locator("#files")).to_be_hidden()
+
+
+def test_a_text_is_edited_and_nothing_is_lost(open_page, tmp_path):
+    (tmp_path / "me").mkdir()
+    about = tmp_path / "me" / "about.md"
+    about.write_text("# Me\n\n<b>one</b>\n")
+    with running_app(tmp_path / "app", AGENT_FILES=f"Me={tmp_path / 'me'}") as (url, _):
+        page = open_page("/skills", base=url)
+        page.click("#viewFiles")
+        page.click(".files__about button:has-text('Edit')")
+        field = page.locator(".files__field")
+        expect(field).to_have_value("# Me\n\n<b>one</b>\n")
+        field.fill("mine")
+        # looking at the list and coming back keeps what was typed
+        page.click("#viewMap")
+        page.click("#viewFiles")
+        expect(field).to_have_value("mine")
+        # an agent wrote to the file in the meantime
+        about.write_text("theirs")
+        page.click(".files__about button:has-text('Save')")
+        expect(page.locator("#toast")).to_contain_text("changed in the meantime")
+        expect(field).to_have_value("mine")
+        assert about.read_text() == "theirs"
+        page.set_viewport_size({"width": 360, "height": 740})
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
+def test_a_written_skill_is_a_valid_one(open_page, tmp_path):
+    with running_app(tmp_path / "app") as (url, _):
+        page = open_page("/skills", base=url)
+        page.click("#newSkill")
+        page.fill("dialog [name=skill]", "my-notes")
+        page.fill("dialog [name=about]", 'Notes: "short" # and\nclear')
+        page.fill("dialog [name=steps]", "Write them.")
+        page.click("dialog [value=yes]")
+        expect(page.locator("#msg")).to_contain_text("my-notes is in the list")
+        made = next((tmp_path / "app").rglob("sources/my-notes/SKILL.md")).read_text()
+        assert made == '---\nname: my-notes\ndescription: >-\n  Notes: "short" # and clear\n---\n\nWrite them.\n'
+        page.click("#newSkill")  # the same name again: the text stays, nothing is replaced
+        page.fill("dialog [name=skill]", "my-notes")
+        page.fill("dialog [name=about]", "x")
+        page.fill("dialog [name=steps]", "Other.")
+        page.click("dialog [value=yes]")
+        expect(page.locator("dialog .ds-error")).to_contain_text("already added")
+        expect(page.locator("dialog [name=steps]")).to_have_value("Other.")

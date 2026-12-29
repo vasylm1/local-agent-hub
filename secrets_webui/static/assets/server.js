@@ -8,6 +8,8 @@ const server = (() => {
     ['section names', 'err_section'], ['key names', 'err_key'], ['wrong password', 'wrong_password'],
     ['wrong recovery key', 'wrong_recovery'],
     ['another token', 'err_token_name'], ['use a link', 'err_link'], ['this link was', 'err_link_twice'], ['no skills found', 'err_no_skills'],
+    ['an upload with this name', 'err_skill_twice'], ['the file was changed', 'err_file_changed'], ['a file with this name', 'err_file_twice'],
+    ['a file name', 'err_file_name'], ['the text is empty', 'err_text_empty'],
     ['the file is not a readable .zip', 'err_archive'], ['the archive', 'err_archive'],
   ];
   let unlock = async () => false;
