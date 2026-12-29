@@ -133,6 +133,17 @@ copyButton('agCopy', forAgents, 'agent_title');
 
 copyButton('addrCopy', () => BASE, 'api_address');
 
+/* The same as a skill, with recipes: add it to the list, then the Skills page scans and installs it. */
+$('agSkill').onclick = async (e) => {
+  e.preventDefault();
+  const { href } = e.currentTarget;
+  try {
+    await server.post('/api/skills/own');
+    await server.put('/api/meta/prefs', { skills: true });
+    location.assign(href);
+  } catch (err) { toast(t('add_failed', { error: err.message }), 'err'); }
+};
+
 function showAddress(address) {
   $('addr').textContent = address;
   $('addrLocal').hidden = !['127.0.0.1', 'localhost', '[::1]'].includes(new URL(address).hostname);  // the demo can run on a network

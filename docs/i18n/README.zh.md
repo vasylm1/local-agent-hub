@@ -63,6 +63,8 @@ mkdir -p ~/.secrets ~/.claude/skills ~/.agents/skills data
 HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose up --build
 ```
 
+您的 AI 代理可以完成安装，其余部分会询问您。请把此页面交给它：[代理安装指南](../../secrets_webui/agent_skill/use-my-secrets/references/setup.md)（英文）。
+
 ### 试用
 
 使用临时文件夹中的示例数据，停止后自动删除：

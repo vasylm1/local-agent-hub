@@ -86,6 +86,8 @@ If you started from the source code, use `.venv/bin/python -m secrets_webui.cli`
 
 Open **API > For AI agents**, copy the text and paste it into the instructions of your agent, for example `AGENTS.md` or `CLAUDE.md`. It tells the agent where the secrets are and to use them through `secret run`, so that values stay out of its output. Create a token for the agent and start it with that token in `SECRETS_TOKEN`.
 
+For more than this short text, choose **Install as a skill**. It adds the skill `use-my-secrets` to the Skills page, where you pick your tools and choose **Import**. The agent then knows the rules, what each error means, and [recipes](../secrets_webui/agent_skill/use-my-secrets/references/recipes.md) for git, Docker, SSH and n8n. It can also [move the keys of a project](../secrets_webui/agent_skill/use-my-secrets/references/move-a-project.md) into the vault. After an update of the app, add the skill again and import it with **Replace existing**.
+
 The agent chooses the command, so it could still send a value somewhere. Give it only the sections it needs, and use "ask me first" for the sensitive ones.
 
 ## Skills

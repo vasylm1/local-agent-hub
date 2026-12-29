@@ -433,5 +433,8 @@
   "ex_try": "Essayer",
   "ex_works": "Ça marche",
   "ex_length": "Caractères : {n}. La valeur reste masquée.",
-  "token_days": "Requêtes en 14 jours : {n}, le jour le plus chargé : {most}"
+  "token_days": "Requêtes en 14 jours : {n}, le jour le plus chargé : {most}",
+  "own_label": "Ou la compétence qui apprend à un agent à utiliser ce coffre",
+  "own_add": "Ajouter use-my-secrets",
+  "agent_skill": "Installer comme compétence"
 }

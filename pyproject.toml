@@ -24,7 +24,7 @@ secret = "secrets_webui.cli:main"
 packages = ["secrets_webui"]
 
 [tool.setuptools.package-data]
-secrets_webui = ["static/**/*"]
+secrets_webui = ["static/**/*", "agent_skill/**/*"]
 
 [tool.setuptools.dynamic]
 version = { attr = "secrets_webui.__version__" }

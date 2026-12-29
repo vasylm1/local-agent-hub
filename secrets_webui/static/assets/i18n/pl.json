@@ -435,5 +435,8 @@
   "ex_try": "Wypróbuj",
   "ex_works": "Działa",
   "ex_length": "Liczba znaków: {n}. Wartość pozostaje ukryta.",
-  "token_days": "Zapytania w 14 dni: {n}, najwięcej w ciągu dnia: {most}"
+  "token_days": "Zapytania w 14 dni: {n}, najwięcej w ciągu dnia: {most}",
+  "own_label": "Albo umiejętność, która uczy agenta korzystać z tego sejfu",
+  "own_add": "Dodaj use-my-secrets",
+  "agent_skill": "Zainstaluj jako umiejętność"
 }

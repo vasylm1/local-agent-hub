@@ -56,6 +56,7 @@ curl -s -X POST http://127.0.0.1:8766/api/secret -H "Content-Type: application/j
 | `GET /api/backup` | The vault file |
 | `GET /api/log` | Activity |
 | `POST /api/lock` | Lock the vault and end all sessions |
+| `POST /api/skills/own` | Add the skill that comes with the app, or update it in the list |
 | `POST /api/skills/sources` | Add skills from a link: `{"url": "..."}` |
 | `GET /api/skills/sync` | What differs between the catalog and your tools, without changing anything. `targets=claude,codex` picks the tools |
 | `POST /api/skills/sync` | Bring both in step: `{"targets": ["claude"]}`. Each result is `collected`, `updated`, `same`, `left`, `blocked`, `invalid`, `name-conflict` or `error` |

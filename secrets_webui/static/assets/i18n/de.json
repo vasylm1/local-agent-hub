@@ -431,5 +431,8 @@
   "ex_try": "Ausprobieren",
   "ex_works": "Funktioniert",
   "ex_length": "Zeichen: {n}. Der Wert bleibt verborgen.",
-  "token_days": "Anfragen in 14 Tagen: {n}, am stärksten Tag: {most}"
+  "token_days": "Anfragen in 14 Tagen: {n}, am stärksten Tag: {most}",
+  "own_label": "Oder der Skill, der einem Agenten beibringt, diesen Tresor zu nutzen",
+  "own_add": "use-my-secrets hinzufügen",
+  "agent_skill": "Als Skill installieren"
 }

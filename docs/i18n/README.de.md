@@ -63,6 +63,8 @@ mkdir -p ~/.secrets ~/.claude/skills ~/.agents/skills data
 HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose up --build
 ```
 
+Ihr KI-Agent kann die Installation übernehmen und fragt Sie nach dem Rest. Geben Sie ihm diese Seite: [Einrichtung für Agenten](../../secrets_webui/agent_skill/use-my-secrets/references/setup.md) (Englisch).
+
 ### Ausprobieren
 
 Beispieldaten in einem temporären Ordner, der beim Beenden verschwindet:

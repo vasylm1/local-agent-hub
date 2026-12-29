@@ -63,6 +63,8 @@ mkdir -p ~/.secrets ~/.claude/skills ~/.agents/skills data
 HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose up --build
 ```
 
+Your AI agent can do the installation and ask you for the rest. Give it this page: [setup guide for agents](secrets_webui/agent_skill/use-my-secrets/references/setup.md).
+
 ### Try it
 
 Made-up data in a temporary folder, gone when you stop it:

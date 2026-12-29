@@ -107,6 +107,11 @@ def add_file(item: UploadIn):
     return state.catalog.add_file(item.filename, data, item.replace)
 
 
+@router.post("/own")
+def add_own():
+    return state.catalog.add_own()
+
+
 @router.delete("/sources/{source_id}")
 def remove_source(source_id: str):
     state.catalog.remove_source(source_id)

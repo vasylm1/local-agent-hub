@@ -2,7 +2,7 @@
 """secret: use a secret in a command without showing it.
 
   secret list
-  secret run TOKEN=github.token -- sh -c 'curl -H "Authorization: Bearer $TOKEN" https://api.github.com/user'
+  secret run TOKEN=github.token -- sh -c 'printf "Authorization: Bearer %s" "$TOKEN" | curl -H @- https://api.github.com/user'
   secret run --section github -- ./deploy.sh
   secret run --file KEY=server.ssh_key -- sh -c 'ssh -i "$KEY" me@server'
   secret exec API_KEY=openai.api_key -- some-interactive-program

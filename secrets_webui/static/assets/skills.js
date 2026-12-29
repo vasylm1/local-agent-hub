@@ -316,7 +316,7 @@ async function reload() {
   pollScan();
 }
 async function add(path, body) {
-  $("linkBtn").disabled = $("skillFile").disabled = true;
+  $("linkBtn").disabled = $("skillFile").disabled = $("ownBtn").disabled = true;
   addMsg(t("loading"));
   try {
     const item = await body();
@@ -332,7 +332,7 @@ async function add(path, body) {
     $("status").value = "all"; $("recOnly").checked = false;
     await reload();
     addMsg(t("added_n", { n: done.skills }));
-  } catch (e) { addMsg(t("add_failed", { error: e.message }), true); } finally { $("linkBtn").disabled = $("skillFile").disabled = false; }
+  } catch (e) { addMsg(t("add_failed", { error: e.message }), true); } finally { $("linkBtn").disabled = $("skillFile").disabled = $("ownBtn").disabled = false; }
 }
 async function loadFilters() {
   const [cats, srcs] = await Promise.all([server.get(BASE + "/categories"), server.get(BASE + "/sources")]);
@@ -376,6 +376,7 @@ $("skillFile").onchange = (e) => {
   const file = e.target.files[0];
   if (file) add("/upload", async () => ({ filename: file.name, data: await ui.base64(file) }));
 };
+$("ownBtn").onclick = () => add("/own", async () => ({}));
 $("refresh").onclick = async () => {
   say(t("updating"));
   try {

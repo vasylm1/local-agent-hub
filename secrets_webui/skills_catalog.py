@@ -33,6 +33,7 @@ from .errors import Conflict, NotAllowed, NotFound, Refused, TooLarge
 # Mirrors of the real skills, plus fixtures that are not installable skills.
 SKIP_DIRS = {".git", ".gemini", ".codex", "assets", "tests", "node_modules"}
 GENERIC_DIRS = {"skills", ".claude", ".curated", ".agents"}
+OWN_SKILL = Path(__file__).parent / "agent_skill" / "use-my-secrets"
 MAX_FILE_BYTES = 5_000_000
 MAX_UPLOAD_BYTES = 50_000_000
 MAX_UPLOAD_FILES = 2000
@@ -175,6 +176,13 @@ class Catalog:
             if self._place_source(entry) and not replace:
                 raise Conflict("an upload with this name already exists")
             return self._add(entry, unpack)
+
+    def add_own(self):
+        """Add the skill that comes with this app, or bring it to the version of this app."""
+        entry = {"id": OWN_SKILL.parent.name.replace("_", "-"), "label": "secrets-webui", "added": uuid.uuid4().hex}
+        with self._work:
+            self._place_source(entry)
+            return self._add(entry, lambda repo: shutil.copytree(OWN_SKILL, repo / OWN_SKILL.name))
 
     def remove_source(self, source_id):
         """Forget a link or upload. Skills already installed from it stay."""

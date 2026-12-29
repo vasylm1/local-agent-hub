@@ -98,7 +98,10 @@
         <h2 class="ds-h2" id="agHead" data-i18n="agent_title">For AI agents</h2>
         <p class="muted" data-i18n="agent_intro">Paste this into the instructions of your agent, for example AGENTS.md or CLAUDE.md. It tells the agent how to use secrets without showing them.</p>
         <pre class="preview" id="agText" tabindex="0" role="region" aria-labelledby="agHead"></pre>
-        <div><button class="ds-btn ds-btn--outline ds-btn--sm" id="agCopy" type="button" data-icon="copy"><span data-i18n="copy">Copy</span></button></div>
+        <div class="btn-row wrap">
+          <button class="ds-btn ds-btn--outline ds-btn--sm" id="agCopy" type="button" data-icon="copy"><span data-i18n="copy">Copy</span></button>
+          <a class="ds-btn ds-btn--outline ds-btn--sm" id="agSkill" href="/skills" data-icon="book"><span data-i18n="agent_skill">Install as a skill</span></a>
+        </div>
       </section>
 
       <section class="ds-card part" aria-labelledby="reqHead">

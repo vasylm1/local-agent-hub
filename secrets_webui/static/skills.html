@@ -56,6 +56,10 @@
             <label class="ds-label" for="skillFile" data-i18n="or_file">Or a .zip, .skill or SKILL.md file from this computer</label>
             <input class="ds-input" id="skillFile" type="file" accept=".zip,.skill,.md">
           </div>
+          <div class="ds-field">
+            <span class="ds-label" data-i18n="own_label">Or the skill that teaches an agent to use this vault</span>
+            <div><button class="ds-btn ds-btn--outline ds-btn--sm" id="ownBtn" type="button" data-icon="plus"><span data-i18n="own_add">Add use-my-secrets</span></button></div>
+          </div>
           <p class="add-msg" id="addMsg" role="status" hidden></p>
           <div class="btn-row wrap" id="sources"></div>
         </form>

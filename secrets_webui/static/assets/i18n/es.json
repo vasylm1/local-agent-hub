@@ -433,5 +433,8 @@
   "ex_try": "Probar",
   "ex_works": "Funciona",
   "ex_length": "Caracteres: {n}. El valor sigue oculto.",
-  "token_days": "Solicitudes en 14 días: {n}, en el día con más: {most}"
+  "token_days": "Solicitudes en 14 días: {n}, en el día con más: {most}",
+  "own_label": "O la habilidad que enseña a un agente a usar esta bóveda",
+  "own_add": "Añadir use-my-secrets",
+  "agent_skill": "Instalar como habilidad"
 }

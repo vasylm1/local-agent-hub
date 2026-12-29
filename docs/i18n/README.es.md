@@ -63,6 +63,8 @@ mkdir -p ~/.secrets ~/.claude/skills ~/.agents/skills data
 HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose up --build
 ```
 
+Tu agente de IA puede hacer la instalación y preguntarte el resto. Dale esta página: [guía de instalación para agentes](../../secrets_webui/agent_skill/use-my-secrets/references/setup.md) (en inglés).
+
 ### Probar
 
 Datos inventados en una carpeta temporal que desaparece al parar:

@@ -429,5 +429,8 @@
   "ex_try": "试一试",
   "ex_works": "可以使用",
   "ex_length": "字符数：{n}。值保持隐藏。",
-  "token_days": "14 天内的请求：{n}，最多的一天：{most}"
+  "token_days": "14 天内的请求：{n}，最多的一天：{most}",
+  "own_label": "或添加教代理使用此保险库的技能",
+  "own_add": "添加 use-my-secrets",
+  "agent_skill": "安装为技能"
 }

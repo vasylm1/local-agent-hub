@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.0
+
+- **A skill for your agents:** `use-my-secrets` teaches an AI agent to use the vault without showing values. It holds the rules, what to do when a request fails, recipes for git, GitHub, Docker, SSH and n8n, and guides to move the keys of a project into the vault and to set the app up. Add it on the API page with **Install as a skill**, or on the Skills page. It is never added by itself.
+- `secret run --file` ends a text of several lines with a line break. Without it `ssh` refused keys saved with `secret set`.
+- API: `POST /api/skills/own`.
+
 ## 1.6.0
 
 - **Security check** on the Protection page: whether a master password and a recovery key exist, when you last downloaded a copy, and which keys and tokens end soon.

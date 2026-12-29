@@ -431,5 +431,8 @@
   "ex_try": "Try it",
   "ex_works": "It works",
   "ex_length": "Characters: {n}. The value stays hidden.",
-  "token_days": "Requests in 14 days: {n}, on the busiest day: {most}"
+  "token_days": "Requests in 14 days: {n}, on the busiest day: {most}",
+  "own_label": "Or the skill that teaches an agent to use this vault",
+  "own_add": "Add use-my-secrets",
+  "agent_skill": "Install as a skill"
 }

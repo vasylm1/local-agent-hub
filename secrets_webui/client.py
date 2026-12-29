@@ -132,7 +132,8 @@ def environment(env, files, sections=()):
         for number, name in enumerate(files):
             path = os.path.join(folder, str(number))
             with open(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w", encoding="utf-8", newline="") as out:
-                out.write(values[name])
+                text = values[name]
+                out.write(text if "\n" not in text.strip() or text.endswith("\n") else text + "\n")  # ssh refuses a key without the last one
             extra[name] = path
         child = {k: v for k, v in os.environ.items() if k != "SECRETS_TOKEN"}
         yield {**child, **extra}, list(values.values())
