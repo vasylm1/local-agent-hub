@@ -8,7 +8,7 @@ TOPICS = {
     "print3d": r"3d|stl|3mf|openscad|cad|bambu|filament|slic(?:e|es|ing)|printable|print3d",
     "media": r"video|videos|audio|captions?|subtitles?|transcri\w+|animat\w+|film|footage|voiceover|podcast|youtube|hyperframes|motion|image generation",
     "learning": r"language learner|lessons?|vocab\w*|pronunciation|exam|study|speaking|university|lectures?|course",
-    "home": r"home assistant|homelab|proxmox|labdeck|n8n|home-assistant|calendar|sensor|containers? on|webhook|smart home|phone",
+    "home": r"home assistant|homelab|proxmox|n8n|home-assistant|calendar|sensor|containers? on|webhook|smart home|phone",
     "data": r"dax|power query|semantic|sql|dataset|analytics|dashboards?|charts?|notebooks?|jupyter|statistic\w*|data\w*|metrics|snowflake",
     "documents": r"pdf|docx?|word|powerpoint|pptx|xlsx|spreadsheets?|obsidian|markdown|canvas|documentation|notes?|documents?",
     "design": r"design|ui|ux|frontend|css|typography|responsive|accessibility|a11y|landing|brand|visual",
