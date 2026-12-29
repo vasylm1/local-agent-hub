@@ -6,7 +6,7 @@ const { icon, esc, toast } = ui;
 
 let DATA = {};
 let META = { expires: {}, style: {}, ask: [] };
-let isProtected = false;
+let isProtected = false, tokens = [];
 let opened = loadOpened();
 let allRevealed = false;
 
@@ -30,7 +30,8 @@ async function loadSections() {
   try {
     [DATA, META] = [await server.get('/api/sections'), await server.get('/api/meta')];
     isProtected = (await ui.status).protected;
-    ui.prefs = META.prefs;
+    ui.setPrefs(META.prefs);
+    tokens = isProtected ? await server.get('/api/tokens') : [];
     opened = new Set([...opened].filter(name => name in DATA));  // a deleted section that comes back starts closed
     saveOpened();
   } catch (e) {
@@ -140,6 +141,7 @@ function render() {
   arrange(true);
   renderChips(counts);
   renderExpiring();
+  renderUnusual();
 
   if (shownSections === 0) {
     sectionsEl.innerHTML = q
@@ -265,18 +267,24 @@ function renderRow(section, key, q) {
 }
 
 /* ---- expiry dates */
-function localDay(iso) { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); }
-function daysLeft(iso) { return Math.round((localDay(iso) - new Date().setHours(0, 0, 0, 0)) / 86400000); }
-function expiryText(iso) { return t(daysLeft(iso) < 0 ? 'expired' : 'valid_until', { date: ui.date(localDay(iso)) }); }
+const { daysLeft, expiryText } = ui;
 function renderExpiring() {
   const soon = [];
   for (const [section, dates] of Object.entries(META.expires)) {
     for (const [key, iso] of Object.entries(dates)) if ((DATA[section] || []).includes(key) && daysLeft(iso) <= ui.prefs.remind_days) soon.push([iso, `${section}.${key}`]);
   }
+  for (const token of tokens) if (token.expires && daysLeft(token.expires) <= ui.prefs.remind_days) soon.push([token.expires, t('token_ref', { name: token.name })]);
   const box = $('expiring');
   box.hidden = !soon.length;
   box.innerHTML = soon.length ? `<span class="ds-alert__mark">!</span><div><div class="ds-alert__title">${esc(t('expiring_title'))}</div>
     <div class="ds-alert__body">${soon.sort().map(([iso, ref]) => `<div><span class="mono">${esc(ref)}</span>: ${esc(expiryText(iso))}</div>`).join('')}</div></div>` : '';
+}
+
+function renderUnusual() {
+  const names = tokens.filter(token => token.unusual).map(token => token.name);
+  $('unusual').hidden = !names.length;
+  $('unusual').innerHTML = `<span class="ds-alert__mark">!</span><div><div class="ds-alert__title">${esc(t('unusual_title', { list: names.join(', ') }))}</div>
+    <div class="ds-alert__body">${esc(t('unusual_body'))} <a class="ds-alert__link" href="/connect">${esc(t('nav_api'))}</a></div></div>`;
 }
 
 /* ---- appearance, export and import */

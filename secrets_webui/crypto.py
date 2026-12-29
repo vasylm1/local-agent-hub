@@ -3,13 +3,15 @@
 
 A random data key encrypts the content (AES-256-GCM). The master password,
 stretched with scrypt, only encrypts that data key, so the password can change
-without touching the content. Every file carries its own locked key and can be
-opened alone, which is what makes backups usable.
+without touching the content. A recovery key, when there is one, locks a second
+copy of the data key in the same way. Every file carries its own locked keys and
+can be opened alone, which is what makes backups usable.
 """
 
 import base64
 import json
 import os
+import re
 
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -56,6 +58,17 @@ def unlock_key(lock, password):
         raise WrongPassword
     stretched = _stretch(password, base64.b64decode(lock["salt"]), lock["n"])
     return unseal(stretched, lock["key"], b"key")
+
+
+def new_recovery():
+    """160 random bits, in letters and digits that are hard to confuse on paper."""
+    text = base64.b32encode(os.urandom(20)).decode("ascii")
+    return "-".join(re.findall("....", text))
+
+
+def recovery_text(typed):
+    """What a person typed from paper: spaces, dashes, case and look-alikes do not matter."""
+    return re.sub(r"[^A-Z0-9]", "", typed.upper()).translate(str.maketrans("018", "OIB"))
 
 
 def dump(key, lock, content):

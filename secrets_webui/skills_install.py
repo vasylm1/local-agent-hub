@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Install skills from the local skills API into Claude Code and/or Codex.
+"""Install skills from the local skills API into Claude Code, Codex, Hermes and other tools.
 
   curl -s http://127.0.0.1:8766/api/skills/install.py | python3 - --list
   curl -s http://127.0.0.1:8766/api/skills/install.py | python3 - --target claude seo-audit
-  python3 skills_install.py --target both --category marketing-skill
+  python3 skills_install.py --target claude,hermes --category marketing-skill
   python3 skills_install.py --target codex --all --force
 
-Both tools read <dir>/<skill-id>/SKILL.md, so the same archive serves either.
+Every tool reads <dir>/<skill-id>/SKILL.md, so the same archive serves all of them.
 Existing skills are skipped unless --force is given.
 """
 
 import argparse
 import io
 import json
+import os
 import shutil
 import sys
 import urllib.error
@@ -22,11 +23,52 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-TARGETS = {
-    "claude": [Path.home() / ".claude" / "skills"],
-    "codex": [Path.home() / ".codex" / "skills"],
+# The personal skills folder of each tool, below the home folder.
+TOOLS = {
+    "claude": ("Claude Code", ".claude/skills"),
+    "codex": ("Codex", ".agents/skills"),
+    "hermes": ("Hermes", ".hermes/skills"),
+    "opencode": ("OpenCode", ".config/opencode/skills"),
+    "gemini": ("Gemini CLI", ".gemini/skills"),
+    "copilot": ("GitHub Copilot", ".copilot/skills"),
+    "cursor": ("Cursor", ".cursor/skills"),
 }
-TARGETS["both"] = TARGETS["claude"] + TARGETS["codex"]
+
+
+def tools():
+    """{key: {"label", "dir", "found"}}. SKILLS_<KEY>_DIR moves a folder, SKILLS_TOOLS limits the list."""
+    only = [k.strip() for k in os.environ.get("SKILLS_TOOLS", "").split(",") if k.strip()] or TOOLS
+    out = {}
+    for key, (label, place) in TOOLS.items():
+        own, folder = os.environ.get(f"SKILLS_{key.upper()}_DIR"), Path.home() / place
+        found = folder.parent.is_dir()
+        if key == "codex":
+            old = Path.home() / ".codex"
+            found = found or old.is_dir()
+            folder = old / "skills" if (old / "skills").is_dir() else folder  # what it read before .agents
+        if own:
+            folder = Path(own).expanduser()
+            found = folder.parent.is_dir()
+        if key in only:
+            out[key] = {"label": label, "dir": folder, "found": found}
+    return out
+
+
+def usual(known):
+    """The tools to install into when nothing is chosen."""
+    return [key for key in ("claude", "codex") if key in known] or list(known)
+
+
+def folders(target):
+    """The folders for --target: names of tools, or a path."""
+    known = tools()
+    chosen = usual(known) if target in (None, "both") else [part.strip() for part in target.split(",")]
+    unknown = [key for key in chosen if key not in known]
+    if not unknown:
+        return [known[key]["dir"] for key in chosen]
+    if target.startswith((".", "~")) or "/" in target or os.sep in target:
+        return [Path(target).expanduser()]
+    raise SystemExit(f"unknown tool: {', '.join(unknown)}. Choose from {', '.join(known)}, or write a folder like ./skills")
 
 
 def fetch(url):
@@ -49,7 +91,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("skills", nargs="*", help="skill ids to install")
     ap.add_argument("--base", default="http://127.0.0.1:8766", help="API base URL")
-    ap.add_argument("--target", default="both", help="claude, codex, both, or a dir")
+    ap.add_argument("--target",
+                    help="one or more of " + ", ".join(TOOLS) + ", separated by commas, or a folder like ./skills")
     ap.add_argument("--all", action="store_true", help="install every skill")
     ap.add_argument("--category", help="install every skill in a category")
     ap.add_argument("--query", help="install every skill matching a search term")
@@ -77,7 +120,7 @@ def main():
     if not ids:
         ap.error("name at least one skill, or use --all / --category / --query")
 
-    dirs = TARGETS.get(args.target) or [Path(args.target).expanduser()]
+    dirs = folders(args.target)
     known = {s["id"] for s in catalog} if not args.skills else None
     for sid in ids:
         if known is not None and sid not in known:

@@ -1,5 +1,7 @@
 # API
 
+The **API** page of the app has ready examples for your own secrets, and a text for the instructions of an AI agent.
+
 The app answers on `http://127.0.0.1:8766`. The complete description for tools, with all fields, is at `/openapi.json`.
 
 ## Access
@@ -7,11 +9,11 @@ The app answers on `http://127.0.0.1:8766`. The complete description for tools, 
 | Vault | What a script needs |
 |---|---|
 | No master password | Nothing. Every program under your account has full access |
-| Master password set | A token from the **Protection** page, sent as `Authorization: Bearer swt_...` |
+| Master password set | A token from the **API** page, sent as `Authorization: Bearer swt_...` |
 
-A token can only read: `GET /api/sections` and `GET /api/secret`. Everything else needs the browser session you get by entering the password.
+A token can read (`GET /api/sections`, `GET /api/secret`, `GET /api/section`) in the sections you chose. If you allowed it to save, it can also use `POST /api/secret` there. After its end date it stops working. Everything else needs the browser session you get by entering the password.
 
-Open to every program on this computer, also while the vault is locked: `GET /api/status`, `GET /api/brands`, `POST /api/lock`, and reading the skills catalog (`GET /api/skills` and below). None of them returns anything from the vault.
+Open to every program on this computer, also while the vault is locked: `GET /api/status`, `GET /api/brands`, `POST /api/lock`, `POST /api/unlock` and `POST /api/recover` (with the password or the recovery key), and reading the skills catalog (`GET /api/skills` and below). None of them returns a secret from the vault.
 
 ## Read
 
@@ -21,14 +23,18 @@ curl -s -H "Authorization: Bearer $SECRETS_TOKEN" http://127.0.0.1:8766/api/sect
 
 curl -s -H "Authorization: Bearer $SECRETS_TOKEN" "http://127.0.0.1:8766/api/secret?section=github&key=token"
 # {"value": "..."}
+
+curl -s -H "Authorization: Bearer $SECRETS_TOKEN" "http://127.0.0.1:8766/api/section?section=github"
+# {"token": "...", "webhook_secret": "..."}
 ```
 
-If the section is marked "ask me first", the second call waits up to 60 seconds for your answer.
+If the section is marked "ask me first", a request for its values waits up to 60 seconds for your answer. A whole section is one question. If you choose to have your answer remembered, it counts for the whole section, separately for reading and saving.
 
 ## Change
 
 ```bash
 curl -s -X POST http://127.0.0.1:8766/api/secret -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $SECRETS_TOKEN" \
   -d '{"section": "github", "key": "token", "value": "..."}'
 ```
 
@@ -40,6 +46,10 @@ curl -s -X POST http://127.0.0.1:8766/api/secret -H "Content-Type: application/j
 | `DELETE /api/section?section=` | Delete a section |
 | `GET /api/meta`, `PUT /api/meta/key`, `PUT /api/meta/section`, `PUT /api/meta/prefs` | Expiry dates, appearance, "ask me first" and preferences |
 | `POST /api/import/preview`, `POST /api/import` | Import a file |
+| `POST /api/tokens` | Create a token: `name`, `sections` (`["*"]` for all), and if you like `expires` (last day, `YYYY-MM-DD`) and `write` |
+| `GET /api/tokens`, `DELETE /api/tokens/{id}` | Tokens with their last use and `unusual`; delete one |
+| `POST /api/recovery` | Make a recovery key: `password` |
+| `POST /api/recover` | Set a new password with it: `recovery`, `password` |
 | `GET /api/export?section=` | One section as `.env` |
 | `GET /api/backups`, `POST /api/backups/{id}/restore` | Earlier versions |
 | `GET /api/backup` | The vault file |
@@ -53,9 +63,10 @@ curl -s -X POST http://127.0.0.1:8766/api/secret -H "Content-Type: application/j
 | Code | Meaning |
 |---|---|
 | 400, 422 | Something in the request is not valid; `detail` says what |
-| 401 | A token or session is missing or wrong |
-| 403 | The token may not read this section, you refused, or the request came from another website |
+| 401 | A token or session is missing, wrong or no longer valid |
+| 403 | The token may not use this section, may only read or may not do this at all, you refused, or the request came from another website |
 | 404 | No such section, key, version or skill |
-| 409 | Not possible right now: this needs a master password first, or it exists already |
+| 409 | Not possible right now: this needs a master password first, or the name exists already |
 | 413 | The file is too large |
 | 423 | The vault is locked; enter the password in the browser |
+| 507 | The files cannot be read or saved, for example because the disk is full |

@@ -2,7 +2,7 @@
 
 ## What this app is for
 
-Many tools need an API key or a token. People often keep them in chats, notes or config files, where they leak. This app keeps them in one vault on your computer, shows them only when you ask, and gives your scripts and AI tools only what you allow.
+Many tools need an API key or a token. People often keep them in chats, notes or config files, where they leak. This app keeps them in one vault on your computer and hands them out through a local API: each script or AI agent gets only what you allow.
 
 It is made for one person on one computer. For a team, or for passwords you need on your phone, use a password manager.
 
@@ -44,15 +44,19 @@ Delete the export afterwards. Anyone who has the file can read it.
 
 ## Protect the vault
 
-Open **Protection** and set a master password. Write it down first: nobody can recover it.
+Open **Protection** and set a master password. Write it down first.
+
+The app also makes a **recovery key**. Print it and keep it away from the computer. If you forget the password, choose **Forgot password?** where the app asks for it, and type the key. You set a new password and get a new recovery key, because each one works once. You can make a new key at any time; the earlier one then stops working. Without the password and the key nobody can open the vault.
 
 From then on you enter the password after each start, and scripts need a token:
 
-1. Under **Tokens for tools**, enter a name and choose the sections it may read.
+1. Open **API**. Under **Tokens for tools**, enter a name, choose the sections it may read and how long it works. Tick **May also save values in these sections** only for a tool that has to change them.
 2. Copy the token. It is shown only once.
 3. Give it to the tool as `SECRETS_TOKEN`.
 
-To be asked before a value is handed out, open the section, choose **Appearance** and tick **Ask me before a tool reads this section**. Keep the page open, as the question appears there. You choose whether your answer counts only this time, for 15 minutes, for an hour, or until you lock the vault. Questions are off for every section until you turn them on.
+The list shows when each token was last used. The app reminds you before a token ends, and warns you when a token sends far more requests in a day than ever before: more than 20, and more than three times its busiest earlier day. A whole section counts as one request.
+
+To be asked before a value is handed out, open the section, choose **Appearance** and tick **Ask me before a tool uses this section**. Keep the page open, as the question appears there. You choose whether your answer counts only this time, for 15 minutes, for an hour, or until you lock the vault. An answer that is remembered counts for the whole section, separately for reading and saving. Questions are off for every section until you turn them on.
 
 **Activity** lists the newest events: what was read, changed or refused, and by whom.
 
@@ -64,37 +68,29 @@ To be asked before a value is handed out, open the section, choose **Appearance*
 export SECRETS_TOKEN=swt_...
 secret list
 secret run TOKEN=github.token -- sh -c 'curl -H "Authorization: Bearer $TOKEN" https://api.github.com/user'
+secret run --section github -- ./deploy.sh
 secret run --file KEY=server.ssh_key -- sh -c 'ssh -i "$KEY" me@server'
 secret exec API_KEY=openai.api_key -- some-interactive-program
+secret set github.token < new-token.txt
 ```
+
+`--section` passes a whole section in one request. The names are made from section and key: `github.token` becomes `GITHUB_TOKEN`. `set` saves a value and needs a token that may save.
 
 `--file` writes the value to a temporary file for tools that expect one. `exec` is for interactive programs and hides nothing.
 
 If you started from the source code, use `.venv/bin/python -m secrets_webui.cli` instead of `secret`.
 
-## Connect an AI tool
+## Connect an AI agent
 
-`secrets-webui-mcp` is an MCP server. It offers two tools: list the names, and run a command with secrets. The AI tool never receives a value, and values are hidden in what the command prints.
+Open **API > For AI agents**, copy the text and paste it into the instructions of your agent, for example `AGENTS.md` or `CLAUDE.md`. It tells the agent where the secrets are and to use them through `secret run`, so that values stay out of its output. Create a token for the agent and start it with that token in `SECRETS_TOKEN`.
 
-Claude Code:
-
-```bash
-claude mcp add secrets -e SECRETS_TOKEN=swt_... -- secrets-webui-mcp
-```
-
-Codex, in `~/.codex/config.toml`:
-
-```toml
-[mcp_servers.secrets]
-command = "secrets-webui-mcp"
-env = { SECRETS_TOKEN = "swt_..." }
-```
-
-The AI tool chooses the command, so it could still send a value somewhere. Give it only the sections it needs.
+The agent chooses the command, so it could still send a value somewhere. Give it only the sections it needs, and use "ask me first" for the sensitive ones.
 
 ## Skills
 
-A skill is a folder with instructions that Claude Code or Codex can follow. Because the tool acts on those instructions, a bad skill can do harm.
+The Skills page is optional. Turn it on under **Protection > Preferences**.
+
+A skill is a folder with instructions that an AI tool can follow. The app can install skills into Claude Code, Codex, Hermes, OpenCode, Gemini CLI, GitHub Copilot and Cursor. Because the tool acts on those instructions, a bad skill can do harm.
 
 1. Open **Skills**, then **Add skills**. Paste a link to a git repository or to one folder in it, or choose a `.zip`, `.skill` or `SKILL.md` file. Nothing is preset.
 2. Check the mark on each skill:
@@ -107,6 +103,8 @@ A skill is a folder with instructions that Claude Code or Codex can follow. Beca
 
 3. Open **View details** to read the skill and the findings.
 4. Select skills, choose where to install them, then **Import**. Start a new session in your tool.
+
+OpenCode, Gemini CLI, GitHub Copilot and Cursor can also read the folder `~/.agents/skills` that Codex uses. If a skill shows up twice there, install it in one place only.
 
 A blocked skill can only be installed after you tick the box saying that you reviewed the findings. Some useful skills are blocked because they describe attacks or installers, so read before you decide.
 
@@ -133,11 +131,13 @@ Set these as environment variables before you start the app.
 | `SECRETS_HOST` | `127.0.0.1` | Address to listen on. Leave it unless you know why |
 | `ALLOWED_HOSTS` | empty | Extra host names to accept, separated by commas |
 | `SECRETS_BACKUPS` | `20` | Previous versions to keep; `0` turns backups off |
+| `SKILLS_TOOLS` | all | Tools to offer on the Skills page, for example `claude,codex` |
+| `SKILLS_CLAUDE_DIR`, `SKILLS_CODEX_DIR`, `SKILLS_HERMES_DIR` and so on | the usual folder of each tool | Where to install its skills. Codex: `~/.codex/skills` if it exists, otherwise `~/.agents/skills` |
 | `SKILLS_DATA_DIR` | `~/.secrets/skills`, or `data` in the source folder if it exists | Skills you added |
 
-For `secret` and `secrets-webui-mcp`: `SECRETS_TOKEN`, and `SECRETS_URL` if the app uses another address.
+For `secret`: `SECRETS_TOKEN`, and `SECRETS_URL` if the app uses another address.
 
-**Preferences** on the Protection page set how long an approval lasts, when copied and shown values disappear, how early you are reminded, and how many earlier versions are kept.
+**Preferences** on the Protection page set how long an approval lasts, when copied and shown values disappear, how early you are reminded, how many earlier versions are kept, and whether the Skills page is shown.
 
 ## The API
 
@@ -149,7 +149,7 @@ Before every change to a secret the app saves the previous version in `~/.secret
 
 - **Go back:** open **Protection > Backups**. Each version shows which names differ from now. Choose **Restore**. The current version is kept as a backup, so you can undo it.
 - **Second place:** these backups are on the same disk as the vault. Choose **Download a copy** now and then and keep the file elsewhere, for example on a USB drive. Set a master password first, so the copy is encrypted.
-- **Use a downloaded copy:** stop the app, save the file as `~/.secrets/secrets.enc` (or `secrets.md` if it was not encrypted) and start the app. An encrypted copy opens with the password that was set when you downloaded it.
+- **Use a downloaded copy:** stop the app, save the file as `~/.secrets/secrets.enc` (or `secrets.md` if it was not encrypted) and start the app. An encrypted copy opens with the password or the recovery key that was valid when you downloaded it.
 
 To remove a deleted secret completely, also delete the backups that contain it.
 
@@ -173,8 +173,8 @@ Stop the app, then run `pipx reinstall secrets-webui`, or `git pull` and `./run.
 
 **My comments in `secrets.md` are gone.** The app rewrites the file when it saves and keeps only sections, keys and values. The previous version is in `backups`.
 
-**I forgot the master password.** The vault cannot be opened. You can only start again: move `~/.secrets` away and add your secrets anew.
+**I forgot the master password.** Use your recovery key: choose **Forgot password?** where the app asks for the password. Without a key the vault cannot be opened. You can only start again: move `~/.secrets` away and add your secrets anew.
 
 ## Remove the app
 
-Run `pipx uninstall secrets-webui`, or delete the app folder. Your secrets stay in `~/.secrets` until you delete that folder too. Imported skills stay in `~/.claude/skills` and `~/.codex/skills`.
+Run `pipx uninstall secrets-webui`, or delete the app folder. Your secrets stay in `~/.secrets` until you delete that folder too. Imported skills stay in the folders of your tools, for example `~/.claude/skills`.

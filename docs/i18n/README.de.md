@@ -11,7 +11,7 @@
 
 [English](../../README.md) · **Deutsch** · [简体中文](README.zh.md) · [Українська](README.uk.md) · [Polski](README.pl.md) · [Français](README.fr.md) · [Español](README.es.md)
 
-Bewahrt Ihre API-Schlüssel, Tokens und Passwörter in einem verschlüsselten Tresor auf Ihrem eigenen Rechner auf. Skripte und KI-Werkzeuge bekommen nur, was Sie erlauben.
+Eine lokale Secrets-API für Ihre Skripte und KI-Agenten. Schlüssel, Tokens und Passwörter bleiben in einem verschlüsselten Tresor auf Ihrem Rechner, und jedes Werkzeug bekommt nur, was Sie erlauben.
 
 ![Schlüssel suchen und kopieren, Hauptpasswort setzen, Token erstellen und die Rückfrage eines Werkzeugs beantworten](../../docs/images/demo.gif)
 
@@ -19,22 +19,22 @@ Bewahrt Ihre API-Schlüssel, Tokens und Passwörter in einem verschlüsselten Tr
 
 <table>
 <tr>
-<td width="33%" valign="top"><img src="../../docs/images/icons/lock.svg" width="22" alt=""><br><b>Verschlüsselung</b><br>Ein Hauptpasswort verschlüsselt den Tresor mit AES-256. Freiwillig, aber empfohlen.</td>
-<td width="33%" valign="top"><img src="../../docs/images/icons/shield.svg" width="22" alt=""><br><b>Ein Token pro Werkzeug</b><br>Jedes Skript oder KI-Werkzeug bekommt ein eigenes Token und liest nur die gewählten Abschnitte.</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/code.svg" width="22" alt=""><br><b>Eine lokale API</b><br>Eine Anfrage liefert einen Wert oder einen ganzen Abschnitt, für jede Sprache, jedes Werkzeug und jeden Agenten. Ein Befehl hält Werte aus der Ausgabe heraus.</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/shield.svg" width="22" alt=""><br><b>Ein Token pro Werkzeug</b><br>Jedes Skript und jeder KI-Agent bekommt ein eigenes Token für die gewählten Abschnitte. Es kann von selbst ablaufen und speichert Werte nur, wenn Sie es erlauben.</td>
 <td width="33%" valign="top"><img src="../../docs/images/icons/bell.svg" width="22" alt=""><br><b>Erst fragen</b><br>Bei heiklen Abschnitten fragt der Browser, bevor ein Werkzeug den Wert bekommt.</td>
 </tr>
 <tr>
+<td width="33%" valign="top"><img src="../../docs/images/icons/lock.svg" width="22" alt=""><br><b>Verschlüsselung</b><br>Ein Hauptpasswort verschlüsselt den Tresor mit AES-256. Ein Wiederherstellungsschlüssel auf Papier hilft, wenn Sie es vergessen.</td>
 <td width="33%" valign="top"><img src="../../docs/images/icons/eye.svg" width="22" alt=""><br><b>Protokoll</b><br>Wer wann was gelesen hat. Niemals die Werte.</td>
 <td width="33%" valign="top"><img src="../../docs/images/icons/clock.svg" width="22" alt=""><br><b>Ablaufdaten</b><br>Eine Erinnerung 14 Tage bevor ein Schlüssel abläuft.</td>
-<td width="33%" valign="top"><img src="../../docs/images/icons/refresh.svg" width="22" alt=""><br><b>Sicherungen</b><br>Die letzten 20 Versionen bleiben erhalten. Wiederherstellen mit einem Klick.</td>
 </tr>
 <tr>
+<td width="33%" valign="top"><img src="../../docs/images/icons/refresh.svg" width="22" alt=""><br><b>Sicherungen</b><br>Die letzten 20 Versionen bleiben erhalten. Wiederherstellen mit einem Klick.</td>
 <td width="33%" valign="top"><img src="../../docs/images/icons/import.svg" width="22" alt=""><br><b>Import und Export</b><br>Aus <code>.env</code>, Bitwarden und 1Password. Jeder Abschnitt wieder als <code>.env</code>.</td>
 <td width="33%" valign="top"><img src="../../docs/images/icons/palette.svg" width="22" alt=""><br><b>Eigene Ordnung</b><br>Kategorien, Farben und Symbole nach Wunsch.</td>
-<td width="33%" valign="top"><img src="../../docs/images/icons/code.svg" width="22" alt=""><br><b>Kommandozeile und MCP</b><br>Ein Secret in einem Befehl verwenden, ohne es zu sehen, auch aus KI-Werkzeugen.</td>
 </tr>
 <tr>
-<td width="33%" valign="top"><img src="../../docs/images/icons/book.svg" width="22" alt=""><br><b>Skills</b><br>Skills für Claude Code und Codex per Link oder Datei hinzufügen. Jeder wird zuerst auf Risiken geprüft.</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/book.svg" width="22" alt=""><br><b>Skills</b><br>Auf Wunsch: Skills für Claude Code, Codex, Hermes und andere KI-Werkzeuge hinzufügen. Jeder wird zuerst auf Risiken geprüft.</td>
 <td width="33%" valign="top"><img src="../../docs/images/icons/globe.svg" width="22" alt=""><br><b>Sieben Sprachen</b><br>Englisch, Deutsch, Chinesisch, Ukrainisch, Polnisch, Französisch und Spanisch.</td>
 <td width="33%" valign="top"><img src="../../docs/images/icons/user.svg" width="22" alt=""><br><b>Privat</b><br>Kein Konto, kein Tracking. Online geht die App nur, wenn Sie Skills über einen Link hinzufügen oder aktualisieren.</td>
 </tr>
@@ -59,7 +59,7 @@ git clone https://github.com/vasylm1/secrets-webui.git && cd secrets-webui
 ```
 
 ```bash
-mkdir -p ~/.secrets ~/.claude/skills ~/.codex/skills data
+mkdir -p ~/.secrets ~/.claude/skills ~/.agents/skills data
 HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose up --build
 ```
 
@@ -74,7 +74,7 @@ secrets-webui --demo
 ## Verwendung
 
 1. Öffnen Sie **Secret hinzufügen oder ändern** und geben Sie Abschnitt (`github`), Schlüssel (`token`) und Wert ein. Oder wählen Sie **Aus Datei importieren**.
-2. Setzen Sie unter **Schutz** ein Hauptpasswort und erstellen Sie für jedes Werkzeug ein Token.
+2. Setzen Sie unter **Schutz** ein Hauptpasswort und erstellen Sie auf der Seite **API** für jedes Werkzeug ein Token.
 3. Lesen Sie Secrets in Ihren Skripten. Der Wert geht an den Befehl und wird in dessen Ausgabe verborgen:
 
 ```bash
@@ -83,10 +83,10 @@ secret list
 secret run TOKEN=github.token -- sh -c 'curl -H "Authorization: Bearer $TOKEN" https://api.github.com/user'
 ```
 
-KI-Werkzeuge nutzen dasselbe Token über MCP. Sie sehen die Namen, nie die Werte:
+Oder fragen Sie die API direkt. Die Seite **API** zeigt fertige Beispiele für Ihre eigenen Secrets in curl, Python, JavaScript und n8n und einen Text für die Anweisungen eines KI-Agenten:
 
 ```bash
-claude mcp add secrets -e SECRETS_TOKEN=swt_... -- secrets-webui-mcp
+curl -s -H "Authorization: Bearer $SECRETS_TOKEN" "http://127.0.0.1:8766/api/secret?section=github&key=token"
 ```
 
 Schritt-für-Schritt-Hilfe, Einstellungen und häufige Fragen: [Benutzerhandbuch](../../docs/USER_GUIDE.md) (Englisch).
@@ -94,7 +94,7 @@ Schritt-für-Schritt-Hilfe, Einstellungen und häufige Fragen: [Benutzerhandbuch
 ## Sicherheit
 
 - **Ohne Hauptpasswort ist der Tresor eine Klartextdatei.** Jedes Programm unter Ihrem Konto kann sie lesen. Tokens und Rückfragen funktionieren nur mit Passwort.
-- **Ein vergessenes Passwort kann niemand wiederherstellen.**
+- **Wenn Sie Passwort und Wiederherstellungsschlüssel verlieren, kann niemand den Tresor öffnen.**
 - **Der Befehl entscheidet, was mit dem Wert geschieht.** Eine verborgene Ausgabe hindert ihn nicht daran, den Wert zu versenden. Erlauben Sie nur, was Sie für vertrauenswürdig halten.
 - **Lassen Sie die App auf Ihrem Rechner.** Sie ist nicht für den Zugriff aus einem Netzwerk gedacht.
 - **Die Skill-Prüfung sucht nach Mustern.** Sie beweist nicht, dass ein Skill sicher ist.

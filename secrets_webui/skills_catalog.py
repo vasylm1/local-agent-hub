@@ -43,7 +43,7 @@ LINK = re.compile(
 
 class Catalog:
     def __init__(self, folder, targets, read_secret=None):
-        """targets: {key: {"label", "dir"}}. read_secret(section, key) gives the token of a private source."""
+        """targets: {key: {"label", "dir", "found"}}. read_secret(section, key) gives the token of a private source."""
         self.folder = Path(folder)
         self.targets = targets
         self.read_secret = read_secret
@@ -127,6 +127,7 @@ class Catalog:
         return {key: {
             "label": t["label"],
             "dir": str(t["dir"]),
+            "found": t.get("found", True),
             "installed": [i for i in ids if (t["dir"] / i / "SKILL.md").exists()],
             "managed": [i for i in managed.get(key, {}) if (t["dir"] / i).exists()],
         } for key, t in self.targets.items()}
@@ -563,18 +564,23 @@ def _frontmatter(text):
 
 
 def _name_clash(base, sid, name):
-    """Folder in base (other than sid) that already provides a skill called name."""
+    """Folder in base (other than sid) that already provides a skill called name.
+
+    Some tools sort skills into category folders, so folders without a skill of
+    their own are searched one level deeper.
+    """
     wanted = name.strip().lower()
-    for folder in [*base.glob("*"), *(base / ".system").glob("*")]:
-        manifest = folder / "SKILL.md"
-        if folder.name in (sid, ".system") or not manifest.is_file():
+    for manifest in [*base.glob("*/SKILL.md"), *base.glob("*/*/SKILL.md")]:
+        folder = manifest.parent
+        nested = folder.parent != base and (folder.parent / "SKILL.md").exists()  # belongs to that skill
+        if folder == base / sid or nested or not manifest.is_file():
             continue
         try:
             head = manifest.read_text(errors="replace")[:4000]
         except OSError:
             continue
         if _frontmatter(head).get("name", "").strip().lower() == wanted:
-            return folder.name
+            return folder.relative_to(base).as_posix()
     return None
 
 

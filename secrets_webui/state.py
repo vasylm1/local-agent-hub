@@ -4,7 +4,7 @@
 import os
 from pathlib import Path
 
-from . import access, skills_catalog, vault
+from . import access, skills_catalog, skills_install, vault
 
 SECRETS_DIR = Path(os.environ.get("SECRETS_DIR", "~/.secrets")).expanduser()
 
@@ -18,9 +18,5 @@ def _skills_dir():
 
 store = vault.Vault(SECRETS_DIR, keep=int(os.environ.get("SECRETS_BACKUPS", "20")))
 gate = access.Gate()
-# Where each tool looks for skills. Both VS Code extensions read these.
-catalog = skills_catalog.Catalog(
-    _skills_dir(),
-    {"claude": {"label": "Claude Code", "dir": Path(os.environ.get("SKILLS_CLAUDE_DIR", Path.home() / ".claude" / "skills"))},
-     "codex": {"label": "Codex", "dir": Path(os.environ.get("SKILLS_CODEX_DIR", Path.home() / ".codex" / "skills"))}},
-    read_secret=lambda section, key: store.read("this app", section, key))
+catalog = skills_catalog.Catalog(_skills_dir(), skills_install.tools(),
+                                 read_secret=lambda section, key: store.read("this app", section, key))

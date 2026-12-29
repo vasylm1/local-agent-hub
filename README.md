@@ -11,7 +11,7 @@
 
 **English** · [Deutsch](docs/i18n/README.de.md) · [简体中文](docs/i18n/README.zh.md) · [Українська](docs/i18n/README.uk.md) · [Polski](docs/i18n/README.pl.md) · [Français](docs/i18n/README.fr.md) · [Español](docs/i18n/README.es.md)
 
-Keeps your API keys, tokens and passwords in one encrypted vault on your own computer. Your scripts and AI tools get only what you allow.
+A local secrets API for your scripts and AI agents. Keys, tokens and passwords stay in an encrypted vault on your computer, and each tool gets only what you allow.
 
 ![Search for a key, copy it, set a master password, create a token and answer a question from a tool](docs/images/demo.gif)
 
@@ -19,22 +19,22 @@ Keeps your API keys, tokens and passwords in one encrypted vault on your own com
 
 <table>
 <tr>
-<td width="33%" valign="top"><img src="docs/images/icons/lock.svg" width="22" alt=""><br><b>Encryption</b><br>A master password encrypts the vault with AES-256. Optional, and recommended.</td>
-<td width="33%" valign="top"><img src="docs/images/icons/shield.svg" width="22" alt=""><br><b>A token per tool</b><br>Each script or AI tool gets its own token and reads only the sections you choose.</td>
+<td width="33%" valign="top"><img src="docs/images/icons/code.svg" width="22" alt=""><br><b>A local API</b><br>One request returns a value or a whole section, from any language, tool or agent. A command keeps values out of the output.</td>
+<td width="33%" valign="top"><img src="docs/images/icons/shield.svg" width="22" alt=""><br><b>A token per tool</b><br>Each script or AI agent gets its own token for the sections you choose. It can end by itself, and it saves values only if you allow it.</td>
 <td width="33%" valign="top"><img src="docs/images/icons/bell.svg" width="22" alt=""><br><b>Ask me first</b><br>For sensitive sections the browser asks you before a tool gets the value.</td>
 </tr>
 <tr>
+<td width="33%" valign="top"><img src="docs/images/icons/lock.svg" width="22" alt=""><br><b>Encryption</b><br>A master password encrypts the vault with AES-256. A recovery key on paper helps if you forget it.</td>
 <td width="33%" valign="top"><img src="docs/images/icons/eye.svg" width="22" alt=""><br><b>Activity log</b><br>Who read what, and when. Never the values.</td>
 <td width="33%" valign="top"><img src="docs/images/icons/clock.svg" width="22" alt=""><br><b>Expiry dates</b><br>A reminder 14 days before a key runs out.</td>
-<td width="33%" valign="top"><img src="docs/images/icons/refresh.svg" width="22" alt=""><br><b>Backups</b><br>The previous 20 versions are kept. Restore one with a click.</td>
 </tr>
 <tr>
+<td width="33%" valign="top"><img src="docs/images/icons/refresh.svg" width="22" alt=""><br><b>Backups</b><br>The previous 20 versions are kept. Restore one with a click.</td>
 <td width="33%" valign="top"><img src="docs/images/icons/import.svg" width="22" alt=""><br><b>Import and export</b><br>From <code>.env</code>, Bitwarden and 1Password. Any section back to <code>.env</code>.</td>
 <td width="33%" valign="top"><img src="docs/images/icons/palette.svg" width="22" alt=""><br><b>Your own order</b><br>Categories, colours and icons as you like them.</td>
-<td width="33%" valign="top"><img src="docs/images/icons/code.svg" width="22" alt=""><br><b>Command line and MCP</b><br>Use a secret in a command without seeing it, also from AI tools.</td>
 </tr>
 <tr>
-<td width="33%" valign="top"><img src="docs/images/icons/book.svg" width="22" alt=""><br><b>Skills</b><br>Add skills for Claude Code and Codex from a link or a file. Each one is scanned for risks first.</td>
+<td width="33%" valign="top"><img src="docs/images/icons/book.svg" width="22" alt=""><br><b>Skills</b><br>Optional: add skills to Claude Code, Codex, Hermes and other AI tools. Each one is scanned for risks first.</td>
 <td width="33%" valign="top"><img src="docs/images/icons/globe.svg" width="22" alt=""><br><b>Seven languages</b><br>English, German, Chinese, Ukrainian, Polish, French and Spanish.</td>
 <td width="33%" valign="top"><img src="docs/images/icons/user.svg" width="22" alt=""><br><b>Private</b><br>No account and no tracking. It goes online only when you add or update skills from a link.</td>
 </tr>
@@ -59,7 +59,7 @@ git clone https://github.com/vasylm1/secrets-webui.git && cd secrets-webui
 ```
 
 ```bash
-mkdir -p ~/.secrets ~/.claude/skills ~/.codex/skills data
+mkdir -p ~/.secrets ~/.claude/skills ~/.agents/skills data
 HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose up --build
 ```
 
@@ -74,7 +74,7 @@ secrets-webui --demo
 ## Use
 
 1. Open **Add or update a secret** and enter a section (`github`), a key (`token`) and the value. Or choose **Import from a file**.
-2. Set a master password under **Protection**, then create a token for each tool.
+2. Set a master password under **Protection**, then create a token for each tool on the **API** page.
 3. Read secrets in your scripts. The value goes to the command and is hidden in its output:
 
 ```bash
@@ -83,10 +83,10 @@ secret list
 secret run TOKEN=github.token -- sh -c 'curl -H "Authorization: Bearer $TOKEN" https://api.github.com/user'
 ```
 
-AI tools use the same token through MCP. They see the names, never the values:
+Or ask the API directly. The **API** page has ready examples for your own secrets in curl, Python, JavaScript and n8n, and a text to paste into the instructions of an AI agent:
 
 ```bash
-claude mcp add secrets -e SECRETS_TOKEN=swt_... -- secrets-webui-mcp
+curl -s -H "Authorization: Bearer $SECRETS_TOKEN" "http://127.0.0.1:8766/api/secret?section=github&key=token"
 ```
 
 Step by step help, settings and answers to common questions: [User guide](docs/USER_GUIDE.md) (English).
@@ -94,7 +94,7 @@ Step by step help, settings and answers to common questions: [User guide](docs/U
 ## Security
 
 - **Without a master password the vault is a plain text file.** Any program under your account can read it. Tokens and questions work only with a password.
-- **Nobody can recover a forgotten password.**
+- **If you lose both the password and the recovery key, nobody can open the vault.**
 - **A command decides what happens with a value.** Hidden output does not stop a command from sending the value somewhere. Allow only what you trust.
 - **Keep it on your computer.** The app is not made to be reachable from a network.
 - **The skill scan searches for patterns.** It does not prove that a skill is safe.

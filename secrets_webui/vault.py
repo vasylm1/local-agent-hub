@@ -64,13 +64,25 @@ class Vault:
         self.log.add(who, "read", f"{section}.{key}")
         return value
 
-    def set(self, who, section, key, value):
-        section, key = section.strip(), key.strip()
+    def read_section(self, who, section):
+        """{key: value} of one section, logged as one read."""
+        values = self._section(section)
+        self.log.add(who, "read", section)
+        return values
+
+    @staticmethod
+    def check(section, key, value):
+        """True, or an error that says why this can't be saved."""
         if not secretstore.valid_section(section):
             raise Refused(SECTION_MSG)
         if not secretstore.valid_key(key):
             raise Refused(KEY_MSG)
-        f"{section}{key}{value}".encode("utf-8")  # raises before anything is touched
+        f"{section}{key}{value}".encode("utf-8")
+        return True
+
+    def set(self, who, section, key, value):
+        section, key = section.strip(), key.strip()
+        self.check(section, key, value)
         with self._change(who, "saved", f"{section}.{key}") as content:
             content["secrets"].setdefault(section, {})[key] = value
 
@@ -87,9 +99,7 @@ class Vault:
 
     def export(self, who, section):
         """{key: value} of one section."""
-        values = self._content()["secrets"].get(section)
-        if values is None:
-            raise NotFound
+        values = self._section(section)
         self.log.add(who, "exported", section)
         return values
 
@@ -146,35 +156,47 @@ class Vault:
             content["meta"]["ask"] = sorted(others | ({section} if on else set()))
 
     def set_preferences(self, who, **choices):
-        with self._change(who, "preferences", ", ".join(f"{k}: {v}" for k, v in choices.items())) as content:
+        with self._change(who, "preferences", ", ".join(f"{k}: {json.dumps(v)}" for k, v in choices.items())) as content:
             content["meta"].setdefault("prefs", {}).update(choices)
 
     # -------------------------------------------------------------- tokens
 
     def tokens(self):
-        return [{k: t[k] for k in ("id", "name", "sections", "created")} for t in self._content()["meta"].get("tokens", [])]
+        """What is known about each token, with its last and any unusual use. Never the token itself."""
+        tokens = [_about(t) for t in self._content()["meta"].get("tokens", [])]
+        use = self.log.use([t["name"] for t in tokens], _today())
+        return [{**t, **use[t["name"]]} for t in tokens]
 
-    def add_token(self, who, name, sections):
-        """(id, token). The token itself is not stored, only its hash."""
+    def add_token(self, who, name, sections, expires=None, write=False):
+        """(id, token). The token itself is not stored, only its hash. It works through the day `expires`."""
         self._need_protection()
         name = name.strip() or "token"
         if name.lower() in RESERVED_NAMES:
             raise Refused("choose another name; the activity log uses this one itself")
+        if expires and expires < _today():
+            raise Refused("the end date is in the past")
         token, number = "swt_" + random.token_urlsafe(32), random.token_hex(6)
         with self._change(who, "token created", name) as content:
-            content["meta"].setdefault("tokens", []).append({
-                "id": number, "name": name, "sections": sorted(set(sections)), "created": time.strftime("%Y-%m-%d"), "hash": _hash(token)})
+            tokens = content["meta"].setdefault("tokens", [])
+            if any(t["name"].lower() == name.lower() for t in tokens):
+                raise Conflict("another token has this name")  # the log tells them apart by name
+            tokens.append({"id": number, "name": name, "sections": sorted(set(sections)), "created": _today(),
+                           "expires": expires, "write": write, "hash": _hash(token)})
         return number, token
 
     def find_token(self, token):
-        """What tokens() says about it, or None."""
+        """What is known about it, or None when it does not exist or has ended."""
         for entry in self._content()["meta"].get("tokens", []):
             if hmac.compare_digest(entry["hash"], _hash(token)):
-                return {k: entry[k] for k in ("id", "name", "sections")}
+                return _about(entry) if _works(entry) else None
         return None
 
+    def has_token(self, number):
+        """Whether the token with this id still exists and has not ended."""
+        return any(t["id"] == number and _works(t) for t in self._content()["meta"].get("tokens", []))
+
     def delete_token(self, who, number):
-        name = next((t["name"] for t in self.tokens() if t["id"] == number), "")
+        name = next((t["name"] for t in self._content()["meta"].get("tokens", []) if t["id"] == number), "")
         with self._change(who, "token deleted", name) as content:
             content["meta"]["tokens"] = [t for t in content["meta"].get("tokens", []) if t["id"] != number]
 
@@ -245,6 +267,13 @@ class Vault:
     def locked(self):
         return self.protected and self._key is None
 
+    @property
+    def recoverable(self):
+        """Whether a recovery key exists."""
+        with contextlib.suppress(*UNREADABLE):
+            return "recovery" in crypto.lock_of(self.sealed.read_bytes())
+        return False
+
     def protect(self, who, password):
         """Encrypt the vault, its backups and its log, then remove the plain files."""
         with self._locked_folder():
@@ -278,15 +307,50 @@ class Vault:
             self._need_protection()
             self._key = self._try(current)
             lock = crypto.lock_key(self._key, new)
-            write_private(self.sealed, crypto.dump(self._key, lock, self._content()))
-            for path in self._backup_files():
-                try:
-                    old = crypto.load(self._key, path.read_bytes()) if path.suffix == ".enc" else None
-                except UNREADABLE:
-                    continue  # damaged, or made with another key
-                if old is not None:
-                    write_private(path, crypto.dump(self._key, lock, old))
+            before = crypto.lock_of(self.sealed.read_bytes())
+            if "recovery" in before:
+                lock["recovery"] = before["recovery"]
+            self._relock(lock)
         self.log.add(who, "password set")
+
+    def add_recovery(self, who, password):
+        """A new recovery key, returned once. An earlier one stops working."""
+        with self._locked_folder():
+            self._need_protection()
+            self._key = self._try(password)
+            code = self._relock(crypto.lock_of(self.sealed.read_bytes()), with_recovery=True)
+        self.log.add(who, "recovery key made")
+        return code
+
+    def recover(self, who, code, new):
+        """Set a new password with the recovery key. Returns the next recovery key, as this one is used up."""
+        with self._locked_folder():
+            self._need_protection()
+            before, self._key = self._key, self._try(code, "recovery")
+            try:
+                code = self._relock(crypto.lock_key(self._key, new), with_recovery=True)
+            except BaseException:
+                self._key = before  # nothing was changed, so a locked vault stays locked
+                raise
+            self._seal_leftovers()
+        self.log.add(who, "recovered")
+        return code
+
+    def _relock(self, lock, with_recovery=False):
+        """Put new locks on the vault and every backup, or on none of them. The vault comes last."""
+        code, files = None, []
+        if with_recovery:
+            code = crypto.new_recovery()
+            lock = {**lock, "recovery": crypto.lock_key(self._key, crypto.recovery_text(code))}
+        for path in self._backup_files():
+            try:
+                old = crypto.load(self._key, path.read_bytes()) if path.suffix == ".enc" else None
+            except UNREADABLE:
+                continue  # damaged, or made with another key
+            if old is not None:
+                files.append((path, crypto.dump(self._key, lock, old)))
+        write_all([*files, (self.sealed, crypto.dump(self._key, lock, self._content()))])
+        return code
 
     def unprotect(self, who, password):
         """Back to plain files. Tokens and questions go, as they need a password."""
@@ -336,16 +400,20 @@ class Vault:
         if not self.protected:
             raise Conflict("set a master password first")
 
-    def _try(self, password):
-        """The data key, or WrongPassword."""
+    def _try(self, typed, what="password"):
+        """The data key, or WrongPassword. What was typed is the password or the recovery key."""
         self._need_protection()
         try:
             raw = self.sealed.read_bytes()
-            key = crypto.unlock_key(crypto.lock_of(raw), password)
+            lock = crypto.lock_of(raw)
+            if what == "recovery":
+                key = crypto.unlock_key(lock["recovery"], crypto.recovery_text(typed))
+            else:
+                key = crypto.unlock_key(lock, typed)
             crypto.load(key, raw)
             return key
         except (WrongPassword, ValueError, KeyError, TypeError):
-            self.log.add("someone", "wrong password")
+            self.log.add("someone", "wrong recovery key" if what == "recovery" else "wrong password")
             raise WrongPassword from None
 
     def _seal_leftovers(self):
@@ -387,6 +455,12 @@ class Vault:
         with contextlib.suppress(FileNotFoundError):
             content["meta"] = json.loads(self.settings.read_text(encoding="utf-8"))
         return content
+
+    def _section(self, section):
+        values = self._content()["secrets"].get(section)
+        if values is None:
+            raise NotFound
+        return values
 
     @staticmethod
     def _find(content, section, key):
@@ -437,6 +511,20 @@ class Vault:
                 os.close(fd)  # also releases the lock
 
 
+def _today():
+    return time.strftime("%Y-%m-%d")
+
+
+def _about(token):
+    """A stored token without its hash. Tokens made before 1.4 have no end date and only read."""
+    return {**{k: token[k] for k in ("id", "name", "sections", "created")},
+            "expires": token.get("expires"), "write": token.get("write", False)}
+
+
+def _works(token):
+    return not token.get("expires") or token["expires"] >= _today()
+
+
 def _hash(token):
     return hashlib.sha256(token.encode("utf-8", "replace")).hexdigest()
 
@@ -465,14 +553,24 @@ def _forget_deleted(content):
 
 def write_private(path, data):
     """Replace path in one step, so a crash leaves either the old or the new file."""
-    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".secrets-", suffix=".tmp")  # mode 600
+    write_all([(path, data)])
+
+
+def write_all(files):
+    """Replace every (path, data). All are on the disk before the first one is replaced, so a full disk changes nothing."""
+    ready = []
     try:
-        with os.fdopen(fd, "wb") as out:
-            out.write(data)
-            out.flush()
-            os.fsync(out.fileno())
-        os.replace(tmp, path)
+        for path, data in files:
+            fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".secrets-", suffix=".tmp")  # mode 600
+            ready.append((tmp, path))
+            with os.fdopen(fd, "wb") as out:
+                out.write(data)
+                out.flush()
+                os.fsync(out.fileno())
+        for tmp, path in ready:
+            os.replace(tmp, path)
     except BaseException:
-        with contextlib.suppress(OSError):
-            os.unlink(tmp)
+        for tmp, _ in ready:
+            with contextlib.suppress(OSError):
+                os.unlink(tmp)
         raise

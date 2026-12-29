@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "secrets-webui"
-description = "A local vault for API keys and passwords, with a web page, a command line tool and an MCP server"
+description = "A local secrets API for your scripts and AI agents, with an encrypted vault and a web page"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "AGPL-3.0-or-later"
@@ -19,7 +19,6 @@ Changelog = "https://github.com/vasylm1/secrets-webui/blob/main/CHANGELOG.md"
 [project.scripts]
 secrets-webui = "secrets_webui.__main__:main"
 secret = "secrets_webui.cli:main"
-secrets-webui-mcp = "secrets_webui.mcp_server:main"
 
 [tool.setuptools]
 packages = ["secrets_webui"]

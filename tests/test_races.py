@@ -149,17 +149,6 @@ def test_restoring_with_backups_off_keeps_the_other_versions(filled):
 # --------------------------------------------------------------- commands
 
 
-def test_a_chatty_background_process_does_not_outlast_the_timeout():
-    out, start = [], time.monotonic()
-    code = tool.run(["sh", "-c", "(for i in $(seq 200); do echo x; sleep 0.1; done) & echo ready"], {}, {}, out.append, out.append, timeout=2)
-    assert code == 0 and "ready" in "".join(out)
-    assert time.monotonic() - start < 9
-    time.sleep(0.3)
-    count = len(out)
-    time.sleep(0.5)
-    assert len(out) == count  # and nothing piles up afterwards
-
-
 def test_an_ignored_hangup_stays_ignored():
     code = ("import signal, os, time\nfrom secrets_webui.client import tidy_stop\nsignal.signal(signal.SIGHUP, signal.SIG_IGN)\n"
             "with tidy_stop():\n    os.kill(os.getpid(), signal.SIGHUP)\n    time.sleep(0.1)\nprint('finished')")

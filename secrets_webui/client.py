@@ -15,6 +15,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+from .transfer import env_names
+
 HIDDEN = "[hidden]"
 WAIT_SECONDS = 75  # longer than the browser question stays open
 
@@ -32,41 +34,68 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 _opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect)
 
 
-def _get(path, **params):
+def _call(path, body=None, **params):
     base = os.environ.get("SECRETS_URL", "http://127.0.0.1:8766").rstrip("/")
     if urllib.parse.urlsplit(base).hostname not in ("127.0.0.1", "localhost", "::1"):
         raise Problem("SECRETS_URL must be a local address")
-    headers = {}
+    headers = {"Content-Type": "application/json"} if body else {}
     if os.environ.get("SECRETS_TOKEN"):
         headers["Authorization"] = "Bearer " + os.environ["SECRETS_TOKEN"]
-    request = urllib.request.Request(f"{base}{path}?{urllib.parse.urlencode(params)}", headers=headers)
+    data = json.dumps(body).encode("utf-8", "surrogatepass") if body else None
+    request = urllib.request.Request(f"{base}{path}?{urllib.parse.urlencode(params)}", data, headers)
     try:
         with _opener.open(request, timeout=WAIT_SECONDS) as res:
             return json.load(res)
     except urllib.error.HTTPError as err:
         try:
             detail = json.load(err)["detail"]
+            if not isinstance(detail, str):  # a list for programs
+                detail = "the app does not accept this name or value"
         except (ValueError, KeyError):
             detail = err.reason
         if err.code == 401:
-            detail = "set SECRETS_TOKEN to a valid token; create one on the Protection page"
+            detail = "set SECRETS_TOKEN to a valid token; create one on the API page"
         raise Problem(detail) from None
     except OSError:
         raise Problem(f"the app is not running at {base}") from None
 
 
 def names():
-    return [f"{section}.{key}" for section, keys in _get("/api/sections").items() for key in keys]
+    return [f"{section}.{key}" for section, keys in _call("/api/sections").items() for key in keys]
 
 
-def value(ref):
+def _parts(ref):
     section, dot, key = ref.partition(".")
     if not (section and dot and key):
         raise Problem(f"'{ref}' should look like section.key")
+    return {"section": section, "key": key}
+
+
+@contextlib.contextmanager
+def _about(ref):
+    """Say which secret or section a problem is about."""
     try:
-        return _get("/api/secret", section=section, key=key)["value"]
+        yield
     except Problem as err:
         raise Problem(f"{ref}: {err}") from None
+
+
+def value(ref):
+    with _about(ref):
+        return _call("/api/secret", **_parts(ref))["value"]
+
+
+def section(name):
+    """{variable: value} of a whole section, in one request. Section github, key token: GITHUB_TOKEN."""
+    with _about(name):
+        values = _call("/api/section", section=name)
+    names = env_names(f"{name}_{key}" for key in values)
+    return dict(zip(names.values(), values.values(), strict=True))
+
+
+def save(ref, text):
+    with _about(ref):
+        _call("/api/secret", {**_parts(ref), "value": text})
 
 
 @contextlib.contextmanager
@@ -86,9 +115,16 @@ def tidy_stop():
 
 
 @contextlib.contextmanager
-def environment(env, files):
+def environment(env, files, sections=()):
     """The process environment plus the secrets. Files are removed at the end."""
-    values = {name: value(ref) for name, ref in {**env, **files}.items()}
+    values = {}
+    for name in sections:
+        found = section(name)
+        if double := values.keys() & found.keys():
+            raise Problem(f"two of the sections make the same variable: {', '.join(sorted(double))}")
+        values.update(found)
+    env = {**dict.fromkeys(values), **env}  # what is named by hand wins
+    values.update({name: value(ref) for name, ref in {**env, **files}.items() if ref})
     if any("\0" in values[name] for name in env):
         raise Problem("a value contains a NUL character and can only be passed as a file")
     with tempfile.TemporaryDirectory(prefix="secret-") as folder:  # mode 700
@@ -135,15 +171,12 @@ class _Pump(threading.Thread):
         super().__init__(daemon=True)
         self.pipe, self.write, self.values = pipe, write, values
         self.waiting_since = None  # set while the command has nothing to say
-        self.given_up = False
         self.start()
 
     def run(self):
         hider, decode = Hider(self.values), codecs.getincrementaldecoder("utf-8")("replace")
         try:
             while chunk := self._read():
-                if self.given_up:
-                    raise OSError
                 self.write(hider.feed(decode.decode(chunk)))
             self.write(hider.feed(decode.decode(b"", True), last=True))
         except (OSError, ValueError):  # nobody reads our output any more
@@ -156,50 +189,40 @@ class _Pump(threading.Thread):
         finally:
             self.waiting_since = None
 
-    def finish(self, deadline=None):
+    def finish(self):
         """Wait until everything is passed on, but not for a background process that keeps the pipe open."""
         while self.is_alive():
             self.join(0.2)
-            since, now = self.waiting_since, time.monotonic()
-            if (since is not None and now - since > 5) or (deadline is not None and now > deadline):
-                self.given_up = True
+            since = self.waiting_since
+            if since is not None and time.monotonic() - since > 5:
                 return
 
 
-def run(command, env, files, write_out, write_err, timeout=None, stdin=None, cwd=None):
+def run(command, env, files, write_out, write_err, sections=()):
     """Run command, passing its output on with the values hidden. Returns the exit code."""
-    with environment(env, files) as (full_env, values):
+    with environment(env, files, sections) as (full_env, values):
         try:
-            proc = subprocess.Popen(command, env=full_env, stdin=stdin, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                    cwd=cwd, start_new_session=timeout is not None)
+            proc = subprocess.Popen(command, env=full_env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         except (OSError, ValueError) as err:
             raise Problem(f"could not start {command[0]}: {getattr(err, 'strerror', None) or err}") from None
         pumps = [_Pump(proc.stdout, write_out, values), _Pump(proc.stderr, write_err, values)]
         try:
-            code = proc.wait(timeout)
-        except subprocess.TimeoutExpired:
-            _end(proc, group=True)
-            raise Problem(f"stopped after {timeout} seconds") from None
+            code = proc.wait()
         except KeyboardInterrupt:
             code = proc.wait()
         except SystemExit:  # we were told to stop, so the command stops too
-            _end(proc, group=timeout is not None)
+            _end(proc)
             raise
-        deadline = None if timeout is None else time.monotonic() + 5
         for pump in pumps:
-            pump.finish(deadline)
+            pump.finish()
         return 128 - code if code < 0 else code  # as a shell reports a command that was killed
 
 
-def _end(proc, group):
-    if group:
-        with contextlib.suppress(OSError):
-            os.killpg(proc.pid, signal.SIGKILL)
-    else:
-        proc.terminate()
-        try:
-            with contextlib.suppress(subprocess.TimeoutExpired):
-                proc.wait(3)
-        finally:  # also when a second signal arrives while we wait
-            proc.kill()
+def _end(proc):
+    proc.terminate()
+    try:
+        with contextlib.suppress(subprocess.TimeoutExpired):
+            proc.wait(3)
+    finally:  # also when a second signal arrives while we wait
+        proc.kill()
     proc.wait()

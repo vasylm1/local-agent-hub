@@ -4,6 +4,10 @@ import datetime
 import io
 import json
 import os
+import re
+import shutil
+import subprocess
+import sys
 import threading
 import urllib.error
 import urllib.request
@@ -11,7 +15,7 @@ import zipfile
 
 import pytest
 
-from server import running_app
+from server import ROOT, running_app
 
 sync_api = pytest.importorskip("playwright.sync_api")
 expect = sync_api.expect
@@ -126,11 +130,11 @@ def test_import_a_skill_and_block_a_bad_one(open_page, app):
 
 @pytest.mark.parametrize("locale", LANGS)
 @pytest.mark.parametrize("width", [375, 1280])
-def test_every_language_fits_the_screen(open_page, locale, width):
+def test_every_language_fits_the_screen(open_page, app, locale, width):
     page = open_page("/", locale, viewport={"width": width, "height": 800})
     expect(page.locator("h1")).to_have_text(LANGS[locale])
-    for path in ("/", "/skills", "/access"):
-        page.goto(page.url.split("/skills")[0].rstrip("/") + path)
+    for path in ("/", "/connect", "/access", "/skills", "/about"):
+        page.goto(app[0] + path)
         expect(page.locator("#langSelect option")).to_have_count(7)
         page.wait_for_load_state("networkidle")
         assert page.evaluate("document.documentElement.scrollWidth - innerWidth") <= 0
@@ -230,21 +234,22 @@ def test_password_token_question_and_lock(open_page, tmp_path):
     with running_app(tmp_path) as (url, _):
         put(url, "bank", "pin", "1234")
         page = open_page("/access", base=url)
-        expect(page.locator("#tokIntro")).to_contain_text("only with a master password")
         page.fill("[name=password]", "a long password")
         page.fill("[name=again]", "a long passwort")
         page.check("[name=noted]")
         page.click("#pwBtn")
         expect(page.locator("#pwErr")).to_have_text("The passwords are not the same.")
         page.fill("[name=again]", "a long password")
+        page.uncheck("#pwForm [name=recovery]")
         page.click("#pwBtn")
         expect(page.locator("#lockBtn")).to_be_visible()
         assert call(url, "GET", "/api/sections")[0] == 401
 
+        page.goto(url + "/connect")
         page.fill("#tokForm [name=name]", "backup job")
         page.locator("#tokForm [value=bank]").check()
         page.click("#tokForm button")
-        token = page.locator(".once").inner_text()
+        token = page.locator("#tokNew .once").inner_text()
         assert call(url, "GET", "/api/secret?section=bank&key=pin", token=token) == (200, {"value": "1234"})
 
         page.goto(url + "/")
@@ -272,10 +277,12 @@ def test_password_token_question_and_lock(open_page, tmp_path):
         assert call(url, "GET", "/api/secret?section=bank&key=pin", token=token)[0] == 423
         page.fill("dialog [name=password]", "a long password")
         page.click("dialog [value=yes]")
-        expect(page.locator("#tokList")).to_contain_text("backup job")
+        expect(page.locator("#log")).to_contain_text("unlocked")
         page.click("#pwOff")
         page.fill("dialog [name=password]", "a long password")
         page.click("dialog [value=yes]")
+        expect(page.locator("#pwState")).to_contain_text("not encrypted")
+        page.goto(url + "/connect")
         expect(page.locator("#tokIntro")).to_contain_text("only with a master password")
         assert call(url, "GET", "/api/secret?section=bank&key=pin")[1] == {"value": "1234"}
 
@@ -427,3 +434,138 @@ def test_a_password_can_be_shown_while_typing(open_page):
     assert page.locator("#pwForm input[type=text]").count() == 3
     page.uncheck("#pwForm [name=show]")
     assert page.locator("#pwForm input[type=password]").count() == 3
+
+
+def test_every_page_has_the_same_menu():
+    menus = set()
+    for page in sorted((ROOT / "secrets_webui" / "static").glob("*.html")):
+        text = page.read_text(encoding="utf-8")
+        assert text.count('aria-current="page"') == 1, page.name
+        links = re.findall(r'<a class="ds-nav.*?</a>', text.replace(' aria-current="page"', "").replace('<span class="ds-nav__count" id="navCount"></span>', ""))
+        menus.add(tuple(links))
+    assert len(menus) == 1 and len(menus.pop()) == 5
+
+
+def protect(page, url, recovery=True):
+    page.goto(url + "/access")
+    page.fill("[name=password]", "a long password")
+    page.fill("[name=again]", "a long password")
+    page.check("[name=noted]")
+    page.set_checked("#pwForm [name=recovery]", recovery)
+    page.click("#pwBtn")
+
+
+def test_the_recovery_key_is_shown_printed_and_used(open_page, tmp_path):
+    with running_app(tmp_path) as (url, _):
+        put(url, "bank", "pin", "1234")
+        page = open_page("/access", base=url)
+        protect(page, url)
+        code = page.locator(".recovery").inner_text()
+        assert re.fullmatch("([A-Z2-7]{4}-){7}[A-Z2-7]{4}", code)
+        expect(page.locator("dialog [value=close]")).to_be_disabled()
+        page.keyboard.press("Escape")
+        expect(page.locator(".recovery")).to_be_visible()  # it cannot be shown again, so it does not close by accident
+        page.evaluate("document.documentElement.dataset.theme = 'dark'")
+        page.emulate_media(media="print")
+        ink = page.locator(".recovery").evaluate("e => [getComputedStyle(e).color, getComputedStyle(e).backgroundColor]")
+        assert ink == ["rgb(0, 0, 0)", "rgb(255, 255, 255)"]  # readable on paper
+        expect(page.locator(".recovery")).to_be_visible()
+        expect(page.locator("#log")).to_be_hidden()
+        expect(page.locator("dialog [value=print]")).to_be_hidden()
+        page.emulate_media(media="screen")
+        page.check("dialog [name=kept]")
+        page.click("dialog [value=close]")
+        expect(page.locator("#recState")).to_have_text("You have a recovery key.")
+
+        page.click("#lockBtn")
+        page.click("dialog [value=forgot]")
+        page.click("dialog [value=no]")  # back to the password
+        page.click("dialog [value=forgot]")
+        page.fill("dialog [name=recovery]", "AAAA-BBBB")
+        page.fill("dialog [name=password]", "a new password")
+        page.fill("dialog [name=again]", "a new passwort")
+        page.click("dialog [value=yes]")
+        expect(page.locator("dialog .ds-error")).to_have_text("The passwords are not the same.")
+        page.fill("dialog [name=again]", "a new password")
+        page.click("dialog [value=yes]")
+        expect(page.locator("dialog .ds-error")).to_have_text("Wrong recovery key.")
+        page.fill("dialog [name=recovery]", code.lower().replace("-", " "))
+        page.click("dialog [value=yes]")
+        assert page.locator(".recovery").inner_text() != code
+        page.check("dialog [name=kept]")
+        page.click("dialog [value=close]")
+        expect(page.locator("#log")).to_contain_text("opened with the recovery key")
+        assert call(url, "POST", "/api/unlock", {"password": "a long password"})[0] == 403
+        assert call(url, "POST", "/api/unlock", {"password": "a new password"})[0] == 200
+
+
+def test_the_examples_work(open_page, tmp_path):
+    """Runs what the page tells people to copy, for a name that needs quoting."""
+    with running_app(tmp_path) as (url, _):
+        put(url, "it's $HOME", "my key", "right value")
+        page = open_page("/connect", base=url)
+
+        def example(way):
+            page.select_option("#exWith", way)
+            return page.locator("#exCode").inner_text()
+
+        def run(command, text=None, **more):
+            env = {**os.environ, "SECRETS_URL": url, **more}
+            return subprocess.run(command, input=text, env=env, cwd=ROOT, capture_output=True, text=True, timeout=30).stdout
+
+        script = tmp_path / "bin"
+        script.mkdir()
+        (script / "secret").write_text(f'#!/bin/sh\nexec "{sys.executable}" -m secrets_webui.cli "$@"\n')
+        (script / "secret").chmod(0o755)
+        path = f"{script}:{os.environ['PATH']}"
+
+        def check(token):
+            assert run(["sh"], example("curl"), SECRETS_TOKEN=token).count("right value") == 2
+            shown = example("secret").replace("./my-script.sh", "sh -c 'printf %s \"$IT_S__HOME_MY_KEY\" | wc -c'")
+            assert run(["sh"], shown, SECRETS_TOKEN=token, PATH=path).split() == ["11", "11"]
+            assert run([sys.executable, "-c", example("Python") + "\nprint(value)"], SECRETS_TOKEN=token) == "right value\n"
+            node = shutil.which("node") or os.environ.get("NODE_PATH_FOR_TESTS")
+            if node:
+                assert run([node, "--input-type=module", "-e", example("JavaScript") + "\nconsole.log(value)"], SECRETS_TOKEN=token) == "right value\n"
+            assert "right value" in run(["sh"], example("n8n").replace("swt_...", token))
+
+        expect(page.locator("#apiState")).to_contain_text("no master password")
+        assert "SECRETS_TOKEN" not in example("curl")
+        check("")
+        protect(page, url, recovery=False)
+        expect(page.locator("#lockBtn")).to_be_visible()
+        page.goto(url + "/connect")
+        expect(page.locator("#apiState")).to_contain_text("encrypted")
+        page.fill("#tokForm [name=name]", "job")
+        page.locator("#tokSections input").nth(1).check()
+        page.select_option("#tokForm [name=days]", "30")
+        page.check("#tokForm [name=write]")
+        page.click("#tokForm button")
+        check(page.locator("#tokNew .once").inner_text())
+        page.reload()
+        for text in ("reads and saves", "valid until", "Last used"):
+            expect(page.locator("#tokList")).to_contain_text(text)
+        assert "Authorization: Bearer" in page.locator("#agText").inner_text()
+
+
+def test_the_skills_page_is_optional(open_page, tmp_path):
+    with running_app(tmp_path) as (url, folder):
+        (folder / "data" / "sources.json").write_text('{"sources": []}')
+        page = open_page("/access", base=url)
+        expect(page.locator("#log")).to_contain_text("Nothing")
+        expect(page.locator(".nav-skills")).to_be_hidden()
+        page.check("[name=skills]")
+        expect(page.locator(".nav-skills")).to_be_visible()
+        page.goto(url + "/")
+        expect(page.locator(".nav-skills")).to_be_visible()
+        page.goto(url + "/access")
+        page.uncheck("[name=skills]")
+        expect(page.locator(".nav-skills")).to_be_hidden()
+
+
+def test_unusual_use_and_ending_tokens_are_shown_on_the_first_page(open_page):
+    page = open_page()
+    soon = (datetime.date.today() + datetime.timedelta(days=2)).isoformat()
+    page.evaluate("""(soon) => { tokens = [{ name: 'robot <b>', unusual: true, expires: soon }, { name: 'quiet', unusual: false, expires: null }]; render(); }""", soon)
+    expect(page.locator("#unusual")).to_contain_text("Unusually many requests today: robot <b>")
+    expect(page.locator("#expiring")).to_contain_text("Token robot <b>: valid until")

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n="nav_api">API</title>
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<link rel="stylesheet" href="/assets/tokens.css">
+<link rel="stylesheet" href="/assets/components.css">
+<link rel="stylesheet" href="/assets/app.css">
+<script src="/assets/i18n.js"></script>
+<script src="/assets/server.js"></script>
+<script src="/assets/app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main" data-i18n="skip">Skip to content</a>
+<div class="ds-shell">
+  <nav class="ds-sidebar" aria-label="Main" data-i18n-aria-label="nav_main">
+    <div class="ds-brand"><span class="ds-brand__mark" data-icon="lock"></span><span><span data-i18n="app_name">Local vault</span><small data-i18n="local_only">127.0.0.1 only</small></span></div>
+    <a class="ds-nav" href="/" data-icon="lock"><span data-i18n="nav_secrets">Secrets</span></a>
+    <a class="ds-nav" href="/connect" aria-current="page" data-icon="code"><span data-i18n="nav_api">API</span></a>
+    <a class="ds-nav" href="/access" data-icon="shield"><span data-i18n="nav_access">Protection</span></a>
+    <a class="ds-nav nav-skills" href="/skills" data-icon="book"><span data-i18n="nav_skills">Skills</span></a>
+    <a class="ds-nav" href="/about" data-icon="info"><span data-i18n="nav_about">About</span></a>
+    <div class="side-foot">
+      <label class="lang" data-icon="globe"><select id="langSelect" aria-label="Language" data-i18n-aria-label="language"></select></label>
+      <button class="ds-nav" id="lockBtn" type="button" data-icon="lock" hidden><span data-i18n="lock_now">Lock</span></button>
+      <button class="ds-nav" id="themeBtn" type="button"></button>
+      <a class="side-note" href="https://github.com/vasylm1/secrets-webui" target="_blank" rel="noreferrer" data-i18n="source_code">Source code (AGPL)</a>
+    </div>
+  </nav>
+
+  <main class="ds-main" id="main">
+    <div class="page">
+      <header class="page-head">
+        <div>
+          <h1 data-i18n="nav_api">API</h1>
+          <p data-i18n="api_intro">Your scripts and AI agents get their secrets here, and only the ones you allow.</p>
+        </div>
+      </header>
+
+      <div class="parts">
+      <div class="stack">
+      <section class="ds-card part" aria-labelledby="addrHead">
+        <h2 class="ds-h2" id="addrHead" data-i18n="api_address">Address</h2>
+        <div class="copy-line"><code class="once" id="addr"></code><button class="ds-btn ds-btn--outline ds-btn--sm" id="addrCopy" type="button" data-icon="copy"><span data-i18n="copy">Copy</span></button></div>
+        <p id="apiState" role="status"></p>
+        <p class="muted" data-i18n="api_local">It works only on this computer. Other devices and containers can't reach it.</p>
+      </section>
+
+      <section class="ds-card part" aria-labelledby="tokHead">
+        <h2 class="ds-h2" id="tokHead" data-i18n="tokens_title">Tokens for tools</h2>
+        <p class="muted" id="tokIntro"></p>
+        <div id="tokArea" hidden>
+          <div id="tokNew" class="ds-alert ds-alert--success" role="status" hidden></div>
+          <div id="tokList"></div>
+          <form id="tokForm">
+            <label class="ds-field"><span class="ds-label" data-i18n="token_name">Name of the tool</span><input class="ds-input" name="name" maxlength="60" autocomplete="off" required></label>
+            <fieldset class="picks"><legend class="ds-label" data-i18n="token_may_read">May read</legend><div id="tokSections"></div></fieldset>
+            <label class="ds-field"><span class="ds-label" data-i18n="token_until">Works for</span><select class="ds-select" name="days"></select></label>
+            <label class="ds-check"><input name="write" type="checkbox"><span data-i18n="token_write">May also save values in these sections</span></label>
+            <p class="ds-error" id="tokErr" role="alert" hidden></p>
+            <div><button class="ds-btn ds-btn--primary" type="submit" data-i18n="token_create">Create token</button></div>
+          </form>
+        </div>
+      </section>
+      </div>
+
+      <div class="stack">
+      <section class="ds-card part" aria-labelledby="exHead">
+        <h2 class="ds-h2" id="exHead" data-i18n="ex_title">Examples</h2>
+        <p class="muted" data-i18n="ex_intro">Choose a secret and the way you want to read it.</p>
+        <div class="pick-two">
+          <label class="ds-field"><span class="ds-label" data-i18n="ex_secret">Secret</span><select class="ds-select" id="exRef"></select></label>
+          <label class="ds-field"><span class="ds-label" data-i18n="ex_with">With</span><select class="ds-select" id="exWith"></select></label>
+        </div>
+        <pre class="preview" id="exCode" tabindex="0" role="region" aria-labelledby="exHead"></pre>
+        <p class="ds-hint" id="exHint"></p>
+        <div><button class="ds-btn ds-btn--outline ds-btn--sm" id="exCopy" type="button" data-icon="copy"><span data-i18n="copy">Copy</span></button></div>
+      </section>
+
+      <section class="ds-card part" aria-labelledby="agHead">
+        <h2 class="ds-h2" id="agHead" data-i18n="agent_title">For AI agents</h2>
+        <p class="muted" data-i18n="agent_intro">Paste this into the instructions of your agent, for example AGENTS.md or CLAUDE.md. It tells the agent how to use secrets without showing them.</p>
+        <pre class="preview" id="agText" tabindex="0" role="region" aria-labelledby="agHead"></pre>
+        <div><button class="ds-btn ds-btn--outline ds-btn--sm" id="agCopy" type="button" data-icon="copy"><span data-i18n="copy">Copy</span></button></div>
+      </section>
+
+      <section class="ds-card part" aria-labelledby="reqHead">
+        <h2 class="ds-h2" id="reqHead" data-i18n="req_title">Requests</h2>
+        <p class="muted" data-i18n="req_intro">What a token can do. Everything else works only in the browser, after you enter the password.</p>
+        <dl class="requests">
+          <dt>GET /api/sections</dt><dd data-i18n="req_names">Names of sections and keys, without values</dd>
+          <dt>GET /api/secret?section=&amp;key=</dt><dd data-i18n="req_one">One value</dd>
+          <dt>GET /api/section?section=</dt><dd data-i18n="req_section">All values of a section in one request</dd>
+          <dt>POST /api/secret</dt><dd data-i18n="req_save">Save one value, only with a token that may save</dd>
+          <dt>401</dt><dd data-i18n="code_401">The token is missing, wrong or no longer valid</dd>
+          <dt>403</dt><dd data-i18n="code_403">The token may not do this, or you refused</dd>
+          <dt>423</dt><dd data-i18n="code_423">The vault is locked</dd>
+        </dl>
+        <p class="links"><a href="/openapi.json" target="_blank" data-i18n="req_all">All requests (OpenAPI)</a> <a href="https://github.com/vasylm1/secrets-webui/blob/main/docs/API.md" target="_blank" rel="noreferrer" data-i18n="req_guide">API guide</a></p>
+      </section>
+      </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="/assets/connect.js"></script>
+</body>
+</html>

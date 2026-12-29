@@ -10,6 +10,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+TOOLS = ("claude", "codex", "hermes", "opencode", "gemini", "copilot", "cursor")
 SKILL = "---\nname: {0}\ndescription: Example skill {0}\n---\n{1}\n"
 
 
@@ -27,7 +28,7 @@ def running_app(folder, **more_env):
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
     env = {**os.environ, "SECRETS_DIR": str(folder / "secrets"), "SKILLS_DATA_DIR": str(folder / "data"),
-           "SKILLS_CLAUDE_DIR": str(folder / "claude"), "SKILLS_CODEX_DIR": str(folder / "codex"),
+           **{f"SKILLS_{tool.upper()}_DIR": str(folder / tool) for tool in TOOLS},
            "PORT": str(port), **more_env}
     proc = subprocess.Popen(
         [sys.executable, "-m", "secrets_webui"], cwd=ROOT, env=env, stdout=subprocess.DEVNULL)

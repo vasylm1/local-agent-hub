@@ -14,6 +14,10 @@ async function showPassword() {
   $('pwBtn').textContent = t(isProtected ? 'pw_change' : 'pw_set');
   $('currentRow').hidden = $('pwOff').hidden = !isProtected;
   $('pwForm').current.required = isProtected;
+  $('recFirst').hidden = isProtected;
+  $('recCard').hidden = !isProtected;
+  $('recState').textContent = t(status.recovery ? 'rec_on' : 'rec_off');
+  $('recBtn').lastElementChild.textContent = t(status.recovery ? 'rec_new' : 'rec_make');
   $('copies').hidden = !status.plain_copies.length;
   $('copies').innerHTML = `<span class="ds-alert__mark">!</span><div class="ds-alert__body">${esc(t('plain_copies', { list: status.plain_copies.join(', ') }))}</div>`;
 }
@@ -27,70 +31,44 @@ $('pwForm').onsubmit = async (e) => {
   $('pwBtn').disabled = true;
   try {
     await server.post('/api/protection', { password: form.password.value, current: form.current.value });
-    const first = !isProtected;
+    const first = !isProtected, password = form.password.value, wanted = first && form.recovery.checked;
     form.reset();
     toast(t('saved'));
+    if (wanted) await ui.showRecovery((await server.post('/api/recovery', { password })).recovery);
     if (first) return location.reload();  // the lock button and the questions start with the page
     await showAll();
-  } catch (err) { problem('pwErr', err.message); } finally { $('pwBtn').disabled = false; }
+  } catch (err) {
+    await showPassword().catch(() => {});  // the password may be set although the recovery key failed
+    problem('pwErr', err.message);
+  } finally { $('pwBtn').disabled = false; }
+};
+$('recBtn').onclick = async () => {
+  let code = '';
+  await ui.form({
+    title: t('rec_make'), action: t('rec_make'),
+    body: `<p>${esc(t('rec_replaces'))}</p>${ui.passwordField('current_password')}`,
+    submit: async (form) => { code = (await server.post('/api/recovery', { password: form.password.value })).recovery; },
+  });
+  if (code) await ui.showRecovery(code);
+  showAll();
 };
 $('pwOff').onclick = async () => {
   const ok = await ui.form({
     title: t('pw_remove'), action: t('pw_remove'), danger: true,
-    body: `<p>${esc(t('pw_remove_body'))}</p><label class="ds-field"><span class="ds-label">${esc(t('current_password'))}</span><input class="ds-input" name="password" type="password" autocomplete="current-password" required autofocus></label>${ui.showPassword()}`,
+    body: `<p>${esc(t('pw_remove_body'))}</p>${ui.passwordField('current_password')}`,
     submit: async (form) => { await server.remove('/api/protection', null, { password: form.password.value }); },
   });
   if (ok) location.reload();
 };
 
-async function showTokens() {
-  $('tokIntro').textContent = t(isProtected ? 'tokens_intro' : 'tokens_need');
-  $('tokArea').hidden = !isProtected;
-  if (!isProtected) return;
-  const [tokens, sections] = await Promise.all([server.get('/api/tokens'), server.get('/api/sections')]);
-  $('tokList').replaceChildren(...tokens.map((token) => {
-    const row = document.createElement('div');
-    row.className = 'token';
-    row.innerHTML = `<div><b>${esc(token.name)}</b><span class="muted">${esc(token.sections.includes('*') ? t('token_all') : token.sections.join(', '))}</span></div>
-      <button class="ds-btn ds-btn--ghost ds-btn--sm" type="button" aria-label="${esc(`${t('delete')} ${token.name}`)}">${icon('trash', 'ico--16')}<span>${esc(t('delete'))}</span></button>`;
-    row.querySelector('button').onclick = async () => {
-      if (!(await ui.confirm({ title: t('delete_title', { ref: token.name }), action: t('delete'), danger: true }))) return;
-      try { await server.remove('/api/tokens/' + token.id); } catch (err) { toast(t('not_deleted', { error: err.message }), 'err'); }
-      $('tokNew').hidden = true;
-      showAll();
-    };
-    return row;
-  }));
-  if (!tokens.length) $('tokList').innerHTML = `<p class="muted">${esc(t('token_none'))}</p>`;
-  const pick = (value, label) => `<label class="ds-check"><input type="checkbox" name="section" value="${esc(value)}"><span>${esc(label)}</span></label>`;
-  $('tokSections').innerHTML = pick('*', t('token_all')) + Object.keys(sections).sort((a, b) => a.localeCompare(b)).map(s => pick(s, s)).join('');
-  const all = $('tokSections').querySelector('[value="*"]');
-  all.onchange = () => $('tokSections').querySelectorAll('input').forEach(i => { if (i !== all) i.disabled = all.checked; });
-}
-$('tokForm').onsubmit = async (e) => {
-  e.preventDefault();
-  const form = e.target;
-  const sections = [...form.querySelectorAll('[name=section]:checked:not(:disabled)')].map(i => i.value);
-  problem('tokErr', sections.length ? '' : t('token_pick'));
-  if (!sections.length) return;
-  try {
-    const { token } = await server.post('/api/tokens', { name: form.elements.name.value, sections });
-    form.reset();
-    $('tokNew').innerHTML = `<span class="ds-alert__mark">${icon('check')}</span><div><div class="ds-alert__title">${esc(t('token_once'))}</div><code class="once">${esc(token)}</code>
-      <button class="ds-btn ds-btn--outline ds-btn--sm" type="button">${icon('copy', 'ico--16')}<span>${esc(t('copy'))}</span></button></div>`;
-    $('tokNew').querySelector('button').onclick = () => ui.copySecret(token, form.elements.name.value || t('token_name'));
-    $('tokNew').hidden = false;
-    await showAll();
-  } catch (err) { problem('tokErr', err.message); }
-};
-
 async function showPrefs() {
   const { prefs } = await server.get('/api/meta');
-  ui.prefs = prefs;
+  ui.setPrefs(prefs);
   const time = (n) => n ? (n < 120 ? ui.amount(n, 'second') : ui.amount(n / 60, 'minute')) : t('never');
   const choices = { clipboard_seconds: [[15, 30, 60, 120, 0], time], hide_seconds: [[15, 45, 120, 300], time],
     remind_days: [[7, 14, 30, 60], (n) => ui.amount(n, 'day')], backups: [[0, 5, 20, 50, 100], String] };
   const form = $('prefForm');
+  form.skills.checked = prefs.skills;
   form.allow_minutes.innerHTML = ui.allowOptions(prefs.allow_minutes);
   for (const [name, [values, label]] of Object.entries(choices)) {
     if (!values.includes(prefs[name])) values.unshift(prefs[name]);  // set through SECRETS_BACKUPS
@@ -98,7 +76,8 @@ async function showPrefs() {
   }
 }
 $('prefForm').onchange = async (e) => {
-  try { await server.put('/api/meta/prefs', { [e.target.name]: Number(e.target.value) }); toast(t('saved')); } catch (err) { toast(t('not_saved', { error: err.message }), 'err'); }
+  const choice = e.target.type === 'checkbox' ? e.target.checked : Number(e.target.value);
+  try { await server.put('/api/meta/prefs', { [e.target.name]: choice }); toast(t('saved')); } catch (err) { toast(t('not_saved', { error: err.message }), 'err'); }
   showAll();
 };
 
@@ -138,7 +117,6 @@ async function showLog() {
 async function showAll() {
   try {
     await showPassword();
-    await showTokens();
     await showPrefs();
     await showBackups();
     await showLog();

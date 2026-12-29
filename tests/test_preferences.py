@@ -46,12 +46,12 @@ def test_download_is_the_vault_file_and_needs_the_owner(client):
     token = client.post("/api/tokens", json={"name": "job", "sections": ["*"]}).json()["token"]
     client.cookies.clear()
     for path in ("/api/backup", "/api/backups"):
-        assert client.get(path, headers={"Authorization": f"Bearer {token}"}).status_code == 401
+        assert client.get(path, headers={"Authorization": f"Bearer {token}"}).status_code == 403
 
 
 def test_preferences_have_defaults_and_accept_known_choices_only(client):
     assert client.get("/api/meta").json()["prefs"] == {
-        "allow_minutes": 0, "clipboard_seconds": 30, "hide_seconds": 45, "remind_days": 14, "backups": 20}
+        "allow_minutes": 0, "clipboard_seconds": 30, "hide_seconds": 45, "remind_days": 14, "backups": 20, "skills": False}
     assert client.put("/api/meta/prefs", json={"allow_minutes": 60, "backups": 5}).status_code == 200
     prefs = client.get("/api/meta").json()["prefs"]
     assert (prefs["allow_minutes"], prefs["backups"], prefs["hide_seconds"]) == (60, 5, 45)
@@ -63,3 +63,24 @@ def test_the_number_of_backups_follows_the_preference(client):
     for n in range(9):
         put(client, "a", "b", str(n))
     assert len(client.get("/api/backups").json()) == 5
+
+
+def test_skills_are_off_until_there_are_some_or_the_person_says_so(client, monkeypatch, tmp_path):
+    from secrets_webui import skills_catalog, state
+
+    monkeypatch.setattr(state, "catalog", skills_catalog.Catalog(tmp_path / "data", {}))
+    shown = lambda: client.get("/api/meta").json()["prefs"]["skills"]  # noqa: E731
+    assert shown() is False
+    client.put("/api/meta/prefs", json={"skills": True})
+    assert shown() is True
+    client.put("/api/meta/prefs", json={"skills": False})
+    (tmp_path / "data").mkdir(exist_ok=True)
+    (tmp_path / "data" / "sources.json").write_text('{"sources": [{"id": "x", "label": "X"}]}')
+    assert shown() is False
+    monkeypatch.setattr(state, "store", type(state.store)(tmp_path / "new"))
+    assert shown() is True
+
+
+def test_every_page_opens(client):
+    for path in ("/", "/connect", "/access", "/skills", "/about"):
+        assert client.get(path).status_code == 200, path

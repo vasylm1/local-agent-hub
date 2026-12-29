@@ -11,8 +11,8 @@ sys.path.insert(0, str(ROOT))
 _tmp = Path(tempfile.mkdtemp(prefix="secrets-webui-test-"))
 os.environ["SECRETS_DIR"] = str(_tmp / "secrets")
 os.environ["SKILLS_DATA_DIR"] = str(_tmp / "data")
-os.environ["SKILLS_CLAUDE_DIR"] = str(_tmp / "claude")
-os.environ["SKILLS_CODEX_DIR"] = str(_tmp / "codex")
+for _tool in ("claude", "codex", "hermes", "opencode", "gemini", "copilot", "cursor"):
+    os.environ[f"SKILLS_{_tool.upper()}_DIR"] = str(_tmp / _tool)
 
 import pytest  # noqa: E402
 

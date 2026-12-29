@@ -11,7 +11,7 @@
 
 [English](../../README.md) · [Deutsch](README.de.md) · **简体中文** · [Українська](README.uk.md) · [Polski](README.pl.md) · [Français](README.fr.md) · [Español](README.es.md)
 
-将您的 API 密钥、令牌和密码保存在自己电脑上的一个加密保险库中。脚本和 AI 工具只能获得您允许的内容。
+面向脚本和 AI 代理的本地密钥 API。密钥、令牌和密码保存在您电脑上的加密保险库中，每个工具只能获得您允许的内容。
 
 ![搜索并复制密钥、设置主密码、创建令牌并回应工具的请求](../../docs/images/demo.gif)
 
@@ -19,22 +19,22 @@
 
 <table>
 <tr>
-<td width="33%" valign="top"><img src="../../docs/images/icons/lock.svg" width="22" alt=""><br><b>加密</b><br>主密码使用 AES-256 加密保险库。可选，但建议启用。</td>
-<td width="33%" valign="top"><img src="../../docs/images/icons/shield.svg" width="22" alt=""><br><b>每个工具一个令牌</b><br>每个脚本或 AI 工具都有自己的令牌，只能读取您选择的分组。</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/code.svg" width="22" alt=""><br><b>本地 API</b><br>一次请求即可获取一个值或整个分组，适用于任何语言、工具或代理。附带的命令可避免值出现在输出中。</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/shield.svg" width="22" alt=""><br><b>每个工具一个令牌</b><br>每个脚本或 AI 代理都有自己的令牌，只能使用您选择的分组。令牌可以自动到期，并且只有在您允许时才能保存值。</td>
 <td width="33%" valign="top"><img src="../../docs/images/icons/bell.svg" width="22" alt=""><br><b>先询问我</b><br>对于敏感分组，工具获得值之前浏览器会先询问您。</td>
 </tr>
 <tr>
+<td width="33%" valign="top"><img src="../../docs/images/icons/lock.svg" width="22" alt=""><br><b>加密</b><br>主密码使用 AES-256 加密保险库。忘记密码时，纸上的恢复密钥可以帮助您。</td>
 <td width="33%" valign="top"><img src="../../docs/images/icons/eye.svg" width="22" alt=""><br><b>活动记录</b><br>谁在何时读取了什么。从不记录值。</td>
 <td width="33%" valign="top"><img src="../../docs/images/icons/clock.svg" width="22" alt=""><br><b>到期日期</b><br>密钥到期前 14 天提醒。</td>
-<td width="33%" valign="top"><img src="../../docs/images/icons/refresh.svg" width="22" alt=""><br><b>备份</b><br>保留最近 20 个历史版本，一键即可恢复。</td>
 </tr>
 <tr>
+<td width="33%" valign="top"><img src="../../docs/images/icons/refresh.svg" width="22" alt=""><br><b>备份</b><br>保留最近 20 个历史版本，一键即可恢复。</td>
 <td width="33%" valign="top"><img src="../../docs/images/icons/import.svg" width="22" alt=""><br><b>导入和导出</b><br>支持 <code>.env</code>、Bitwarden 和 1Password。任意分组可导出为 <code>.env</code>。</td>
 <td width="33%" valign="top"><img src="../../docs/images/icons/palette.svg" width="22" alt=""><br><b>自定义整理</b><br>自选类别、颜色和图标。</td>
-<td width="33%" valign="top"><img src="../../docs/images/icons/code.svg" width="22" alt=""><br><b>命令行和 MCP</b><br>在命令中使用密钥而无需看到它，AI 工具同样适用。</td>
 </tr>
 <tr>
-<td width="33%" valign="top"><img src="../../docs/images/icons/book.svg" width="22" alt=""><br><b>技能</b><br>通过链接或文件为 Claude Code 和 Codex 添加技能。每个技能都会先进行风险扫描。</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/book.svg" width="22" alt=""><br><b>技能</b><br>可选：为 Claude Code、Codex、Hermes 和其他 AI 工具添加技能。每个技能都会先进行风险扫描。</td>
 <td width="33%" valign="top"><img src="../../docs/images/icons/globe.svg" width="22" alt=""><br><b>七种语言</b><br>英语、德语、中文、乌克兰语、波兰语、法语和西班牙语。</td>
 <td width="33%" valign="top"><img src="../../docs/images/icons/user.svg" width="22" alt=""><br><b>私密</b><br>无需账户，没有跟踪。仅在您通过链接添加或更新技能时联网。</td>
 </tr>
@@ -59,7 +59,7 @@ git clone https://github.com/vasylm1/secrets-webui.git && cd secrets-webui
 ```
 
 ```bash
-mkdir -p ~/.secrets ~/.claude/skills ~/.codex/skills data
+mkdir -p ~/.secrets ~/.claude/skills ~/.agents/skills data
 HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose up --build
 ```
 
@@ -74,7 +74,7 @@ secrets-webui --demo
 ## 使用
 
 1. 打开**添加或更新密钥**，输入分组（`github`）、键（`token`）和值。也可以选择**从文件导入**。
-2. 在**保护**页面设置主密码，然后为每个工具创建令牌。
+2. 在**保护**页面设置主密码，然后在 **API** 页面为每个工具创建令牌。
 3. 在脚本中读取密钥。值会传给命令，并在其输出中隐藏：
 
 ```bash
@@ -83,10 +83,10 @@ secret list
 secret run TOKEN=github.token -- sh -c 'curl -H "Authorization: Bearer $TOKEN" https://api.github.com/user'
 ```
 
-AI 工具通过 MCP 使用同样的令牌。它们能看到名称，但看不到值：
+也可以直接请求 API。**API** 页面提供针对您自己密钥的 curl、Python、JavaScript 和 n8n 示例，以及可粘贴到 AI 代理说明中的文本：
 
 ```bash
-claude mcp add secrets -e SECRETS_TOKEN=swt_... -- secrets-webui-mcp
+curl -s -H "Authorization: Bearer $SECRETS_TOKEN" "http://127.0.0.1:8766/api/secret?section=github&key=token"
 ```
 
 分步说明、设置和常见问题：[用户指南](../../docs/USER_GUIDE.md)（英文）。
@@ -94,7 +94,7 @@ claude mcp add secrets -e SECRETS_TOKEN=swt_... -- secrets-webui-mcp
 ## 安全
 
 - **没有主密码时，保险库是明文文件。** 您账户下的任何程序都能读取。令牌和询问功能需要密码。
-- **忘记密码后无人可以找回。**
+- **如果密码和恢复密钥都丢失，任何人都无法打开保险库。**
 - **如何处理值由命令决定。** 隐藏输出并不能阻止命令把值发送出去。只允许您信任的命令。
 - **请只在本机使用。** 本应用不适合通过网络访问。
 - **技能扫描只是查找模式。** 它不能证明技能是安全的。

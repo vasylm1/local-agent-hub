@@ -11,7 +11,7 @@
 
 [English](../../README.md) · [Deutsch](README.de.md) · [简体中文](README.zh.md) · **Українська** · [Polski](README.pl.md) · [Français](README.fr.md) · [Español](README.es.md)
 
-Зберігає ваші API-ключі, токени й паролі в одному зашифрованому сховищі на вашому комп’ютері. Скрипти та AI-інструменти отримують лише те, що ви дозволили.
+Локальний API секретів для ваших скриптів і AI-агентів. Ключі, токени й паролі залишаються в зашифрованому сховищі на вашому комп’ютері, а кожен інструмент отримує лише те, що ви дозволили.
 
 ![Пошук і копіювання ключа, встановлення головного пароля, створення токена та відповідь на запит інструмента](../../docs/images/demo.gif)
 
@@ -19,22 +19,22 @@
 
 <table>
 <tr>
-<td width="33%" valign="top"><img src="../../docs/images/icons/lock.svg" width="22" alt=""><br><b>Шифрування</b><br>Головний пароль шифрує сховище за AES-256. Необов’язково, але радимо.</td>
-<td width="33%" valign="top"><img src="../../docs/images/icons/shield.svg" width="22" alt=""><br><b>Токен для кожного інструмента</b><br>Кожен скрипт чи AI-інструмент має власний токен і читає лише вибрані розділи.</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/code.svg" width="22" alt=""><br><b>Локальний API</b><br>Один запит повертає значення або цілий розділ, для будь-якої мови, інструмента чи агента. Окрема команда не дає значенням потрапити у вивід.</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/shield.svg" width="22" alt=""><br><b>Токен для кожного інструмента</b><br>Кожен скрипт чи AI-агент має власний токен для вибраних розділів. Він може завершитися сам і зберігає значення, лише якщо ви це дозволили.</td>
 <td width="33%" valign="top"><img src="../../docs/images/icons/bell.svg" width="22" alt=""><br><b>Спершу питати</b><br>Для важливих розділів браузер питає вас, перш ніж інструмент отримає значення.</td>
 </tr>
 <tr>
+<td width="33%" valign="top"><img src="../../docs/images/icons/lock.svg" width="22" alt=""><br><b>Шифрування</b><br>Головний пароль шифрує сховище за AES-256. Якщо ви його забудете, допоможе ключ відновлення на папері.</td>
 <td width="33%" valign="top"><img src="../../docs/images/icons/eye.svg" width="22" alt=""><br><b>Журнал</b><br>Хто, що й коли прочитав. Самих значень там немає.</td>
 <td width="33%" valign="top"><img src="../../docs/images/icons/clock.svg" width="22" alt=""><br><b>Терміни дії</b><br>Нагадування за 14 днів до завершення терміну ключа.</td>
-<td width="33%" valign="top"><img src="../../docs/images/icons/refresh.svg" width="22" alt=""><br><b>Резервні копії</b><br>Зберігаються 20 попередніх версій. Відновлення одним натисканням.</td>
 </tr>
 <tr>
+<td width="33%" valign="top"><img src="../../docs/images/icons/refresh.svg" width="22" alt=""><br><b>Резервні копії</b><br>Зберігаються 20 попередніх версій. Відновлення одним натисканням.</td>
 <td width="33%" valign="top"><img src="../../docs/images/icons/import.svg" width="22" alt=""><br><b>Імпорт та експорт</b><br>Із <code>.env</code>, Bitwarden та 1Password. Будь-який розділ назад у <code>.env</code>.</td>
 <td width="33%" valign="top"><img src="../../docs/images/icons/palette.svg" width="22" alt=""><br><b>Власний порядок</b><br>Категорії, кольори та іконки на ваш смак.</td>
-<td width="33%" valign="top"><img src="../../docs/images/icons/code.svg" width="22" alt=""><br><b>Командний рядок і MCP</b><br>Використовуйте секрет у команді, не бачачи його, також з AI-інструментів.</td>
 </tr>
 <tr>
-<td width="33%" valign="top"><img src="../../docs/images/icons/book.svg" width="22" alt=""><br><b>Навички</b><br>Додавайте навички для Claude Code і Codex посиланням або файлом. Кожну спершу перевіряємо на ризики.</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/book.svg" width="22" alt=""><br><b>Навички</b><br>За бажанням: додавайте навички до Claude Code, Codex, Hermes та інших AI-інструментів. Кожну спершу перевіряємо на ризики.</td>
 <td width="33%" valign="top"><img src="../../docs/images/icons/globe.svg" width="22" alt=""><br><b>Сім мов</b><br>Англійська, німецька, китайська, українська, польська, французька та іспанська.</td>
 <td width="33%" valign="top"><img src="../../docs/images/icons/user.svg" width="22" alt=""><br><b>Приватність</b><br>Без облікового запису й стеження. Застосунок виходить в інтернет, лише коли ви додаєте чи оновлюєте навички за посиланням.</td>
 </tr>
@@ -59,7 +59,7 @@ git clone https://github.com/vasylm1/secrets-webui.git && cd secrets-webui
 ```
 
 ```bash
-mkdir -p ~/.secrets ~/.claude/skills ~/.codex/skills data
+mkdir -p ~/.secrets ~/.claude/skills ~/.agents/skills data
 HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose up --build
 ```
 
@@ -74,7 +74,7 @@ secrets-webui --demo
 ## Користування
 
 1. Відкрийте **Додати або оновити секрет** і введіть розділ (`github`), ключ (`token`) та значення. Або виберіть **Імпорт із файлу**.
-2. Встановіть головний пароль на сторінці **Захист** і створіть токен для кожного інструмента.
+2. Встановіть головний пароль на сторінці **Захист** і створіть токен для кожного інструмента на сторінці **API**.
 3. Читайте секрети у своїх скриптах. Значення отримує команда, а в її виводі воно приховане:
 
 ```bash
@@ -83,10 +83,10 @@ secret list
 secret run TOKEN=github.token -- sh -c 'curl -H "Authorization: Bearer $TOKEN" https://api.github.com/user'
 ```
 
-AI-інструменти користуються тим самим токеном через MCP. Вони бачать назви, але не значення:
+Або звертайтеся до API напряму. На сторінці **API** є готові приклади для ваших секретів у curl, Python, JavaScript і n8n, а також текст для інструкцій AI-агента:
 
 ```bash
-claude mcp add secrets -e SECRETS_TOKEN=swt_... -- secrets-webui-mcp
+curl -s -H "Authorization: Bearer $SECRETS_TOKEN" "http://127.0.0.1:8766/api/secret?section=github&key=token"
 ```
 
 Покрокова допомога, налаштування та відповіді на запитання: [посібник](../../docs/USER_GUIDE.md) (англійською).
@@ -94,7 +94,7 @@ claude mcp add secrets -e SECRETS_TOKEN=swt_... -- secrets-webui-mcp
 ## Безпека
 
 - **Без головного пароля сховище є звичайним текстовим файлом.** Його може прочитати будь-яка програма у вашому обліковому записі. Токени й запити працюють лише з паролем.
-- **Забутий пароль відновити неможливо.**
+- **Якщо ви втратите і пароль, і ключ відновлення, ніхто не зможе відкрити сховище.**
 - **Що станеться зі значенням, вирішує команда.** Прихований вивід не заважає їй кудись його надіслати. Дозволяйте лише те, чому довіряєте.
 - **Тримайте застосунок на своєму комп’ютері.** Він не призначений для доступу з мережі.
 - **Перевірка навичок шукає шаблони.** Вона не доводить, що навичка безпечна.

@@ -11,7 +11,7 @@
 
 [English](../../README.md) · [Deutsch](README.de.md) · [简体中文](README.zh.md) · [Українська](README.uk.md) · [Polski](README.pl.md) · [Français](README.fr.md) · **Español**
 
-Guarda tus claves de API, tokens y contraseñas en una bóveda cifrada en tu propio ordenador. Tus scripts y herramientas de IA reciben solo lo que permites.
+Una API de secretos local para tus scripts y agentes de IA. Claves, tokens y contraseñas quedan en una bóveda cifrada en tu ordenador, y cada herramienta recibe solo lo que permites.
 
 ![Buscar y copiar una clave, definir una contraseña maestra, crear un token y responder a la pregunta de una herramienta](../../docs/images/demo.gif)
 
@@ -19,22 +19,22 @@ Guarda tus claves de API, tokens y contraseñas en una bóveda cifrada en tu pro
 
 <table>
 <tr>
-<td width="33%" valign="top"><img src="../../docs/images/icons/lock.svg" width="22" alt=""><br><b>Cifrado</b><br>Una contraseña maestra cifra la bóveda con AES-256. Opcional, pero recomendable.</td>
-<td width="33%" valign="top"><img src="../../docs/images/icons/shield.svg" width="22" alt=""><br><b>Un token por herramienta</b><br>Cada script o herramienta de IA tiene su token y lee solo las secciones elegidas.</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/code.svg" width="22" alt=""><br><b>Una API local</b><br>Una petición devuelve un valor o una sección entera, desde cualquier lenguaje, herramienta o agente. Un comando mantiene los valores fuera de la salida.</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/shield.svg" width="22" alt=""><br><b>Un token por herramienta</b><br>Cada script o agente de IA tiene su token para las secciones elegidas. Puede caducar solo y guarda valores únicamente si lo permites.</td>
 <td width="33%" valign="top"><img src="../../docs/images/icons/bell.svg" width="22" alt=""><br><b>Preguntarme antes</b><br>En las secciones delicadas el navegador te pregunta antes de dar el valor a una herramienta.</td>
 </tr>
 <tr>
+<td width="33%" valign="top"><img src="../../docs/images/icons/lock.svg" width="22" alt=""><br><b>Cifrado</b><br>Una contraseña maestra cifra la bóveda con AES-256. Una clave de recuperación en papel te ayuda si la olvidas.</td>
 <td width="33%" valign="top"><img src="../../docs/images/icons/eye.svg" width="22" alt=""><br><b>Registro de actividad</b><br>Quién leyó qué y cuándo. Nunca los valores.</td>
 <td width="33%" valign="top"><img src="../../docs/images/icons/clock.svg" width="22" alt=""><br><b>Fechas de caducidad</b><br>Un aviso 14 días antes de que caduque una clave.</td>
-<td width="33%" valign="top"><img src="../../docs/images/icons/refresh.svg" width="22" alt=""><br><b>Copias de seguridad</b><br>Se guardan las 20 versiones anteriores. Restaura con un clic.</td>
 </tr>
 <tr>
+<td width="33%" valign="top"><img src="../../docs/images/icons/refresh.svg" width="22" alt=""><br><b>Copias de seguridad</b><br>Se guardan las 20 versiones anteriores. Restaura con un clic.</td>
 <td width="33%" valign="top"><img src="../../docs/images/icons/import.svg" width="22" alt=""><br><b>Importar y exportar</b><br>Desde <code>.env</code>, Bitwarden y 1Password. Cualquier sección a <code>.env</code>.</td>
 <td width="33%" valign="top"><img src="../../docs/images/icons/palette.svg" width="22" alt=""><br><b>Tu propio orden</b><br>Categorías, colores e iconos a tu gusto.</td>
-<td width="33%" valign="top"><img src="../../docs/images/icons/code.svg" width="22" alt=""><br><b>Línea de comandos y MCP</b><br>Usa un secreto en un comando sin verlo, también desde herramientas de IA.</td>
 </tr>
 <tr>
-<td width="33%" valign="top"><img src="../../docs/images/icons/book.svg" width="22" alt=""><br><b>Habilidades</b><br>Añade habilidades para Claude Code y Codex con un enlace o un archivo. Cada una se analiza primero.</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/book.svg" width="22" alt=""><br><b>Habilidades</b><br>Opcional: añade habilidades a Claude Code, Codex, Hermes y otras herramientas de IA. Cada una se analiza primero.</td>
 <td width="33%" valign="top"><img src="../../docs/images/icons/globe.svg" width="22" alt=""><br><b>Siete idiomas</b><br>Inglés, alemán, chino, ucraniano, polaco, francés y español.</td>
 <td width="33%" valign="top"><img src="../../docs/images/icons/user.svg" width="22" alt=""><br><b>Privado</b><br>Sin cuenta ni seguimiento. Solo se conecta a internet cuando añades o actualizas habilidades desde un enlace.</td>
 </tr>
@@ -59,7 +59,7 @@ git clone https://github.com/vasylm1/secrets-webui.git && cd secrets-webui
 ```
 
 ```bash
-mkdir -p ~/.secrets ~/.claude/skills ~/.codex/skills data
+mkdir -p ~/.secrets ~/.claude/skills ~/.agents/skills data
 HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose up --build
 ```
 
@@ -74,7 +74,7 @@ secrets-webui --demo
 ## Uso
 
 1. Abre **Añadir o actualizar un secreto** e introduce una sección (`github`), una clave (`token`) y el valor. O elige **Importar desde un archivo**.
-2. Define una contraseña maestra en **Protección** y crea un token para cada herramienta.
+2. Define una contraseña maestra en **Protección** y crea un token para cada herramienta en la página **API**.
 3. Lee secretos en tus scripts. El valor llega al comando y se oculta en su salida:
 
 ```bash
@@ -83,10 +83,10 @@ secret list
 secret run TOKEN=github.token -- sh -c 'curl -H "Authorization: Bearer $TOKEN" https://api.github.com/user'
 ```
 
-Las herramientas de IA usan el mismo token a través de MCP. Ven los nombres, nunca los valores:
+O pregunta directamente a la API. La página **API** tiene ejemplos listos para tus propios secretos en curl, Python, JavaScript y n8n, y un texto para las instrucciones de un agente de IA:
 
 ```bash
-claude mcp add secrets -e SECRETS_TOKEN=swt_... -- secrets-webui-mcp
+curl -s -H "Authorization: Bearer $SECRETS_TOKEN" "http://127.0.0.1:8766/api/secret?section=github&key=token"
 ```
 
 Ayuda paso a paso, ajustes y preguntas frecuentes: [guía](../../docs/USER_GUIDE.md) (en inglés).
@@ -94,7 +94,7 @@ Ayuda paso a paso, ajustes y preguntas frecuentes: [guía](../../docs/USER_GUIDE
 ## Seguridad
 
 - **Sin contraseña maestra, la bóveda es un archivo de texto legible.** Cualquier programa de tu cuenta puede leerlo. Los tokens y las preguntas requieren contraseña.
-- **Nadie puede recuperar una contraseña olvidada.**
+- **Si pierdes la contraseña y la clave de recuperación, nadie podrá abrir la bóveda.**
 - **El comando decide qué pasa con el valor.** Ocultar la salida no impide que lo envíe a otro sitio. Permite solo lo que sea de confianza.
 - **Mantén la aplicación en tu ordenador.** No está hecha para ser accesible desde una red.
 - **El análisis de habilidades busca patrones.** No demuestra que una habilidad sea segura.

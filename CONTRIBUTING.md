@@ -15,14 +15,14 @@ For larger changes, open an issue first so we can agree on the idea. By sending 
 |---|---|
 | `app.py` | API and pages |
 | `guard.py` | Refuses other websites, sets security headers |
-| `access.py` | Sessions, tokens and questions: who may read what |
+| `access.py` | Sessions, tokens and questions: who may read or save what |
 | `vault.py` | Everything about the vault: secrets, dates, looks, tokens, backups, password |
 | `activity.py`, `crypto.py`, `secretstore.py` | Used by the vault: the activity log, encryption, the plain file format |
 | `errors.py` | The ways to refuse, each with its HTTP code |
 | `transfer.py` | Import and export |
 | `skills_catalog.py`, `skills_scan.py` | Everything about skills: sources, index, installing; the safety scan |
 | `skills_api.py`, `skills_install.py` | The catalog over HTTP; the command line installer |
-| `client.py`, `cli.py`, `mcp_server.py` | The `secret` command and the MCP server |
+| `client.py`, `cli.py` | The `secret` command |
 | `demo.py` | Made-up data for `--demo` |
 | `static/assets/server.js` | The only file that talks to the server: errors, unlocking, downloads |
 | `static/assets/looks.js` | Category, colour and picture of a section |

@@ -2,7 +2,7 @@
 const $ = (id) => document.getElementById(id);
 const state = {
   skills: [], targets: {}, sources: [],
-  use: { claude: true, codex: true },     // import into both by default
+  use: {},                                // tools to import into; remembered in the browser
   selected: new Set(), open: new Set(), lastBlocked: new Set(),
 };
 
@@ -21,10 +21,11 @@ function renderDest() {
     const label = el("label", state.use[key] ? "on" : "");
     const cb = document.createElement("input");
     cb.type = "checkbox"; cb.checked = state.use[key];
-    cb.onchange = () => { state.use[key] = cb.checked; renderAll(); };
+    cb.onchange = () => { state.use[key] = cb.checked; try { localStorage.setItem('skillTools', JSON.stringify(state.use)); } catch (e) {} renderAll(); };
     const txt = el("span");
     txt.append(el("span", "t-name", window.t("install_into", { tool: t.label })),
                el("span", "t-meta", window.t("present", { dir: short(t.dir), n: t.installed.length })));
+    if (!t.found) txt.append(el("span", "t-meta", window.t("tool_missing")));
     label.append(cb, txt);
     box.append(label);
   }
@@ -145,7 +146,13 @@ function updateBar() {
 
 function renderAll() { renderDest(); renderList(); }
 
-async function loadTargets() { state.targets = await server.get(BASE + "/targets"); }
+async function loadTargets() {
+  state.targets = await server.get(BASE + "/targets");
+  let chosen = {};
+  try { chosen = JSON.parse(localStorage.getItem('skillTools')) || {}; } catch (e) {}
+  // The other tools also read the folders of these three, so they start unticked.
+  for (const [key, tool] of Object.entries(state.targets)) state.use[key] = chosen[key] ?? (tool.found && ['claude', 'codex', 'hermes'].includes(key));
+}
 async function loadSkills() {
   state.skills = (await server.get(BASE)).skills;
   const rec = state.skills.some((s) => s.recommended);

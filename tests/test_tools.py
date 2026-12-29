@@ -1,4 +1,4 @@
-"""The secret command and the MCP server against a running, protected app."""
+"""The secret command against a running, protected app."""
 
 import json
 import subprocess
@@ -27,7 +27,8 @@ def app(tmp_path_factory):
             call(url, "POST", "/api/secret", {"section": section, "key": "token", "value": VALUE})
         cookie, _ = call(url, "POST", "/api/protection", {"password": "a long password"})
         _, made = call(url, "POST", "/api/tokens", {"name": "tool", "sections": ["shop"]}, cookie)
-        yield {"SECRETS_URL": url, "SECRETS_TOKEN": made["token"], "PATH": "/usr/bin:/bin", "HOME": str(folder)}
+        _, writer = call(url, "POST", "/api/tokens", {"name": "writer", "sections": ["shop"], "write": True}, cookie)
+        yield {"WRITER": writer["token"], "SECRETS_URL": url, "SECRETS_TOKEN": made["token"], "PATH": "/usr/bin:/bin", "HOME": str(folder)}
 
 
 def secret(env, *args, **kw):
@@ -80,44 +81,30 @@ def test_hide_covers_values_split_over_chunks():
     assert hider.feed("xxabc") + hider.feed("def yy") + hider.feed("", last=True) == "xx[hidden] yy"
 
 
-class Mcp:
-    def __init__(self, env):
-        self.proc = subprocess.Popen([sys.executable, "-m", "secrets_webui.mcp_server"], cwd=ROOT, env=env, text=True,
-                                     stdin=subprocess.PIPE, stdout=subprocess.PIPE)
-        self.id = 0
-
-    def __call__(self, method, **params):
-        self.id += 1
-        self.proc.stdin.write(json.dumps({"jsonrpc": "2.0", "id": self.id, "method": method, "params": params}) + "\n")
-        self.proc.stdin.flush()
-        reply = json.loads(self.proc.stdout.readline())
-        assert reply["id"] == self.id
-        return reply
-
-    def tool(self, name, **arguments):
-        result = self("tools/call", name=name, arguments=arguments)["result"]
-        return result["isError"], result["content"][0]["text"]
+def test_a_whole_section_becomes_variables(app):
+    out = secret(app, "run", "--section", "shop", "--", "sh", "-c", 'printf %s "$SHOP_TOKEN" | wc -c; echo "$SHOP_TOKEN"')
+    assert out.stdout.split() == [str(len(VALUE)), "[hidden]"]
+    assert "may not read" in secret(app, "run", "--section", "bank", "--", "true").stderr
+    assert "section" in secret(app, "run", "--section", "--", "true").stderr
 
 
-@pytest.fixture
-def mcp(app):
-    server = Mcp(app)
-    server("initialize", protocolVersion="2025-06-18", capabilities={}, clientInfo={"name": "t", "version": "1"})
-    yield server
-    server.proc.stdin.close()
-    assert server.proc.wait(5) == 0
+def test_set_needs_a_token_that_may_write(app):
+    assert "only read" in secret(app, "set", "shop.token", input="new\n").stderr
+    writer = {**app, "SECRETS_TOKEN": app["WRITER"]}
+    assert secret(writer, "set", "shop.other", input="line 1\nline 2\n").returncode == 0
+    out = secret(writer, "exec", "T=shop.other", "--", "sh", "-c", 'printf "%s|" "$T"')
+    assert out.stdout == "line 1\nline 2|"
+    assert "section.key" in secret(writer, "set", "shop", input="x").stderr
 
 
-def test_mcp_never_hands_out_a_value(mcp):
-    assert {t["name"] for t in mcp("tools/list")["result"]["tools"]} == {"list_secrets", "run_with_secrets"}
-    assert mcp.tool("list_secrets") == (False, "shop.token")
-    failed, text = mcp.tool("run_with_secrets", command=["sh", "-c", 'echo "$T"; echo done'], env={"T": "shop.token"})
-    assert not failed and "[hidden]\ndone" in text and VALUE not in text
+def test_an_empty_input_does_not_wipe_a_secret(app):
+    out = secret({**app, "SECRETS_TOKEN": app["WRITER"]}, "set", "shop.token", input="\n")
+    assert out.returncode == 1 and "empty" in out.stderr
+    assert secret(app, "run", "T=shop.token", "--", "sh", "-c", 'printf %s "$T" | wc -c').stdout.strip() != "0"
 
 
-def test_mcp_reports_problems(mcp):
-    failed, text = mcp.tool("run_with_secrets", command=["true"], env={"T": "bank.token"})
-    assert failed and "may not read" in text
-    assert mcp.tool("run_with_secrets", command=["sleep", "9"], env={}, timeout=1)[0] is True
-    assert mcp.tool("run_with_secrets", command="ls")[0] is True
-    assert mcp("nonsense")["error"]["code"] == -32601
+def test_sections_that_make_the_same_variable_are_refused(monkeypatch):
+    values = {"a.b": {"c": "1"}, "a_b": {"c": "2"}}
+    monkeypatch.setattr(client, "_call", lambda path, body=None, **query: values[query["section"]])
+    with pytest.raises(client.Problem, match="A_B_C"), client.environment({}, {}, ["a.b", "a_b"]):
+        pass

@@ -6,7 +6,8 @@ const server = (() => {
   /* The server answers in English; the rules people meet most have translations. */
   const REASONS = [
     ['section names', 'err_section'], ['key names', 'err_key'], ['wrong password', 'wrong_password'],
-    ['use a link', 'err_link'], ['this link was', 'err_link_twice'], ['no skills found', 'err_no_skills'],
+    ['wrong recovery key', 'wrong_recovery'],
+    ['another token', 'err_token_name'], ['use a link', 'err_link'], ['this link was', 'err_link_twice'], ['no skills found', 'err_no_skills'],
     ['the file is not a readable .zip', 'err_archive'], ['the archive', 'err_archive'],
   ];
   let unlock = async () => false;

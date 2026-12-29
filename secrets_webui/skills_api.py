@@ -13,7 +13,7 @@ from fastapi import APIRouter
 from fastapi.responses import FileResponse, PlainTextResponse, Response
 from pydantic import BaseModel
 
-from . import state
+from . import skills_install, state
 from .errors import Refused
 
 INSTALLER = Path(__file__).parent / "skills_install.py"
@@ -22,7 +22,7 @@ router = APIRouter(prefix="/api/skills")
 
 class ImportIn(BaseModel):
     ids: list[str]
-    targets: list[str] = ["claude", "codex"]
+    targets: list[str] | None = None  # Claude Code and Codex
     replace: bool = False
     # Skills the user reviewed and explicitly accepts despite a "block" verdict.
     allow_blocked: list[str] = []
@@ -71,7 +71,7 @@ def targets():
 
 @router.post("/import")
 def import_skills(item: ImportIn):
-    return state.catalog.install(item.ids, item.targets, item.replace, item.allow_blocked)
+    return state.catalog.install(item.ids, skills_install.usual(state.catalog.targets) if item.targets is None else item.targets, item.replace, item.allow_blocked)
 
 
 @router.post("/refresh")

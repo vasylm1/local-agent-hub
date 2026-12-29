@@ -3,6 +3,7 @@
 import functools
 import http.server
 import os
+import re
 import subprocess
 import sys
 import threading
@@ -43,19 +44,28 @@ def test_the_demo_works_without_a_server(site):
         page.click("[aria-label='Show github.token']")
         expect(page.locator(".val.shown")).to_have_text("example-github-token")
         page.click("a:has-text('Skills')")
-        for name in ("meeting-notes", "bad-example"):
-            page.locator(".skill", has=page.locator(f".id:text-is('{name}')")).locator(".head input").check()
+        page.locator(".skill", has=page.locator(".id:text-is('meeting-notes')")).locator(".head input").check()
         page.click("#import")
-        expect(page.locator("#msg")).to_contain_text("bad-example: blocked")
+        expect(page.locator("#msg")).to_contain_text("Installed: 3")
         page.click("a:has-text('Protection')")
         page.fill("[name=password]", "a long password")
         page.fill("[name=again]", "a long password")
         page.check("[name=noted]")
         page.click("#pwBtn")
+        expect(page.locator(".recovery")).to_have_text(re.compile("([A-Z2-7]{4}-){7}"))
+        page.check("dialog [name=kept]")
+        page.click("dialog [value=close]")
+        expect(page.locator("#recState")).to_have_text("You have a recovery key.")
+        page.click("a:has-text('About')")
+        expect(page.locator("#version")).to_have_text("demo")
+        page.click(".ds-nav:has-text('API')")
+        expect(page.locator("#exCode")).to_contain_text("http://127.0.0.1:8766/api/secret")
+        assert page.request.get(page.locator("[href='openapi.json']").evaluate("a => a.href")).json()["paths"]
         page.fill("#tokForm [name=name]", "backup job")
         page.locator("#tokForm [value=github]").check()
         page.click("#tokForm button")
-        expect(page.locator(".once")).to_contain_text("swt_example_")
+        expect(page.locator("#tokNew .once")).to_contain_text("swt_example_")
+        page.click("a:has-text('Protection')")
         page.click("#lockBtn")
         page.fill("dialog [name=password]", "a long password")
         page.click("dialog [value=yes]")

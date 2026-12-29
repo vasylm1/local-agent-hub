@@ -3,6 +3,7 @@
 (function () {
   const root = document.documentElement;
   try { const t = localStorage.getItem('theme'); if (t) root.dataset.theme = t; } catch (e) {}
+  try { if (localStorage.getItem('skills')) root.dataset.skills = 'on'; } catch (e) {}  // the answer of last time, until the server says it
   window.ui = {
     icon(name, cls) {
       return `<svg class="ico ${cls || ''}" aria-hidden="true"><use href="/assets/sprite.svg#i-${name}"></use></svg>`;
@@ -28,8 +29,9 @@
         d.showModal(); d.querySelector('[value=no]').focus();
       });
     },
-    /* A dialog with fields. submit(form) returns a problem to show, or nothing when done. */
-    form({ title, body, action, danger, submit }) {
+    /* A dialog with fields. submit(form) returns a problem to show, or nothing when done.
+       ready(form, done) can add buttons that end it with an answer of their own. */
+    form({ title, body, action, danger, submit, ready }) {
       return new Promise((resolve) => {
         const d = document.createElement('dialog'); d.className = 'ds-dialog';
         d.innerHTML = `<form><h2 class="ds-h2">${ui.esc(title)}</h2><div class="dialog-body">${body}</div>
@@ -49,10 +51,41 @@
           if (!problem) return done(true);
           error.textContent = problem; error.hidden = false;
         };
+        if (ready) ready(form, done);
         d.showModal();
       });
     },
-    prefs: { allow_minutes: 0, clipboard_seconds: 30, hide_seconds: 45, remind_days: 14, backups: 20 },
+    /* The recovery key, shown once and ready to print. */
+    showRecovery(code) {
+      return new Promise((resolve) => {
+        const d = document.createElement('dialog'); d.className = 'ds-dialog paper';
+        d.innerHTML = `<h2 class="ds-h2">${ui.esc(t('app_name'))}: ${ui.esc(t('rec_title'))}</h2>
+          <div class="dialog-body"><p class="on-screen">${ui.esc(t('rec_once'))}</p><code class="once recovery">${ui.esc(code)}</code>
+          <p>${ui.esc(t('rec_steps', { url: location.origin }))}</p><p>${ui.esc(t('rec_made', { date: ui.date(new Date()) }))}</p>
+          <div class="btn-row wrap on-screen"><button class="ds-btn ds-btn--primary" value="print" type="button">${ui.icon('printer', 'ico--16')}<span>${ui.esc(t('print'))}</span></button>
+          <button class="ds-btn ds-btn--outline" value="copy" type="button">${ui.icon('copy', 'ico--16')}<span>${ui.esc(t('copy'))}</span></button></div>
+          <label class="ds-check on-screen"><input name="kept" type="checkbox"><span>${ui.esc(t('rec_kept'))}</span></label></div>
+          <div class="ds-dialog__actions on-screen"><button class="ds-btn ds-btn--outline" value="close" type="button" disabled>${ui.esc(t('done'))}</button></div>`;
+        document.body.appendChild(d);
+        const press = (value) => d.querySelector(`[value=${value}]`);
+        press('print').onclick = () => print();
+        press('copy').onclick = () => ui.copySecret(code, t('rec_title')).catch(() => ui.toast(t('copy_failed'), 'err'));
+        d.querySelector('[name=kept]').onchange = (e) => { press('close').disabled = !e.target.checked; };
+        press('close').onclick = () => { d.close(); d.remove(); resolve(); };
+        d.addEventListener('cancel', (e) => e.preventDefault());  // it cannot be shown again
+        d.showModal(); press('print').focus();
+      });
+    },
+    passwordField: (label) => `<label class="ds-field"><span class="ds-label">${ui.esc(t(label))}</span><input class="ds-input" name="password" type="password" autocomplete="current-password" required autofocus></label>${ui.showPassword()}`,
+    setPrefs(prefs) {
+      ui.prefs = prefs;
+      if (prefs.skills) root.dataset.skills = 'on'; else delete root.dataset.skills;
+      try { if (prefs.skills) localStorage.setItem('skills', 'on'); else localStorage.removeItem('skills'); } catch (e) {}
+    },
+    localDay(iso) { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); },
+    daysLeft(iso) { return Math.round((ui.localDay(iso) - new Date().setHours(0, 0, 0, 0)) / 86400000); },
+    expiryText(iso) { return t(ui.daysLeft(iso) < 0 ? 'expired' : 'valid_until', { date: ui.date(ui.localDay(iso)) }); },
+    prefs: { allow_minutes: 0, clipboard_seconds: 30, hide_seconds: 45, remind_days: 14, backups: 20, skills: false },
     amount(n, unit) { return new Intl.NumberFormat(i18n.code, { style: 'unit', unit, unitDisplay: 'long' }).format(n); },
     allowOptions(chosen) {
       const label = { 0: t('only_once'), 15: ui.amount(15, 'minute'), 60: ui.amount(1, 'hour'), 720: t('until_lock') };
@@ -102,26 +135,51 @@
   window.addEventListener('focus', clearClipboard);
   document.addEventListener('copy', () => { clearTimeout(clearing); due = false; });
 
-  server.whenLocked(() => ui.form({
+  const askPassword = (recovery) => ui.form({
     title: t('unlock_title'), action: t('unlock'),
-    body: `<label class="ds-field"><span class="ds-label">${ui.esc(t('password'))}</span>
-      <input class="ds-input" name="password" type="password" autocomplete="current-password" required autofocus></label>${ui.showPassword()}`,
+    body: ui.passwordField('password') + (recovery ? `<button class="ds-btn ds-btn--ghost ds-btn--sm" value="forgot" type="button">${ui.esc(t('forgot'))}</button>` : ''),
     async submit(form) {
       try { await server.quietly('POST', '/api/unlock', { password: form.password.value }); } catch (e) { form.password.select(); throw e; }
     },
-  }));
+    ready(form, done) { if (recovery) form.querySelector('[value=forgot]').onclick = () => done('forgot'); },
+  });
+  async function askRecovery() {
+    let next = '';
+    const field = (label, name, kind) => `<label class="ds-field"><span class="ds-label">${ui.esc(t(label))}</span><input class="ds-input${name === 'recovery' ? ' mono' : ''}" name="${name}" ${kind} required></label>`;
+    const ok = await ui.form({
+      title: t('forgot'), action: t('rec_use'),
+      body: `<p>${ui.esc(t('rec_use_body'))}</p>${field('rec_title', 'recovery', 'autocomplete="off" autocapitalize="characters" spellcheck="false" autofocus')}
+        ${field('new_password', 'password', 'type="password" autocomplete="new-password"')}${field('repeat_password', 'again', 'type="password" autocomplete="new-password"')}${ui.showPassword()}`,
+      async submit(form) {
+        if (form.password.value.length < 10) return t('pw_short');
+        if (form.password.value !== form.again.value) return t('pw_mismatch');
+        next = (await server.quietly('POST', '/api/recover', { recovery: form.recovery.value, password: form.password.value })).recovery;
+      },
+    });
+    if (ok) await ui.showRecovery(next);
+    return ok;
+  }
+  server.whenLocked(async () => {
+    const { recovery } = await server.quietly('GET', '/api/status').catch(() => ({}));
+    for (;;) {
+      const answer = await askPassword(recovery);
+      if (answer !== 'forgot') return answer;
+      if (await askRecovery()) return true;
+    }
+  });
 
   const showTyped = (form, on) => form.querySelectorAll('[autocomplete$="password"]').forEach(i => { i.type = on ? 'text' : 'password'; });
   document.addEventListener('change', (e) => { if (e.target.name === 'show') showTyped(e.target.form, e.target.checked); });
   document.addEventListener('reset', (e) => showTyped(e.target, false));
 
-  /* Questions from tools that want to read a section marked "ask me first". */
+  /* Questions from tools that want to use a section marked "ask me first". */
+  const WANTS = { read: 'ask_title', section: 'ask_section', write: 'ask_write' };
   const asked = new Set();
   function ask(question) {
     asked.add(question.id);
     const d = document.createElement('dialog'); d.className = 'ds-dialog'; d.dataset.question = question.id;
-    d.innerHTML = `<h2 class="ds-h2">${ui.esc(t('ask_title', question))}</h2><div class="dialog-body"><p>${ui.esc(t('ask_body'))}</p>
-      <label class="ds-field"><span class="ds-label">${ui.esc(t('allow_for'))}</span><select class="ds-select" name="minutes">${ui.allowOptions(ui.prefs.allow_minutes)}</select></label></div>
+    d.innerHTML = `<h2 class="ds-h2">${ui.esc(t(WANTS[question.action], question))}</h2><div class="dialog-body"><p>${ui.esc(t('ask_body'))}</p>
+      <label class="ds-field"><span class="ds-label">${ui.esc(t('ask_remember', { section: question.ref.split('.')[0] }))}</span><select class="ds-select" name="minutes">${ui.allowOptions(ui.prefs.allow_minutes)}</select></label></div>
       <div class="ds-dialog__actions"><button class="ds-btn ds-btn--outline" value="deny" type="button">${ui.esc(t('deny'))}</button>
       <button class="ds-btn ds-btn--primary" value="allow" type="button">${ui.esc(t('allow'))}</button></div>`;
     document.body.appendChild(d);
@@ -137,7 +195,7 @@
   let title = '';
   async function watchQuestions() {
     try {
-      const open = await server.quietly('GET', '/api/approvals').catch(e => { if (!e.status) throw e; return []; });  // no answer at all: keep the open questions
+      const open = await server.quietly('GET', '/api/approvals').catch(e => { if (![401, 423].includes(e.status)) throw e; return []; });  // any other trouble: keep the open questions
       document.querySelectorAll('dialog[data-question]').forEach(d => { if (!open.some(q => q.id === d.dataset.question)) { d.close(); d.remove(); } });
       open.filter(q => !asked.has(q.id)).forEach(ask);
       document.title = (open.length ? `(${open.length}) ` : '') + title;
@@ -165,7 +223,7 @@
         };
       }
       if (!status.locked && status.session) {
-        ui.prefs = (await server.quietly('GET', '/api/meta')).prefs;
+        ui.setPrefs((await server.quietly('GET', '/api/meta')).prefs);
       }
       if (status.protected) watchQuestions();
       return status;

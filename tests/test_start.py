@@ -29,7 +29,7 @@ def test_demo_has_only_examples_and_leaves_nothing_behind(tmp_path):
         sections = json.load(urllib.request.urlopen(url + "sections"))
         assert len(sections) == 10 and "github" in sections
         assert json.load(urllib.request.urlopen(url + "secret?section=github&key=token"))["value"] == "example-github-token"
-        assert len(json.load(urllib.request.urlopen(url + "skills"))["skills"]) == 3
+        assert len(json.load(urllib.request.urlopen(url + "skills"))["skills"]) == 2
     finally:
         app.terminate()
         app.wait(10)

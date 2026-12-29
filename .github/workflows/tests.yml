@@ -74,6 +74,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: |
-          mkdir -p ~/.secrets ~/.claude/skills ~/.codex/skills data
+          mkdir -p ~/.secrets ~/.claude/skills ~/.agents/skills data
           HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose up --build --detach
           curl --fail --silent --retry 10 --retry-delay 2 --retry-all-errors http://127.0.0.1:8766/api/sections

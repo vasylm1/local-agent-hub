@@ -140,15 +140,15 @@ def test_turning_protection_off_restores_the_plain_file(protected, tool):
     assert tool.get("/api/tokens").json() == []
 
 
-def test_token_sees_only_its_sections_and_cannot_write(protected, tool):
+def test_token_sees_only_its_sections_and_cannot_change_anything(protected, tool):
     headers = token(protected, "shop")
     assert tool.get("/api/sections", headers=headers).json() == {"shop": ["token"]}
     assert read(tool, "shop", "token", headers=headers).json() == {"value": "PLAINTEXT-1"}
     assert read(tool, "bank", "pin", headers=headers).status_code == 403
     assert read(tool, "missing", "pin", headers=headers).status_code == 403
-    assert put(tool, "shop", "token", "x", headers=headers).status_code == 401
-    assert tool.get("/api/export", params={"section": "shop"}, headers=headers).status_code == 401
-    assert tool.post("/api/tokens", json={"name": "x", "sections": ["*"]}, headers=headers).status_code == 401
+    assert put(tool, "shop", "token", "x", headers=headers).status_code == 403
+    assert tool.get("/api/export", params={"section": "shop"}, headers=headers).status_code == 403
+    assert tool.post("/api/tokens", json={"name": "x", "sections": ["*"]}, headers=headers).status_code == 403
 
 
 def test_token_is_shown_once_and_can_be_revoked(protected, tool):

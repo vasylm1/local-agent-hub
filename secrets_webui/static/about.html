@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n="nav_about">About</title>
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<link rel="stylesheet" href="/assets/tokens.css">
+<link rel="stylesheet" href="/assets/components.css">
+<link rel="stylesheet" href="/assets/app.css">
+<script src="/assets/i18n.js"></script>
+<script src="/assets/server.js"></script>
+<script src="/assets/app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main" data-i18n="skip">Skip to content</a>
+<div class="ds-shell">
+  <nav class="ds-sidebar" aria-label="Main" data-i18n-aria-label="nav_main">
+    <div class="ds-brand"><span class="ds-brand__mark" data-icon="lock"></span><span><span data-i18n="app_name">Local vault</span><small data-i18n="local_only">127.0.0.1 only</small></span></div>
+    <a class="ds-nav" href="/" data-icon="lock"><span data-i18n="nav_secrets">Secrets</span></a>
+    <a class="ds-nav" href="/connect" data-icon="code"><span data-i18n="nav_api">API</span></a>
+    <a class="ds-nav" href="/access" data-icon="shield"><span data-i18n="nav_access">Protection</span></a>
+    <a class="ds-nav nav-skills" href="/skills" data-icon="book"><span data-i18n="nav_skills">Skills</span></a>
+    <a class="ds-nav" href="/about" aria-current="page" data-icon="info"><span data-i18n="nav_about">About</span></a>
+    <div class="side-foot">
+      <label class="lang" data-icon="globe"><select id="langSelect" aria-label="Language" data-i18n-aria-label="language"></select></label>
+      <button class="ds-nav" id="lockBtn" type="button" data-icon="lock" hidden><span data-i18n="lock_now">Lock</span></button>
+      <button class="ds-nav" id="themeBtn" type="button"></button>
+      <a class="side-note" href="https://github.com/vasylm1/secrets-webui" target="_blank" rel="noreferrer" data-i18n="source_code">Source code (AGPL)</a>
+    </div>
+  </nav>
+
+  <main class="ds-main" id="main">
+    <div class="page">
+      <header class="page-head">
+        <div>
+          <h1 data-i18n="nav_about">About</h1>
+          <p data-i18n="about_intro">What this app does, what it keeps, and what it cannot protect you from.</p>
+        </div>
+      </header>
+
+      <div class="parts">
+      <div class="stack">
+      <section class="ds-card part" aria-labelledby="appHead">
+        <h2 class="ds-h2" id="appHead">Local Secrets Manager</h2>
+        <p data-i18n="about_what">Keeps API keys, tokens and passwords in one encrypted vault and hands them to your tools through an API on this computer.</p>
+        <dl class="facts">
+          <dt data-i18n="about_version">Version</dt><dd id="version"></dd>
+          <dt data-i18n="about_licence">License</dt><dd data-i18n="about_free">AGPL 3.0 or later. Free software, without warranty.</dd>
+        </dl>
+        <p class="links"><a href="https://github.com/vasylm1/secrets-webui" target="_blank" rel="noreferrer" data-i18n="about_source">Source code</a> <a href="https://github.com/vasylm1/secrets-webui/blob/main/docs/USER_GUIDE.md" target="_blank" rel="noreferrer" data-i18n="about_guide">User guide (English)</a> <a href="https://github.com/vasylm1/secrets-webui/blob/main/CHANGELOG.md" target="_blank" rel="noreferrer" data-i18n="about_news">What's new</a> <a href="https://github.com/vasylm1/secrets-webui/issues/new/choose" target="_blank" rel="noreferrer" data-i18n="about_report">Report a problem or suggest an idea</a></p>
+      </section>
+
+      <section class="ds-card part" aria-labelledby="privHead">
+        <h2 class="ds-h2" id="privHead" data-i18n="about_privacy">Privacy</h2>
+        <ul class="points">
+          <li data-i18n="privacy_1">Everything stays in one folder on this computer, normally ~/.secrets.</li>
+          <li data-i18n="privacy_2">No account, no tracking, no usage statistics.</li>
+          <li data-i18n="privacy_3">The app goes online only when you add or update skills from a link.</li>
+          <li data-i18n="privacy_4">The activity log holds names and times, never values.</li>
+        </ul>
+      </section>
+      </div>
+
+      <div class="stack">
+      <section class="ds-card part" aria-labelledby="secHead">
+        <h2 class="ds-h2" id="secHead" data-i18n="about_security">Security</h2>
+        <ul class="points">
+          <li data-i18n="security_1">With a master password the vault, its backups and the log are encrypted with AES-256.</li>
+          <li data-i18n="security_2">The app answers only on this computer and refuses requests from other websites.</li>
+          <li data-i18n="security_3">A token reaches only the sections you choose. The app stores its hash, not the token itself.</li>
+          <li data-i18n="security_4">For sensitive sections the app can ask you before a tool gets the value.</li>
+        </ul>
+        <p class="links"><a href="https://github.com/vasylm1/secrets-webui/blob/main/SECURITY.md" target="_blank" rel="noreferrer" data-i18n="about_vuln">Details, and how to report a security problem</a></p>
+      </section>
+
+      <section class="ds-card part" aria-labelledby="limHead">
+        <h2 class="ds-h2" id="limHead" data-i18n="about_limits">Limits</h2>
+        <ul class="points">
+          <li data-i18n="limits_1">Without a master password the vault is a plain text file that every program under your account can read.</li>
+          <li data-i18n="limits_2">If you lose both the password and the recovery key, nobody can open the vault.</li>
+          <li data-i18n="limits_3">A program that gets a value can do anything with it. Allow only what you trust.</li>
+          <li data-i18n="limits_4">The skill scan looks for known patterns. It does not prove that a skill is safe.</li>
+          <li data-i18n="limits_5">The app is not made to be reachable from a network.</li>
+        </ul>
+      </section>
+      </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="/assets/about.js"></script>
+</body>
+</html>

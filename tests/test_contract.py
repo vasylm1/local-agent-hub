@@ -35,12 +35,13 @@ def secret(section, key, value="v"):
     return {"section": section, "key": key, "value": value}
 
 
-# (method, path, body, status). $backup and $token are the newest ones the server listed.
+# (method, path, body, status). $backup and $token are the newest ones the server listed, $recovery is the last recovery key.
 STEPS = [
     STATUS, LIST, META, LOG, BACKUPS, ("GET", "/api/tokens", None, 200), ("GET", "/api/approvals", None, 200),
     # secrets
     ("GET", "/api/secret?section=github&key=token", None, 200),
     ("GET", "/api/secret?section=github&key=nothing", None, 404),
+    ("GET", "/api/section?section=github", None, 200), ("GET", "/api/section?section=nowhere", None, 404),
     ("POST", "/api/secret", secret(" new one ", " a key ", "line\nline"), 200),
     ("GET", "/api/secret?section=new+one&key=a+key", None, 200),
     ("POST", "/api/secret", secret("new one", "a key", "line\nline"), 200),  # the same again keeps no version
@@ -66,7 +67,8 @@ STEPS = [
     *[("POST", "/api/secret", secret("many", "k", str(n)), 200) for n in range(6)], BACKUPS,
     ("PUT", "/api/meta/prefs", {"backups": 0}, 200), ("POST", "/api/secret", secret("many", "k", "last"), 200), BACKUPS,
     ("POST", "/api/backups/$backup/restore", {}, 200), BACKUPS, LOG,
-    ("PUT", "/api/meta/prefs", {"backups": 20}, 200),
+    ("PUT", "/api/meta/prefs", {"backups": 20}, 200), ("PUT", "/api/meta/prefs", {"skills": False}, 200), META, LOG,
+    ("PUT", "/api/meta/prefs", {"skills": True}, 200),
     # import and export
     ("POST", "/api/import/preview", ENV, 200), ("POST", "/api/import", ENV, 200), ("POST", "/api/import", ENV, 200),
     ("POST", "/api/import/preview", ENV, 200),
@@ -80,6 +82,7 @@ STEPS = [
     ("DELETE", "/api/protection", {"password": PASSWORD}, 409),
     ("PUT", "/api/meta/section", {"section": "github", "ask": True}, 409),
     ("POST", "/api/tokens", {"name": "job", "sections": ["github"]}, 409),
+    ("POST", "/api/recovery", {"password": PASSWORD}, 409), ("POST", "/api/recover", {"recovery": "AAAA", "password": PASSWORD}, 409),
     ("POST", "/api/protection", {"password": "short"}, 400), ("POST", "/api/protection", {"password": PASSWORD}, 200),
     STATUS, LIST, META,
     ("PUT", "/api/meta/section", {"section": "github", "ask": True}, 200),
@@ -88,22 +91,30 @@ STEPS = [
     ("PUT", "/api/meta/section", {"section": "smtp", "ask": False}, 200), META,
     ("POST", "/api/tokens", {"name": " job ", "sections": ["openai", "github", "openai"]}, 200),
     ("POST", "/api/tokens", {"name": "Browser", "sections": ["*"]}, 400), ("GET", "/api/tokens", None, 200),
+    ("POST", "/api/tokens", {"name": "JOB", "sections": ["*"]}, 409),
+    ("POST", "/api/tokens", {"name": "old", "sections": ["*"], "expires": "2020-01-01"}, 400),
+    ("POST", "/api/tokens", {"name": "writer", "sections": ["smtp"], "expires": "2099-12-31", "write": True}, 200), ("GET", "/api/tokens", None, 200),
     ("DELETE", "/api/tokens/$token", None, 200), ("DELETE", "/api/tokens/unknown", None, 200), ("GET", "/api/tokens", None, 200),
     ("POST", "/api/protection", {"password": OTHER, "current": "wrong"}, 403),
     ("POST", "/api/protection", {"password": OTHER, "current": PASSWORD}, 200),
+    ("POST", "/api/recover", {"recovery": "AAAA", "password": PASSWORD}, 403), STATUS,
+    ("POST", "/api/recovery", {"password": "wrong"}, 403), ("POST", "/api/recovery", {"password": OTHER}, 200), STATUS,
     ("GET", "/api/backup", None, 200), ("POST", "/api/approvals/unknown", {"allow": True, "minutes": 0}, 404),
     ("POST", "/api/lock", {}, 200), STATUS,
     *[("GET", p, None, 423) for p in ("/api/sections", "/api/log", "/api/secret?section=github&key=token")],
     ("POST", "/api/secret", secret("s", "k"), 423), ("GET", "/api/skills", None, 200),
     ("POST", "/api/unlock", {"password": PASSWORD}, 403), ("POST", "/api/unlock", {"password": OTHER}, 200), LOG,
+    ("POST", "/api/lock", {}, 200), ("POST", "/api/recover", {"recovery": "$recovery", "password": "short"}, 400),
+    ("POST", "/api/recover", {"recovery": "AAAA-BBBB", "password": OTHER}, 403),
+    ("POST", "/api/recover", {"recovery": "$recovery", "password": OTHER}, 200), LIST, LOG,
     ("DELETE", "/api/protection", {"password": "wrong"}, 403), ("DELETE", "/api/protection", {"password": OTHER}, 200),
     STATUS, LIST, META, LOG, ("GET", "/api/tokens", None, 200),
     # skills
-    *[("GET", "/api/skills" + p, None, 200) for p in ("", "/categories", "/sources", "/scan/status", "/release-notes", "/bad-example/scan")],
+    *[("GET", "/api/skills" + p, None, 200) for p in ("", "/categories", "/sources", "/scan/status", "/release-notes", "/release-notes/scan")],
     TARGETS, ("GET", "/api/skills/unknown", None, 404),
-    ("POST", "/api/skills/import", {"ids": ["meeting-notes", "bad-example", "unknown"], "targets": ["claude"]}, 200), TARGETS,
+    ("POST", "/api/skills/import", {"ids": ["meeting-notes", "unknown"], "targets": ["claude"]}, 200), TARGETS,
     ("POST", "/api/skills/import", {"ids": ["meeting-notes"], "targets": ["claude", "codex"]}, 200),
-    ("POST", "/api/skills/import", {"ids": ["bad-example"], "targets": ["codex"], "allow_blocked": ["bad-example"]}, 200), TARGETS,
+    ("POST", "/api/skills/import", {"ids": ["release-notes"], "targets": ["hermes", "cursor"]}, 200), TARGETS,
     ("POST", "/api/skills/import", {"ids": ["meeting-notes"], "targets": []}, 400),
 ]
 SEND = """async ([method, path, body]) => {
@@ -121,7 +132,7 @@ def plain(answer):
     if isinstance(answer, list):
         return [plain(v) for v in answer]
     if isinstance(answer, str):
-        return re.sub(r"^(secrets-\d{8}-\d{6}-\d{9}|[0-9a-f]{12}|swt_\S+|\d{4}-\d\d-\d\dT\S+)$", "*", answer)
+        return re.sub(r"^(secrets-\d{8}-\d{6}-\d{9}|[0-9a-f]{12}|([A-Z2-7]{4}-){7}[A-Z2-7]{4}|swt_\S+|\d{4}-\d\d-\d\dT\S+)$", "*", answer)
     return answer
 
 
@@ -129,6 +140,8 @@ def answers(page):
     out, newest = [], {}
     for method, path, body, _ in STEPS:
         path = re.sub(r"\$(\w+)", lambda m: newest[m[1]], path)
+        if body and body.get("recovery") == "$recovery":
+            body = {**body, "recovery": newest["recovery"].lower()}
         status, text = page.evaluate(SEND, [method, path, body])
         if path == "/api/backup":
             text = ""  # the vault file itself; the stand-in has none
@@ -136,6 +149,8 @@ def answers(page):
             answer = json.loads(text)
         except ValueError:
             answer = text
+        if path.startswith("/api/recover") and status == 200:
+            newest["recovery"] = answer["recovery"]
         for name, listed in (("backup", "/api/backups"), ("token", "/api/tokens")):
             if path == listed and method == "GET" and answer:
                 newest[name] = answer[0]["id"]

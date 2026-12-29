@@ -8,7 +8,7 @@
   const RESERVED = ['browser', 'local program', 'someone', 'this app'];
   let state;
   try { state = JSON.parse(sessionStorage.getItem(KEEP)); } catch (e) {}
-  state ??= { ...structuredClone(FAKE_DATA.state), tokens: [], password: '', locked: false, installed: {} };
+  state ??= { ...structuredClone(FAKE_DATA.state), tokens: [], password: '', recovery: '', locked: false, installed: {} };
 
   class Refused extends Error { constructor(status, detail) { super(detail); this.status = status; } }
   const refuse = (status, detail) => { throw new Refused(status, detail); };
@@ -19,6 +19,10 @@
   const now = () => new Date().toLocaleString('sv').replace(' ', 'T');
   const log = (what, ref = '', who = 'browser') => { state.log.unshift({ at: now(), who, what, ref: state.locked ? '' : ref }); };
   const done = { ok: true };
+
+  const letters = () => Array.from({ length: 8 }, () => Array.from({ length: 4 }, () => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'[Math.floor(Math.random() * 32)]).join('')).join('-');
+  const typed = (code) => code.toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/[018]/g, c => ({ 0: 'O', 1: 'I', 8: 'B' })[c]);
+  const longEnough = (password) => password.length >= 10 || refuse(400, 'use at least 10 characters');
 
   function check(password) {
     needPassword();
@@ -66,26 +70,24 @@
     }).join('');
   }
 
-  function install({ ids, targets = ['claude', 'codex'], replace = false, allow_blocked = [] }) {
+  function install({ ids, targets = ['claude', 'codex'], replace = false }) {
     const known = FAKE_DATA.get[SKILLS + '/targets'];
     if (!targets.length || targets.some(x => !(x in known))) refuse(400, 'targets must be a non-empty list of: ' + Object.keys(known).join(', '));
     return { targets, results: ids.map((id) => {
       const scan = FAKE_DATA.get[`${SKILLS}/${id}/scan`];
       if (!scan) return { id, status: 'unknown' };
-      const { id: _, ...report } = scan, blocked = scan.verdict === 'block';
-      if (blocked && !allow_blocked.includes(id)) return { id, status: 'blocked', report };
       const placed = Object.fromEntries(targets.map((target) => {
         const have = state.installed[target] ??= [];
         if (have.includes(id) && !replace) return [target, { status: 'exists' }];
         if (!have.includes(id)) have.push(id);
         return [target, { status: 'installed' }];
       }));
-      return { id, status: 'ok', targets: placed, verdict: scan.verdict, overridden: blocked, report: scan.verdict === 'clean' ? null : report };
+      return { id, status: 'ok', targets: placed, verdict: scan.verdict, overridden: false, report: null };  // the examples are harmless
     }) };
   }
 
   const routes = {
-    'GET /api/status': () => ({ version: 'demo', protected: !!state.password, locked: state.locked, session: !state.locked, plain_copies: [] }),
+    'GET /api/status': () => ({ version: 'demo', protected: !!state.password, locked: state.locked, session: !state.locked, recovery: !!state.recovery, plain_copies: [] }),
     'GET /api/brands': () => [],
     'GET /api/sections': () => Object.fromEntries(Object.entries(state.secrets).map(([s, kv]) => [s, Object.keys(kv)])),
     'GET /api/meta': () => state.meta,
@@ -97,6 +99,11 @@
       const value = state.secrets[section]?.[key] ?? missing();
       log('read', `${section}.${key}`);
       return { value };
+    },
+    'GET /api/section': (_, { section }) => {
+      const values = state.secrets[section] || missing();
+      log('read', section);
+      return values;
     },
     'POST /api/secret': ({ section, key, value }) => {
       [section, key] = [section.trim(), key.trim()];
@@ -168,22 +175,34 @@
     },
 
     'POST /api/protection': ({ password, current }) => {
-      if (password.length < 10) refuse(400, 'use at least 10 characters');
+      longEnough(password);
       if (state.password) check(current);
       state.password = password; log('password set'); return done;
     },
     'DELETE /api/protection': ({ password }) => {
       check(password);
-      Object.assign(state, { password: '', tokens: [] }); state.meta.ask = []; log('password removed'); return done;
+      Object.assign(state, { password: '', recovery: '', tokens: [] }); state.meta.ask = []; log('password removed'); return done;
     },
     'POST /api/lock': () => { needPassword(); log('locked'); state.locked = true; return done; },
     'POST /api/unlock': ({ password }) => { check(password); state.locked = false; log('unlocked'); return done; },
+    'POST /api/recovery': ({ password }) => { check(password); state.recovery = letters(); log('recovery key made'); return { recovery: state.recovery }; },
+    'POST /api/recover': ({ recovery, password }) => {
+      longEnough(password);
+      needPassword();
+      if (!state.recovery || typed(recovery) !== typed(state.recovery)) { log('wrong recovery key', '', 'someone'); refuse(403, 'wrong recovery key'); }
+      Object.assign(state, { password, recovery: letters(), locked: false });
+      log('recovered');
+      return { ok: true, recovery: state.recovery };
+    },
     'GET /api/tokens': () => state.tokens,
     'POST /api/tokens': (wanted) => {
       needPassword();
       const name = wanted.name.trim() || 'token', id = digits(12);
       if (RESERVED.includes(name.toLowerCase())) refuse(400, 'choose another name; the activity log uses this one itself');
-      state.tokens.push({ id, name, sections: [...new Set(wanted.sections)].sort(), created: now().slice(0, 10) });
+      if (wanted.expires && wanted.expires < now().slice(0, 10)) refuse(400, 'the end date is in the past');
+      if (state.tokens.some(x => x.name.toLowerCase() === name.toLowerCase())) refuse(409, 'another token has this name');
+      state.tokens.push({ id, name, sections: [...new Set(wanted.sections)].sort(), created: now().slice(0, 10),
+        expires: wanted.expires ?? null, write: !!wanted.write, last_used: null, unusual: false });
       log('token created', name);
       return { token: 'swt_example_' + id, id };
     },
@@ -204,7 +223,7 @@
   const table = Object.entries(routes).map(([route, act]) => [new RegExp(`^${route.replaceAll('/', '\\/').replace('*', '([^/]+)')}$`), act]);
 
   function handle(method, path, body, query) {
-    const open = path.startsWith(SKILLS) || ['/api/status', '/api/brands', '/api/lock', '/api/unlock'].includes(path);
+    const open = path.startsWith(SKILLS) || ['/api/status', '/api/brands', '/api/lock', '/api/unlock', '/api/recover'].includes(path);
     if (state.locked && !open) refuse(423, 'locked; enter the master password in the browser');
     for (const [route, act] of table) {
       const hit = `${method} ${path}`.match(route);

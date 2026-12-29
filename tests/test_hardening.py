@@ -292,15 +292,6 @@ def test_the_code_of_a_killed_command_is_like_in_a_shell(app):
     assert subprocess.run([*CLI.split(), "run", "T=s.k", "--", "sh", "-c", "kill -TERM $$"], env=app[0]).returncode == 143
 
 
-def test_the_mcp_server_survives_a_strange_request(app):
-    lines = [{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "run_with_secrets", "arguments": {"command": ["true"], "cwd": 5}}},
-             {"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "run_with_secrets", "arguments": [1]}},
-             {"jsonrpc": "2.0", "id": 3, "method": "ping"}]
-    out = subprocess.run([sys.executable, "-m", "secrets_webui.mcp_server"], input="\n".join(map(json.dumps, lines)), env=app[0],
-                         capture_output=True, text=True, timeout=20)
-    assert [json.loads(line)["id"] for line in out.stdout.splitlines()] == [1, 2, 3]
-
-
 # ------------------------------------------------------------------- skills
 
 

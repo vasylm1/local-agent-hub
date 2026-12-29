@@ -18,8 +18,10 @@
   <nav class="ds-sidebar" aria-label="Main" data-i18n-aria-label="nav_main">
     <div class="ds-brand"><span class="ds-brand__mark" data-icon="lock"></span><span><span data-i18n="app_name">Local vault</span><small data-i18n="local_only">127.0.0.1 only</small></span></div>
     <a class="ds-nav" href="/" data-icon="lock"><span data-i18n="nav_secrets">Secrets</span></a>
-    <a class="ds-nav" href="/skills" aria-current="page" data-icon="book"><span data-i18n="nav_skills">Skills</span></a>
+    <a class="ds-nav" href="/connect" data-icon="code"><span data-i18n="nav_api">API</span></a>
     <a class="ds-nav" href="/access" data-icon="shield"><span data-i18n="nav_access">Protection</span></a>
+    <a class="ds-nav nav-skills" href="/skills" aria-current="page" data-icon="book"><span data-i18n="nav_skills">Skills</span></a>
+    <a class="ds-nav" href="/about" data-icon="info"><span data-i18n="nav_about">About</span></a>
     <div class="side-foot">
       <label class="lang" data-icon="globe"><select id="langSelect" aria-label="Language" data-i18n-aria-label="language"></select></label>
       <button class="ds-nav" id="lockBtn" type="button" data-icon="lock" hidden><span data-i18n="lock_now">Lock</span></button>
@@ -33,7 +35,7 @@
       <header class="page-head">
         <div>
           <h1 data-i18n="nav_skills">Skills</h1>
-          <p data-i18n="skills_intro">Pick skills and import them into Claude Code and Codex. Every import is safety-scanned first. Start a new session afterwards to load them.</p>
+          <p data-i18n="skills_intro">Pick skills and import them into your AI tools. Every import is safety-scanned first. Start a new session afterwards to load them.</p>
         </div>
         <button class="ds-btn ds-btn--outline ds-btn--sm" id="refresh" type="button" hidden title="Download the newest version of every source" data-i18n-title="update_sources_hint" data-icon="refresh"><span data-i18n="update_sources">Update sources</span></button>
       </header>
@@ -56,6 +58,7 @@
         </form>
       </details>
       <div class="dest" id="dest"></div>
+      <p class="ds-hint dest-hint" data-i18n="tools_shared">Some tools also read each other's folders. If a skill shows up twice, keep it in one of them.</p>
       <div class="sticky-bar">
         <div class="bar">
           <div class="grow-in">

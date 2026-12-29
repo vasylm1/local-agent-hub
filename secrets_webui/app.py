@@ -15,7 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from . import __version__, access, guard, skills_api, state, transfer
-from .errors import Locked, NotFound, Refused
+from .errors import Locked, NotAllowed, NotFound, Refused
 from .vault import WrongPassword
 
 STATIC = Path(__file__).parent / "static"
@@ -26,8 +26,8 @@ app = FastAPI(title="Local secrets manager", version=__version__, docs_url=None,
 _password_lock = threading.Lock()
 
 # What works without a session. Everything else under /api/ needs one, except reading the skills catalog.
-OPEN_PATHS = {("GET", "/api/status"), ("POST", "/api/unlock"), ("POST", "/api/lock"), ("GET", "/api/brands")}
-TOKEN_PATHS = {("GET", "/api/sections"), ("GET", "/api/secret")}
+OPEN_PATHS = {("GET", "/api/status"), ("POST", "/api/unlock"), ("POST", "/api/recover"), ("POST", "/api/lock"), ("GET", "/api/brands")}
+TOKEN_PATHS = {("GET", "/api/sections"), ("GET", "/api/section"), ("GET", "/api/secret"), ("POST", "/api/secret")}
 
 
 @app.middleware("http")
@@ -39,8 +39,10 @@ async def check_caller(request: Request, call_next):
     if state.store.locked:
         return JSONResponse({"detail": str(Locked())}, 423)
     caller = state.gate.identify(request, state.store)
-    if caller is None or not (caller.owner or where in TOKEN_PATHS):
-        return JSONResponse({"detail": "log in or use a token that allows this"}, 401)
+    if caller is None:
+        return JSONResponse({"detail": "log in or use a token"}, 401)
+    if not (caller.owner or where in TOKEN_PATHS):
+        return JSONResponse({"detail": "a token may not do this"}, 403)
     request.state.caller = caller
     return await call_next(request)
 
@@ -65,6 +67,11 @@ async def on_bad_text(request, err):
     return JSONResponse({"detail": "the text contains characters that can't be saved"}, 400)
 
 
+@app.exception_handler(OSError)
+async def on_disk_error(request, err):
+    return JSONResponse({"detail": f"the files can't be read or saved: {err.strerror or 'unknown reason'}"}, 507)
+
+
 def who(request):
     return request.state.caller.who
 
@@ -73,15 +80,15 @@ def who(request):
 
 
 class SecretIn(BaseModel):
-    section: str
-    key: str
+    section: str = Field(max_length=500)
+    key: str = Field(max_length=500)
     value: str
 
 
 @app.get("/api/sections")
 def api_sections(request: Request):
     caller = request.state.caller
-    return {name: keys for name, keys in state.store.names().items() if caller.may_read(name)}
+    return {name: keys for name, keys in state.store.names().items() if caller.may_use(name)}
 
 
 @app.get("/api/secret")
@@ -89,9 +96,15 @@ def api_get(section: str, key: str, request: Request):
     return {"value": state.gate.read(state.store, request.state.caller, section, key)}
 
 
+@app.get("/api/section")
+def api_get_section(section: str, request: Request):
+    """Every key and value of one section, in one request."""
+    return state.gate.read_section(state.store, request.state.caller, section)
+
+
 @app.post("/api/secret")
 def api_set(item: SecretIn, request: Request):
-    state.store.set(who(request), item.section, item.key, item.value)
+    state.gate.write(state.store, request.state.caller, item.section, item.key, item.value)
     return {"ok": True}
 
 
@@ -130,11 +143,14 @@ class Prefs(BaseModel):
     hide_seconds: Literal[15, 45, 120, 300] | None = None
     remind_days: Literal[7, 14, 30, 60] | None = None
     backups: Literal[0, 5, 20, 50, 100] | None = None
+    skills: bool | None = None  # show the skills page
 
 
 @app.get("/api/meta")
 def api_meta():
-    return state.store.facts()
+    facts = state.store.facts()
+    facts["prefs"].setdefault("skills", bool(state.catalog.sources()))  # off, unless it was in use before there was a choice
+    return facts
 
 
 @app.put("/api/meta/prefs")
@@ -219,14 +235,27 @@ class PasswordIn(BaseModel):
     current: str = Field("", max_length=1000)
 
 
+class RecoverIn(BaseModel):
+    recovery: str = Field(max_length=1000)
+    password: str = Field(max_length=1000)
+
+
 class TokenIn(BaseModel):
     name: str = Field(min_length=1, max_length=60)
     sections: list[str] = Field(min_length=1)
+    expires: datetime.date | None = None  # the last day it works
+    write: bool = False
 
 
 class AnswerIn(BaseModel):
     allow: bool
     minutes: int = Field(0, ge=0, le=720)
+
+
+def check_new_password(password):
+    if len(password) < MIN_PASSWORD:
+        raise Refused(f"use at least {MIN_PASSWORD} characters")
+    password.encode("utf-8")
 
 
 def with_password(action, *args):
@@ -249,7 +278,7 @@ def api_status(request: Request):
     store = state.store
     session = state.gate.has_session(request.cookies.get(access.COOKIE))
     return {"version": __version__, "protected": store.protected, "locked": store.locked,
-            "session": session or not store.protected,
+            "session": session or not store.protected, "recovery": store.recoverable,
             "plain_copies": store.plain_copies() if session else []}
 
 
@@ -269,9 +298,7 @@ def api_lock():
 
 @app.post("/api/protection")
 def api_protect(item: PasswordIn, response: Response):
-    if len(item.password) < MIN_PASSWORD:
-        raise Refused(f"use at least {MIN_PASSWORD} characters")
-    item.password.encode("utf-8")
+    check_new_password(item.password)
     if state.store.protected:
         with_password(state.store.change_password, item.current, item.password)
         state.gate.close_all()
@@ -287,6 +314,24 @@ def api_unprotect(item: PasswordIn):
     return {"ok": True}
 
 
+@app.post("/api/recovery")
+def api_new_recovery(item: PasswordIn):
+    """Make a recovery key. It is shown once; an earlier one stops working."""
+    return {"recovery": with_password(state.store.add_recovery, item.password)}
+
+
+@app.post("/api/recover")
+def api_recover(item: RecoverIn, response: Response):
+    """Open to everyone, like unlocking: set a new password with the recovery key."""
+    check_new_password(item.password)
+    try:
+        code = with_password(state.store.recover, item.recovery, item.password)
+    except WrongPassword:
+        raise NotAllowed("wrong recovery key") from None
+    state.gate.close_all()
+    return {**with_session(response), "recovery": code}
+
+
 @app.get("/api/tokens")
 def api_tokens():
     return state.store.tokens()
@@ -294,7 +339,7 @@ def api_tokens():
 
 @app.post("/api/tokens")
 def api_new_token(item: TokenIn, request: Request):
-    number, token = state.store.add_token(who(request), item.name, item.sections)
+    number, token = state.store.add_token(who(request), item.name, item.sections, item.expires and item.expires.isoformat(), item.write)
     return {"token": token, "id": number}
 
 
@@ -338,6 +383,16 @@ def index():
 @app.get("/skills")
 def skills_page():
     return FileResponse(STATIC / "skills.html")
+
+
+@app.get("/connect")
+def connect_page():
+    return FileResponse(STATIC / "connect.html")
+
+
+@app.get("/about")
+def about_page():
+    return FileResponse(STATIC / "about.html")
 
 
 @app.get("/access")

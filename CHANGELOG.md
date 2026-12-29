@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.4.0
+
+- A new **API** page: the address, tokens, ready examples for your own secrets in curl, Python, JavaScript and n8n, and a text for the instructions of an AI agent.
+- **Recovery key:** print it, and set a new password with it if you forget the old one.
+- Tokens can have an end date and show when they were last used. The first page warns before a token ends and when a token sends unusually many requests.
+- A token can be allowed to save values in its sections. Sections that ask first also ask before saving.
+- `GET /api/section` returns a whole section in one request. New: `secret run --section github` and `secret set github.token`.
+- A new **About** page: version, license, links, privacy, security and limits.
+- The Skills page is optional and off for new users. Turn it on under **Protection > Preferences**.
+- Skills can also be installed into Hermes, OpenCode, Gemini CLI, GitHub Copilot and Cursor. For Codex the app uses `~/.agents/skills`, or `~/.codex/skills` if that folder exists.
+- **Removed:** the MCP server `secrets-webui-mcp`. Use `secret run` or the API. **If an AI tool still starts it, remove it from the settings of that tool.**
+- **Docker:** skills for Codex now go to `~/.agents/skills`. Create that folder first.
+- New tokens need a name that no other token has.
+
 ## 1.3.0
 
 Please update if you use a master password.

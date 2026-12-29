@@ -49,3 +49,27 @@ def test_archive_cannot_write_outside_its_folder(tmp_path):
     with pytest.raises(SystemExit):
         skills_install.safe_extract(buf.getvalue(), tmp_path / "in")
     assert not (tmp_path / "escaped.txt").exists()
+
+
+def run_in(home, url, *args, **env):
+    return subprocess.run([sys.executable, str(ROOT / "secrets_webui" / "skills_install.py"), "--base", url, *args], cwd=home,
+                          env={"HOME": str(home), "PATH": "/usr/bin:/bin", **env}, capture_output=True, text=True, timeout=30)
+
+
+@pytest.mark.parametrize("target, env, places", [
+    ("claude, hermes", {}, {".claude/skills", ".hermes/skills"}),
+    (None, {}, {".claude/skills", ".agents/skills"}),
+    (None, {"SKILLS_TOOLS": "claude"}, {".claude/skills"}),
+    ("both", {"SKILLS_TOOLS": "claude"}, {".claude/skills"}),
+    ("./here", {}, {"here"}),
+])
+def test_targets(app, tmp_path, target, env, places):
+    out = run_in(tmp_path, app[0], *(["--target", target] if target else []), "good", **env)
+    assert out.returncode == 0, out.stderr
+    assert {str(p.parent.parent.relative_to(tmp_path)) for p in tmp_path.rglob("SKILL.md")} == places
+
+
+@pytest.mark.parametrize("target, env", [("claude,hermez", {}), ("hermez", {}), ("", {}), ("hermes", {"SKILLS_TOOLS": "claude"})])
+def test_an_unknown_tool_is_no_folder(app, tmp_path, target, env):
+    out = run_in(tmp_path, app[0], "--target", target, "good", **env)
+    assert out.returncode != 0 and "unknown tool" in out.stderr and not list(tmp_path.iterdir())
