@@ -40,6 +40,6 @@ def test_used_and_defined_texts_match():
     marked = set(re.findall(r'data-i18n(?:-[a-z-]+)?="(\w+)"', html))
     quoted = set(re.findall(r"""['"`](\w+)['"`]""", js))
     called = set(re.findall(r"""\bt\(['"](\w+)['"](?! \+)""", js))
-    dynamic = {k for k in TEXTS["en"] if k.startswith(("cat_", "sev_", "hue_", "ev_"))}
+    dynamic = {k for k in TEXTS["en"] if k.startswith(("cat_", "sev_", "hue_", "ev_", "topic_"))}
     assert marked | called <= TEXTS["en"].keys()
     assert TEXTS["en"].keys() - marked - quoted - dynamic == set()

@@ -4,6 +4,7 @@ const state = {
   skills: [], targets: {}, sources: [],
   use: {},                                // tools to import into; remembered in the browser
   selected: new Set(), open: new Set(), lastBlocked: new Set(),
+  view: "list",
 };
 
 const BASE = '/api/skills', at = (...parts) => [BASE, ...parts.map(encodeURIComponent)].join('/');
@@ -50,9 +51,25 @@ function visible() {
   });
 }
 
+function renderMap(items) {
+  skillMap.draw({
+    skills: items, total: state.skills.length,
+    toolsOf: (id) => Object.keys(state.targets).filter((k) => has(k, id)).map((k) => state.targets[k].label),
+    show: (id) => { $("search").value = id; state.open.add(id); setView("list"); $("pick-" + id)?.focus(); },
+  }, !!$("search").value.trim());
+}
+function setView(view) {
+  state.view = view;
+  try { localStorage.setItem("skillView", view); } catch (e) {}
+  renderList();
+}
+
 function renderList() {
   const list = $("list");
-  const items = visible();
+  const items = visible(), map = state.view === "map";
+  list.hidden = map; $("map").hidden = !map;
+  $("viewList").setAttribute("aria-pressed", !map); $("viewMap").setAttribute("aria-pressed", map);
+  if (map) renderMap(items);
   $("count").textContent = t("shown_of", { shown: items.length, total: state.skills.length });
   list.replaceChildren();
   if (!state.skills.length) {
@@ -243,6 +260,31 @@ async function doImport() {
   }
 }
 
+/* What the server found in one skill of one tool, as a line of text. */
+const SYNC = {
+  new: "sync_take", edited: "sync_take", outdated: "sync_give", own_changes: "sync_keep", differs: "sync_differs",
+  collected: "sync_taken", updated: "sync_given", blocked: "blocked_line", invalid: "sync_invalid",
+};
+async function doSync() {
+  const targets = activeTargets();
+  if (!targets.length) { say(t("pick_destination"), "err"); return; }
+  const lines = (items, key) => items.filter((i) => SYNC[i[key]] || SYNC[i.state]).map((i) => `${i.id} (${state.targets[i.tool].label}): ${t(SYNC[i[key]] || SYNC[i.state])}`);
+  $("sync").disabled = true;
+  try {
+    const { items } = await server.get(BASE + "/sync", { targets: targets.join(",") });
+    if (!items.some((i) => ["new", "edited", "outdated"].includes(i.state))) {
+      say([t("sync_nothing"), ...lines(items, "state")].join("\n"), "ok");
+    } else if (await ui.confirm({ title: t("sync"), body: t("sync_body") + "\n\n" + lines(items, "state").join("\n"), action: t("sync_do") })) {
+      say(t("loading"));
+      const done = (await server.post(BASE + "/sync", { targets })).items;
+      await reload();
+      const bad = done.some((i) => !["collected", "updated", "same", "left"].includes(i.result));
+      const changed = done.filter((i) => i.result !== "same");
+      say([t("sync_done", { n: done.filter((i) => ["collected", "updated"].includes(i.result)).length }), ...lines(changed, "result")].join("\n"), bad ? "err" : "ok");
+    }
+  } catch (e) { say(t("sync_failed", { error: e.message }), "err"); } finally { $("sync").disabled = false; }
+}
+
 function fillFilter(select, options) {
   const chosen = select.value;
   select.length = 1; // keep "all"
@@ -301,6 +343,7 @@ async function loadFilters() {
 }
 
 async function init() {
+  try { state.view = localStorage.getItem("skillView") === "map" ? "map" : "list"; } catch (e) {}
   try {
     await Promise.all([loadSkills(), loadFilters(), loadTargets()]);
     $("addBox").open = !state.skills.length;
@@ -314,6 +357,9 @@ async function init() {
 for (const id of ["search"]) $(id).oninput = renderList;
 for (const id of ["source", "category", "status", "risk", "recOnly"]) $(id).onchange = renderList;
 $("import").onclick = doImport;
+$("sync").onclick = doSync;
+$("viewList").onclick = () => setView("list");
+$("viewMap").onclick = () => setView("map");
 $("selectVisible").onclick = () => { for (const s of visible()) state.selected.add(s.id); renderList(); };
 $("selectRec").onclick = () => {
   const act = activeTargets();

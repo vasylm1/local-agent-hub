@@ -27,7 +27,7 @@ import zipfile
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from . import skills_scan
+from . import skills_scan, skills_sync, skills_topics
 from .errors import Conflict, NotAllowed, NotFound, Refused, TooLarge
 
 # Mirrors of the real skills, plus fixtures that are not installable skills.
@@ -342,7 +342,8 @@ class Catalog:
                 placed[key] = self._place(staged, key, sid, meta["name"], replace)
                 if placed[key]["status"] == "installed":
                     manifest.setdefault(key, {})[sid] = {
-                        "source": entry["source"], "commit": entry["commit"], "verdict": report["verdict"], "at": _now()}
+                        "source": entry["source"], "commit": entry["commit"], "verdict": report["verdict"], "at": _now(),
+                        "print": skills_sync.fingerprint(staged, _files(staged))}
             return {"id": sid, "status": "ok", "targets": placed, "verdict": report["verdict"],
                     "overridden": report["verdict"] == "block", "report": report if report["verdict"] != "clean" else None}
         except OSError as err:
@@ -374,6 +375,17 @@ class Catalog:
         except OSError as err:
             shutil.rmtree(tmp, ignore_errors=True)
             return {"status": "error", "detail": str(err)}
+
+    # ---------------------------------------------------- in step with the tools
+
+    def compare(self, targets):
+        """Which skills differ between the tools and the catalog; changes nothing."""
+        return {"items": skills_sync.Sync(self, targets, _files, _frontmatter, _now).compare()}
+
+    def sync(self, targets):
+        """Copy new and changed skills from the tools into the catalog, and newer versions from the catalog into the tools."""
+        with self._work:
+            return {"items": skills_sync.Sync(self, targets, _files, _frontmatter, _now).run()}
 
     # ------------------------------------------------------ index and scan
 
@@ -431,6 +443,8 @@ class Catalog:
                 "source": src["id"],
                 "path": rel.as_posix(),
                 "commit": commits[src["id"]],
+                "topic": skills_topics.topic(sid, meta.get("description", "")),
+                "manual": meta.get("disable-model-invocation", "").lower() == "true",  # starts only when the person types its name
                 "recommended": cfg["recommended"].get(f"{src['id']}/{path.name}"),
             })
         return {e["id"]: e for e in entries if e["id"] not in removed}

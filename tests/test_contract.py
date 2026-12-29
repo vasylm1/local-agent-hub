@@ -116,6 +116,8 @@ STEPS = [
     ("POST", "/api/skills/import", {"ids": ["meeting-notes"], "targets": ["claude", "codex"]}, 200),
     ("POST", "/api/skills/import", {"ids": ["release-notes"], "targets": ["hermes", "cursor"]}, 200), TARGETS,
     ("POST", "/api/skills/import", {"ids": ["meeting-notes"], "targets": []}, 400),
+    ("GET", "/api/skills/sync?targets=claude,codex,hermes", None, 200), ("GET", "/api/skills/sync?targets=nothing", None, 400),
+    ("POST", "/api/skills/sync", {"targets": ["claude", "hermes"]}, 200), ("POST", "/api/skills/sync", {"targets": []}, 400), TARGETS,
 ]
 SEND = """async ([method, path, body]) => {
   const options = { method };

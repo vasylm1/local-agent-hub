@@ -56,6 +56,8 @@ curl -s -X POST http://127.0.0.1:8766/api/secret -H "Content-Type: application/j
 | `GET /api/log` | Activity |
 | `POST /api/lock` | Lock the vault and end all sessions |
 | `POST /api/skills/sources` | Add skills from a link: `{"url": "..."}` |
+| `GET /api/skills/sync` | What differs between the catalog and your tools, without changing anything. `targets=claude,codex` picks the tools |
+| `POST /api/skills/sync` | Bring both in step: `{"targets": ["claude"]}`. Each result is `collected`, `updated`, `same`, `left`, `blocked`, `invalid`, `name-conflict` or `error` |
 | `POST /api/skills/upload` | Add skills from a file: `filename`, `data` as base64, and `replace` to overwrite an earlier upload with the same name |
 
 ## Answers that are not 200

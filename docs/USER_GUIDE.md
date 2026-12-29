@@ -110,6 +110,16 @@ A blocked skill can only be installed after you tick the box saying that you rev
 
 **Check for updates** downloads the newest version from your links. Removing a source does not touch skills that are already installed.
 
+**Map** shows the same skills as a mind map, grouped by topic. Open a topic, then a skill, to read what it does and how to start it. Solid boxes are installed in one of your tools. The topic is a guess from the name and the description.
+
+**Sync with my tools** compares the list with the folders of the tools you ticked and shows the differences before it does anything:
+
+- Skills you made or changed in a tool are copied into the list, under **My skills**.
+- Tools that hold an older version get the newer one.
+- If you changed a skill that came from a link, or both sides changed, both copies stay as they are. To take the version from the list, import it with **Replace existing**.
+
+Every copy is scanned first, replaced copies go to `backups` in the skills folder, and nothing is deleted. A skill is not installed into a tool that does not have it yet; use **Import** for that.
+
 To update a skill that came from a file, add the file again under the same name. The app asks before it replaces the earlier one.
 
 To bring back a skill that you removed from the catalog, run this with its name:

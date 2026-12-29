@@ -86,6 +86,13 @@
     }) };
   }
 
+  /* The examples cannot be edited in a tool, so both sides are always equal. */
+  function sync(targets, more) {
+    const known = FAKE_DATA.get[SKILLS + '/targets'];
+    if (!targets.length || targets.some(x => !(x in known))) refuse(400, 'targets must be a non-empty list of: ' + Object.keys(known).join(', '));
+    return { items: targets.flatMap(tool => [...state.installed[tool] ?? []].sort().map(id => ({ id, tool, state: 'same', ...more }))) };
+  }
+
   const routes = {
     'GET /api/status': () => ({ version: 'demo', protected: !!state.password, locked: state.locked, session: !state.locked, recovery: !!state.recovery, plain_copies: [] }),
     'GET /api/brands': () => [],
@@ -219,6 +226,8 @@
       return targets;
     },
     'POST /api/skills/import': install,
+    'GET /api/skills/sync': (_, query) => sync((query.targets || 'claude,codex').split(',')),
+    'POST /api/skills/sync': ({ targets = ['claude', 'codex'] }) => sync(targets, { result: 'same' }),
   };
   const table = Object.entries(routes).map(([route, act]) => [new RegExp(`^${route.replaceAll('/', '\\/').replace('*', '([^/]+)')}$`), act]);
 

@@ -215,6 +215,47 @@ pre.preview { margin: 8px 0 0; padding: 12px; background: var(--code); border: 1
 .grow { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .bar > .grow { min-width: 200px; }
 
+/* the skills as a mind map */
+[aria-pressed="true"].ds-btn--outline { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+.map { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 0 clamp(40px, 7vw, 120px); align-items: center; padding-block: var(--space-4); }
+.map > .state { grid-column: 1 / -1; }
+.map > svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.map path { fill: none; stroke: var(--branch); stroke-width: 2; opacity: 0.55; }
+.map__root { position: relative; display: grid; justify-items: center; gap: 2px; padding: var(--space-3) var(--space-4); border: 1px solid var(--primary); border-radius: var(--radius-lg); background: var(--card); }
+.map__root b { font-size: var(--text-lg, 18px); }
+.map__side { position: relative; display: grid; gap: var(--space-4); justify-items: start; }
+.map__side--left { justify-items: end; }
+.branch { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); width: min(100%, 440px); }
+.branch--green { --branch: var(--hue-green-ink); }
+.branch--blue { --branch: var(--hue-blue-ink); }
+.branch--orange { --branch: var(--hue-orange-ink); }
+.branch--purple { --branch: var(--hue-purple-ink); }
+.branch--pink { --branch: var(--hue-pink-ink); }
+.branch--yellow { --branch: var(--hue-yellow-ink); }
+.branch--teal { --branch: var(--hue-teal-ink); }
+.topic { display: flex; align-items: center; gap: var(--space-3); padding: 6px var(--space-3) 6px 6px; font: inherit; color: inherit; text-align: left; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-lg); cursor: pointer; }
+.topic:hover, .topic[aria-expanded="true"] { border-color: var(--branch); }
+.topic__text { display: grid; line-height: 1.35; min-width: 0; }
+.topic__text .muted { font-size: var(--text-xs); }
+.leaves { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 0 28px; padding: 2px 0 2px var(--space-3); border-left: 2px solid var(--branch); }
+.leaves li { max-width: 100%; }
+.leaves .on { flex-basis: 100%; }
+.leaf { max-width: 100%; min-height: 32px; padding: 4px 12px; font: 500 var(--text-xs)/1.4 var(--font-mono); overflow-wrap: anywhere; text-align: left; color: var(--muted-foreground); background: var(--card); border: 1px dashed var(--input); border-radius: var(--radius-md); cursor: pointer; }
+.leaf.have { color: var(--foreground); border-style: solid; }
+.leaf:hover, .leaf[aria-expanded="true"] { border-color: var(--branch); }
+.leaf__card { display: grid; gap: var(--space-2); justify-items: start; margin-top: 6px; padding: var(--space-3); background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-md); }
+.leaf__card p { margin: 0; overflow-wrap: anywhere; }
+.leaf__call { font-weight: 600; }
+.topic:focus-visible, .leaf:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+@media (pointer: coarse) { .leaf { min-height: var(--tap); } }
+@media (max-width: 1000px) {
+  .map { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+  .map > svg { display: none; }
+  .map__root { order: -1; }
+  .map__side--left { justify-items: start; }
+  .branch { width: 100%; }
+}
+
 /* a label; the ones that carry a verdict have a dot */
 .pill { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-xs); color: var(--muted-foreground); background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-pill); padding: 1px 9px; white-space: nowrap; }
 .pill.ok { --badge-dot: var(--success); color: var(--foreground); }

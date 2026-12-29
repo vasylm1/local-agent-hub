@@ -21,10 +21,12 @@ For larger changes, open an issue first so we can agree on the idea. By sending 
 | `errors.py` | The ways to refuse, each with its HTTP code |
 | `transfer.py` | Import and export |
 | `skills_catalog.py`, `skills_scan.py` | Everything about skills: sources, index, installing; the safety scan |
+| `skills_sync.py`, `skills_topics.py` | Keeping the catalog and the tools in step; what a skill is about |
 | `skills_api.py`, `skills_install.py` | The catalog over HTTP; the command line installer |
 | `client.py`, `cli.py` | The `secret` command |
 | `demo.py` | Made-up data for `--demo` |
 | `static/assets/server.js` | The only file that talks to the server: errors, unlocking, downloads |
+| `static/assets/skills-map.js` | The skills as a mind map |
 | `static/assets/looks.js` | Category, colour and picture of a section |
 | `static/assets/app.css` | Styles, one place per element |
 

@@ -79,6 +79,20 @@ def refresh():
     return state.catalog.refresh()
 
 
+class SyncIn(BaseModel):
+    targets: list[str] | None = None
+
+
+@router.get("/sync")
+def compare(targets: str = ""):
+    return state.catalog.compare(targets.split(",") if targets else skills_install.usual(state.catalog.targets))
+
+
+@router.post("/sync")
+def sync(item: SyncIn):
+    return state.catalog.sync(skills_install.usual(state.catalog.targets) if item.targets is None else item.targets)
+
+
 @router.post("/sources")
 def add_link(item: LinkIn):
     return state.catalog.add_link(item.url)

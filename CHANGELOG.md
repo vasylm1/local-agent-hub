@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.0
+
+- **Map:** the Skills page can show the skills as a mind map, grouped by topic. Each skill says what it does, how to start it and where it is installed.
+- **Sync with my tools:** skills you made or changed in a tool come into the list as "My skills", and newer versions from the list go into the tools. It shows what it will do first, scans every copy, keeps backups and deletes nothing. If both sides changed, it leaves both alone and says so.
+- The skills API also returns `topic` and `manual`, and has `GET` and `POST /api/skills/sync`.
+
 ## 1.4.2
 
 - API, Protection and About: the cards of a row start and end at the same line. Activity and backups scroll inside their card.
