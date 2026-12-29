@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.4.1
+
+- When the filter for chats is stopped by force, a command waits at most 9 seconds for it. On a Mac it could be half a minute.
+
 ## 2.4.0
 
 - **Keep values out of AI chats:** a switch on the Protection page, or `secret guard on`. Claude Code then sees the name of a secret in the place of its value, in the output of commands, also failed ones, and in files. Commands that would print values are refused.

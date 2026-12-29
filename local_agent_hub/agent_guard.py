@@ -156,10 +156,10 @@ if [ -z "${{_hub_inside-}}" ] && [ -x {command} ]; then
   if [ -n "${{ZSH_VERSION-}}" ]; then _hub_shell=$(command -v zsh); _hub_run=${{ZSH_EXECUTION_STRING-}}; else _hub_shell=${{BASH-}}; _hub_run=${{BASH_EXECUTION_STRING-}}; fi
   if [ -n "$_hub_shell" ] && [ -n "$_hub_run" ] && _hub_done=$(mktemp 2>/dev/null); then
     _HUB_INSIDE=1 "$_hub_shell" -c "$_hub_run" > >(exec {command} hide --done "$_hub_done") 2>&1
-    _hub_code=$?; _hub_filter=${{!:-0}}; echo 1 >| "$_hub_done"; _hub_n=0
-    while [ -e "$_hub_done" ] && [ $_hub_n -lt 450 ]; do
+    _hub_code=$?; _hub_filter=${{!:-0}}; echo 1 >| "$_hub_done"; _hub_end=$((SECONDS+9))
+    while [ -e "$_hub_done" ] && [ $SECONDS -lt $_hub_end ]; do
       if [ "$_hub_filter" != 0 ] && ! kill -0 "$_hub_filter" 2>/dev/null; then break; fi
-      sleep 0.02; _hub_n=$((_hub_n+1))
+      sleep 0.02
     done
     exit $_hub_code
   fi
