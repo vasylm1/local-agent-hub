@@ -107,8 +107,13 @@ copyButton('agCopy', forAgents, 'agent_title');
 
 copyButton('addrCopy', () => BASE, 'api_address');
 
+function showAddress(address) {
+  $('addr').textContent = address;
+  $('addrLocal').hidden = !['127.0.0.1', 'localhost', '[::1]'].includes(new URL(address).hostname);  // the demo can run on a network
+}
+
 i18n.ready.then(async () => {
-  $('addr').textContent = BASE;
+  showAddress(BASE);
   $('exWith').replaceChildren(...Object.keys(EXAMPLES).map(name => new Option(name)));
   showExample();
   try {

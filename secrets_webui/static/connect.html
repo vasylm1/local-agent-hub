@@ -45,7 +45,7 @@
         <h2 class="ds-h2" id="addrHead" data-i18n="api_address">Address</h2>
         <div class="copy-line"><code class="once" id="addr"></code><button class="ds-btn ds-btn--outline ds-btn--sm" id="addrCopy" type="button" data-icon="copy"><span data-i18n="copy">Copy</span></button></div>
         <p id="apiState" role="status"></p>
-        <p class="muted" data-i18n="api_local">It works only on this computer. Other devices and containers can't reach it.</p>
+        <p class="muted" id="addrLocal" data-i18n="api_local">It works only on this computer. Other devices and containers can't reach it.</p>
       </section>
 
       <section class="ds-card part" aria-labelledby="tokHead">
@@ -63,6 +63,21 @@
             <div><button class="ds-btn ds-btn--primary" type="submit" data-i18n="token_create">Create token</button></div>
           </form>
         </div>
+      </section>
+
+      <section class="ds-card part" aria-labelledby="reqHead">
+        <h2 class="ds-h2" id="reqHead" data-i18n="req_title">Requests</h2>
+        <p class="muted" data-i18n="req_intro">What a token can do. Everything else works only in the browser, after you enter the password.</p>
+        <dl class="requests">
+          <dt>GET /api/sections</dt><dd data-i18n="req_names">Names of sections and keys, without values</dd>
+          <dt>GET /api/secret?section=&amp;key=</dt><dd data-i18n="req_one">One value</dd>
+          <dt>GET /api/section?section=</dt><dd data-i18n="req_section">All values of a section in one request</dd>
+          <dt>POST /api/secret</dt><dd data-i18n="req_save">Save one value, only with a token that may save</dd>
+          <dt>401</dt><dd data-i18n="code_401">The token is missing, wrong or no longer valid</dd>
+          <dt>403</dt><dd data-i18n="code_403">The token may not do this, or you refused</dd>
+          <dt>423</dt><dd data-i18n="code_423">The vault is locked</dd>
+        </dl>
+        <p class="links"><a href="/openapi.json" target="_blank" data-i18n="req_all">All requests (OpenAPI)</a> <a href="https://github.com/vasylm1/secrets-webui/blob/main/docs/API.md" target="_blank" rel="noreferrer" data-i18n="req_guide">API guide</a></p>
       </section>
       </div>
 
@@ -84,21 +99,6 @@
         <p class="muted" data-i18n="agent_intro">Paste this into the instructions of your agent, for example AGENTS.md or CLAUDE.md. It tells the agent how to use secrets without showing them.</p>
         <pre class="preview" id="agText" tabindex="0" role="region" aria-labelledby="agHead"></pre>
         <div><button class="ds-btn ds-btn--outline ds-btn--sm" id="agCopy" type="button" data-icon="copy"><span data-i18n="copy">Copy</span></button></div>
-      </section>
-
-      <section class="ds-card part" aria-labelledby="reqHead">
-        <h2 class="ds-h2" id="reqHead" data-i18n="req_title">Requests</h2>
-        <p class="muted" data-i18n="req_intro">What a token can do. Everything else works only in the browser, after you enter the password.</p>
-        <dl class="requests">
-          <dt>GET /api/sections</dt><dd data-i18n="req_names">Names of sections and keys, without values</dd>
-          <dt>GET /api/secret?section=&amp;key=</dt><dd data-i18n="req_one">One value</dd>
-          <dt>GET /api/section?section=</dt><dd data-i18n="req_section">All values of a section in one request</dd>
-          <dt>POST /api/secret</dt><dd data-i18n="req_save">Save one value, only with a token that may save</dd>
-          <dt>401</dt><dd data-i18n="code_401">The token is missing, wrong or no longer valid</dd>
-          <dt>403</dt><dd data-i18n="code_403">The token may not do this, or you refused</dd>
-          <dt>423</dt><dd data-i18n="code_423">The vault is locked</dd>
-        </dl>
-        <p class="links"><a href="/openapi.json" target="_blank" data-i18n="req_all">All requests (OpenAPI)</a> <a href="https://github.com/vasylm1/secrets-webui/blob/main/docs/API.md" target="_blank" rel="noreferrer" data-i18n="req_guide">API guide</a></p>
       </section>
       </div>
       </div>

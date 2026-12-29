@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.1
+
+- The API page uses the whole width: the columns end at about the same height, with and without a master password.
+- The API page no longer says "only on this computer" when it is opened through a network address, as in a demo.
+
 ## 1.4.0
 
 - A new **API** page: the address, tokens, ready examples for your own secrets in curl, Python, JavaScript and n8n, and a text for the instructions of an AI agent.

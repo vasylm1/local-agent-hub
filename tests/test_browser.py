@@ -577,3 +577,33 @@ def test_unusual_use_and_ending_tokens_are_shown_on_the_first_page(open_page):
     page.reload()
     expect(page.locator("#unusual")).to_contain_text("Unusually many requests today: robot <b>")
     expect(page.locator("#expiring")).to_contain_text("Token robot <b>: valid until")
+
+
+@pytest.mark.parametrize("password", [False, True])
+def test_columns_end_at_about_the_same_height(open_page, tmp_path, password):
+    """Otherwise a large part of a wide window is empty."""
+    with running_app(tmp_path) as (url, _):
+        for section in ("github", "smtp", "proxmox", "openai"):
+            put(url, section, "token", "x")
+        page = open_page("/access", base=url, viewport={"width": 1440, "height": 900})
+        if password:
+            for name in ("password", "again"):
+                page.fill(f"#pwForm [name={name}]", "a long password")
+            page.check("#pwForm [name=noted]")
+            page.uncheck("#pwForm [name=recovery]")
+            page.click("#pwBtn")
+            expect(page.locator("#pwOff")).to_be_visible()
+        for path, ready in {"/connect": "#agText:not(:empty)", "/access": "#log table", "/about": "#version:not(:empty)"}.items():
+            page.goto(url + path)
+            page.wait_for_selector(ready)
+            for width in (1440, 2000):
+                page.set_viewport_size({"width": width, "height": 900})
+                left, right = page.evaluate("[...document.querySelectorAll('.parts > .stack')].map(e => e.getBoundingClientRect().height)")
+                assert min(left, right) > 0.6 * max(left, right), (path, width, left, right)
+
+
+def test_the_page_does_not_call_a_network_address_local(open_page, app):
+    page = open_page("/connect")
+    expect(page.locator("#addrLocal")).to_be_visible()
+    page.evaluate("showAddress('http://192.0.2.1:3010')")
+    expect(page.locator("#addrLocal")).to_be_hidden()
