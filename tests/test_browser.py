@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import threading
+import time
 import urllib.error
 import urllib.request
 import zipfile
@@ -558,7 +559,10 @@ def test_the_skills_page_is_optional(open_page, tmp_path):
         expect(page.locator(".nav-skills")).to_be_visible()
         page.goto(url + "/")
         expect(page.locator(".nav-skills")).to_be_visible()
+        page.route("**/api/meta", lambda route: (time.sleep(0.5), route.continue_()))
         page.goto(url + "/access")
+        expect(page.locator("[name=skills]")).to_be_disabled()  # until the page knows whether it is on
+        expect(page.locator("[name=skills]")).to_be_checked()
         page.uncheck("[name=skills]")
         expect(page.locator(".nav-skills")).to_be_hidden()
 
@@ -566,6 +570,10 @@ def test_the_skills_page_is_optional(open_page, tmp_path):
 def test_unusual_use_and_ending_tokens_are_shown_on_the_first_page(open_page):
     page = open_page()
     soon = (datetime.date.today() + datetime.timedelta(days=2)).isoformat()
-    page.evaluate("""(soon) => { tokens = [{ name: 'robot <b>', unusual: true, expires: soon }, { name: 'quiet', unusual: false, expires: null }]; render(); }""", soon)
+    status = {"version": "x", "protected": True, "locked": False, "session": True, "recovery": False, "plain_copies": []}
+    tokens = [{"name": "robot <b>", "unusual": True, "expires": soon}, {"name": "quiet", "unusual": False, "expires": None}]
+    page.route("**/api/status", lambda route: route.fulfill(json=status))
+    page.route("**/api/tokens", lambda route: route.fulfill(json=tokens))
+    page.reload()
     expect(page.locator("#unusual")).to_contain_text("Unusually many requests today: robot <b>")
     expect(page.locator("#expiring")).to_contain_text("Token robot <b>: valid until")

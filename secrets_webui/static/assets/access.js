@@ -69,6 +69,7 @@ async function showPrefs() {
     remind_days: [[7, 14, 30, 60], (n) => ui.amount(n, 'day')], backups: [[0, 5, 20, 50, 100], String] };
   const form = $('prefForm');
   form.skills.checked = prefs.skills;
+  form.skills.disabled = false;  // a click before this would be lost
   form.allow_minutes.innerHTML = ui.allowOptions(prefs.allow_minutes);
   for (const [name, [values, label]] of Object.entries(choices)) {
     if (!values.includes(prefs[name])) values.unshift(prefs[name]);  // set through SECRETS_BACKUPS
