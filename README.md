@@ -11,7 +11,7 @@
 
 **English** · [Deutsch](docs/i18n/README.de.md) · [简体中文](docs/i18n/README.zh.md) · [Українська](docs/i18n/README.uk.md) · [Polski](docs/i18n/README.pl.md) · [Français](docs/i18n/README.fr.md) · [Español](docs/i18n/README.es.md)
 
-A local secrets API for your scripts and AI agents. Keys, tokens and passwords stay in an encrypted vault on your computer, and each tool gets only what you allow.
+A local secrets API for your scripts and AI agents. Keys, tokens and passwords stay in an encrypted vault on your computer, and each tool gets only what you allow. The same app looks after the skills of your agents and the files they read about you.
 
 ![Search for a key, copy it, set a master password, create a token and answer a question from a tool](docs/images/demo.gif)
 
@@ -34,11 +34,32 @@ A local secrets API for your scripts and AI agents. Keys, tokens and passwords s
 <td width="33%" valign="top"><img src="docs/images/icons/palette.svg" width="22" alt=""><br><b>Your own order</b><br>Categories, colours and icons as you like them.</td>
 </tr>
 <tr>
+<td width="33%" valign="top"><img src="docs/images/icons/doc.svg" width="22" alt=""><br><b>Your files</b><br>What your agents read about you: who you are, your rules, your tone. Read, edit and add them in one place. Earlier texts are kept.</td>
+<td width="33%" valign="top"><img src="docs/images/icons/edit.svg" width="22" alt=""><br><b>Write a skill</b><br>A name, when to use it, and the steps. It is scanned like any other and goes into the tools you tick.</td>
+<td width="33%" valign="top"><img src="docs/images/icons/zap.svg" width="22" alt=""><br><b>Agents know the vault</b><br>A ready skill teaches an agent to use your keys without showing them.</td>
+</tr>
+<tr>
 <td width="33%" valign="top"><img src="docs/images/icons/book.svg" width="22" alt=""><br><b>Skills</b><br>Optional: add skills to Claude Code, Codex, Hermes and other AI tools. Each one is scanned for risks first.</td>
 <td width="33%" valign="top"><img src="docs/images/icons/globe.svg" width="22" alt=""><br><b>Seven languages</b><br>English, German, Chinese, Ukrainian, Polish, French and Spanish.</td>
 <td width="33%" valign="top"><img src="docs/images/icons/user.svg" width="22" alt=""><br><b>Private</b><br>No account and no tracking. It goes online only when you add or update skills from a link.</td>
 </tr>
 </table>
+
+## Skills and your files
+
+![Look at the skills, write one, install it into several tools, then read and edit the files that agents read about you](docs/images/skills.gif)
+
+Turn the page on under **Protection**, **Preferences**.
+
+- **Collect.** Add skills from a link or a file, or press **Write a skill**. Each one is scanned for risks.
+- **Install.** Tick your tools and press **Import**. **Sync with my tools** picks up skills that an agent made and brings older copies up to date.
+- **Tell your agents who you are.** **My files** shows `CLAUDE.md`, `AGENTS.md`, `SOUL.md` and your own folder, for example one with `about-me.md` and `decisions.md`. Name the folder in a skill or in your rules, and the agent reads it before it writes for you.
+
+Your own folder is a setting:
+
+```bash
+AGENT_FILES="About me=$HOME/persona" secrets-webui
+```
 
 ## Install
 
@@ -110,3 +131,5 @@ Bug reports, ideas and better translations are welcome: [CONTRIBUTING.md](CONTRI
 ## License
 
 Copyright (C) 2026 vasylm1. Free software under the [GNU Affero General Public License v3.0 or later](LICENSE). You may use, study, change and share it. If you distribute it, or let others use a changed version over a network, you must offer them the source code under the same license. There is no warranty.
+
+Created by [Vasyl Madei](https://github.com/vasylm1) · [LinkedIn](https://www.linkedin.com/in/vasyl-madei)

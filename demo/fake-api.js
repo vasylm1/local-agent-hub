@@ -237,7 +237,7 @@
       if (!chosen.name && !/^[^\\/:*?"<>|\x00-\x1f.][^\\/:*?"<>|\x00-\x1f]{0,79}\.md$/i.test(name)) refuse(400, 'a file name ends with .md and has no / in it');
       const path = chosen.name ? place : `${place}/${name}`;
       if (files.some(f => f.path === path)) refuse(409, 'a file with this name already exists');
-      const order = ['Claude Code', 'Codex', 'Hermes'], near = files.findLastIndex(f => order.indexOf(f.group) <= order.indexOf(chosen.group));
+      const order = ['About me', 'Claude Code', 'Codex', 'Hermes'], near = files.findLastIndex(f => order.indexOf(f.group) <= order.indexOf(chosen.group));
       files.splice(near + 1, 0, { group: chosen.group, name: path.split('/').pop(), path, size: text.length, changed: new Date().toISOString(), text, version: digits(16), previous: null });
       if (chosen.name) places.splice(at, 1);
       return { path };

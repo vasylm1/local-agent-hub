@@ -116,6 +116,8 @@ A blocked skill can only be installed after you tick the box saying that you rev
 
 **My files** shows the texts your AI tools read about you and your rules, such as `CLAUDE.md`, `AGENTS.md` and Hermes' `SOUL.md`, as readable pages. **Edit** changes a text, **New file** adds one, empty or filled from a file on your computer. The app writes only to the known places of your tools and to what `AGENT_FILES` names. It keeps the last 20 texts of each file in the `file-backups` folder of `SKILLS_DATA_DIR`; **Previous text** in the editor brings back the latest one. Your tools read a change in their next session.
 
+Tools read `CLAUDE.md`, `AGENTS.md` and `SOUL.md` by themselves. Files in a folder of your own are read only when something points to them, for example a skill called `about-me` that says: "Read about-me.md and decisions.md in ~/persona before you write or suggest something for me." `secrets-webui --demo` shows such a set for a made-up person.
+
 **Write a skill** makes a skill from a name, a description and instructions, adds it to the list and selects it. **Import** then puts it into your tools.
 
 **Map** shows the same skills as a mind map, grouped by topic. Open a topic, then a skill, to read what it does and how to start it. Solid boxes are installed in one of your tools. The topic is a guess from the name and the description.

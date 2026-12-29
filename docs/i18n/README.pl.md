@@ -11,7 +11,7 @@
 
 [English](../../README.md) · [Deutsch](README.de.md) · [简体中文](README.zh.md) · [Українська](README.uk.md) · **Polski** · [Français](README.fr.md) · [Español](README.es.md)
 
-Lokalne API sekretów dla Twoich skryptów i agentów AI. Klucze, tokeny i hasła zostają w zaszyfrowanym sejfie na Twoim komputerze, a każde narzędzie dostaje tylko to, na co pozwolisz.
+Lokalne API sekretów dla Twoich skryptów i agentów AI. Klucze, tokeny i hasła zostają w zaszyfrowanym sejfie na Twoim komputerze, a każde narzędzie dostaje tylko to, na co pozwolisz. Ta sama aplikacja dba o umiejętności Twoich agentów i o pliki, które czytają o Tobie.
 
 ![Wyszukanie i skopiowanie klucza, ustawienie hasła głównego, utworzenie tokena i odpowiedź na pytanie narzędzia](../../docs/images/demo.gif)
 
@@ -34,11 +34,32 @@ Lokalne API sekretów dla Twoich skryptów i agentów AI. Klucze, tokeny i hasł
 <td width="33%" valign="top"><img src="../../docs/images/icons/palette.svg" width="22" alt=""><br><b>Własny porządek</b><br>Kategorie, kolory i ikony według uznania.</td>
 </tr>
 <tr>
+<td width="33%" valign="top"><img src="../../docs/images/icons/doc.svg" width="22" alt=""><br><b>Twoje pliki</b><br>Co agenci czytają o Tobie: kim jesteś, Twoje zasady, Twój ton. Czytaj, zmieniaj i dodawaj w jednym miejscu. Wcześniejsze teksty zostają.</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/edit.svg" width="22" alt=""><br><b>Napisz umiejętność</b><br>Nazwa, kiedy jej używać i kolejne kroki. Jest sprawdzana jak każda inna i trafia do zaznaczonych narzędzi.</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/zap.svg" width="22" alt=""><br><b>Agenci znają sejf</b><br>Gotowa umiejętność uczy agenta korzystać z Twoich kluczy bez ich pokazywania.</td>
+</tr>
+<tr>
 <td width="33%" valign="top"><img src="../../docs/images/icons/book.svg" width="22" alt=""><br><b>Umiejętności</b><br>Opcjonalnie: dodawaj umiejętności do Claude Code, Codex, Hermes i innych narzędzi AI. Każda jest najpierw sprawdzana pod kątem ryzyka.</td>
 <td width="33%" valign="top"><img src="../../docs/images/icons/globe.svg" width="22" alt=""><br><b>Siedem języków</b><br>Angielski, niemiecki, chiński, ukraiński, polski, francuski i hiszpański.</td>
 <td width="33%" valign="top"><img src="../../docs/images/icons/user.svg" width="22" alt=""><br><b>Prywatność</b><br>Bez konta i śledzenia. Aplikacja łączy się z internetem tylko, gdy dodajesz lub aktualizujesz umiejętności z linku.</td>
 </tr>
 </table>
+
+## Umiejętności i Twoje pliki
+
+![Przegląd umiejętności, napisanie własnej, instalacja w kilku narzędziach, a potem czytanie i zmiana plików, które agenci czytają o Tobie](../../docs/images/skills.gif)
+
+Włącz stronę w części **Ochrona**, **Preferencje**.
+
+- **Zbieraj.** Dodaj umiejętności z linku lub pliku albo wybierz **Napisz umiejętność**. Każda jest sprawdzana pod kątem ryzyka.
+- **Instaluj.** Zaznacz swoje narzędzia i wybierz **Importuj**. **Synchronizuj z moimi narzędziami** zbiera umiejętności utworzone przez agenta i aktualizuje starsze kopie.
+- **Powiedz agentom, kim jesteś.** **Moje pliki** pokazują `CLAUDE.md`, `AGENTS.md`, `SOUL.md` i Twój własny folder, na przykład z `about-me.md` i `decisions.md`. Wymień folder w umiejętności lub w swoich zasadach, a agent przeczyta go, zanim coś dla Ciebie napisze.
+
+Własny folder podajesz w ustawieniu:
+
+```bash
+AGENT_FILES="About me=$HOME/persona" secrets-webui
+```
 
 ## Instalacja
 
@@ -110,3 +131,5 @@ Zgłoszenia błędów, pomysły i lepsze tłumaczenia są mile widziane: [CONTRI
 ## Licencja
 
 Copyright (C) 2026 vasylm1. Wolne oprogramowanie na licencji [GNU Affero General Public License v3.0 lub nowszej](../../LICENSE). Możesz go używać, badać je, zmieniać i udostępniać. Jeśli je rozpowszechniasz lub pozwalasz innym korzystać ze zmienionej wersji przez sieć, musisz udostępnić kod źródłowy na tej samej licencji. Bez gwarancji.
+
+Autor: [Vasyl Madei](https://github.com/vasylm1) · [LinkedIn](https://www.linkedin.com/in/vasyl-madei)

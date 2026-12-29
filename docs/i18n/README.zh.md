@@ -11,7 +11,7 @@
 
 [English](../../README.md) · [Deutsch](README.de.md) · **简体中文** · [Українська](README.uk.md) · [Polski](README.pl.md) · [Français](README.fr.md) · [Español](README.es.md)
 
-面向脚本和 AI 代理的本地密钥 API。密钥、令牌和密码保存在您电脑上的加密保险库中，每个工具只能获得您允许的内容。
+面向脚本和 AI 代理的本地密钥 API。密钥、令牌和密码保存在您电脑上的加密保险库中，每个工具只能获得您允许的内容。同一个应用还管理您的智能体的技能，以及它们读取的关于您的文件。
 
 ![搜索并复制密钥、设置主密码、创建令牌并回应工具的请求](../../docs/images/demo.gif)
 
@@ -34,11 +34,32 @@
 <td width="33%" valign="top"><img src="../../docs/images/icons/palette.svg" width="22" alt=""><br><b>自定义整理</b><br>自选类别、颜色和图标。</td>
 </tr>
 <tr>
+<td width="33%" valign="top"><img src="../../docs/images/icons/doc.svg" width="22" alt=""><br><b>您的文件</b><br>智能体读取的关于您的内容：您是谁、您的规则、您的语气。在一处阅读、编辑和添加，并保留之前的文本。</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/edit.svg" width="22" alt=""><br><b>编写技能</b><br>名称、使用时机和步骤。它会像其他技能一样接受扫描，并安装到您勾选的工具中。</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/zap.svg" width="22" alt=""><br><b>智能体了解保险库</b><br>一个现成的技能教智能体使用您的密钥而不显示它们。</td>
+</tr>
+<tr>
 <td width="33%" valign="top"><img src="../../docs/images/icons/book.svg" width="22" alt=""><br><b>技能</b><br>可选：为 Claude Code、Codex、Hermes 和其他 AI 工具添加技能。每个技能都会先进行风险扫描。</td>
 <td width="33%" valign="top"><img src="../../docs/images/icons/globe.svg" width="22" alt=""><br><b>七种语言</b><br>英语、德语、中文、乌克兰语、波兰语、法语和西班牙语。</td>
 <td width="33%" valign="top"><img src="../../docs/images/icons/user.svg" width="22" alt=""><br><b>私密</b><br>无需账户，没有跟踪。仅在您通过链接添加或更新技能时联网。</td>
 </tr>
 </table>
+
+## 技能和您的文件
+
+![查看技能、编写一个技能、安装到多个工具，然后阅读和编辑智能体读取的关于您的文件](../../docs/images/skills.gif)
+
+在**保护**的**偏好设置**中打开此页面。
+
+- **收集。** 通过链接或文件添加技能，或点击**编写技能**。每个技能都会进行风险扫描。
+- **安装。** 勾选您的工具并点击**导入**。**与我的工具同步**会收录智能体创建的技能，并更新较旧的副本。
+- **告诉智能体您是谁。** **我的文件**显示 `CLAUDE.md`、`AGENTS.md`、`SOUL.md` 以及您自己的文件夹，例如包含 `about-me.md` 和 `decisions.md` 的文件夹。在技能或规则中写明该文件夹，智能体在为您写作之前就会读取它。
+
+您自己的文件夹通过设置指定：
+
+```bash
+AGENT_FILES="About me=$HOME/persona" secrets-webui
+```
 
 ## 安装
 
@@ -110,3 +131,5 @@ curl -s -H "Authorization: Bearer $SECRETS_TOKEN" "http://127.0.0.1:8766/api/sec
 ## 许可证
 
 Copyright (C) 2026 vasylm1。本软件是自由软件，采用 [GNU Affero 通用公共许可证 v3.0 或更高版本](../../LICENSE)。您可以使用、研究、修改和分享。如果您分发它，或让他人通过网络使用修改后的版本，则必须以相同许可证提供源代码。不提供任何担保。
+
+作者： [Vasyl Madei](https://github.com/vasylm1) · [LinkedIn](https://www.linkedin.com/in/vasyl-madei)

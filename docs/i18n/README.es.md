@@ -11,7 +11,7 @@
 
 [English](../../README.md) · [Deutsch](README.de.md) · [简体中文](README.zh.md) · [Українська](README.uk.md) · [Polski](README.pl.md) · [Français](README.fr.md) · **Español**
 
-Una API de secretos local para tus scripts y agentes de IA. Claves, tokens y contraseñas quedan en una bóveda cifrada en tu ordenador, y cada herramienta recibe solo lo que permites.
+Una API de secretos local para tus scripts y agentes de IA. Claves, tokens y contraseñas quedan en una bóveda cifrada en tu ordenador, y cada herramienta recibe solo lo que permites. La misma aplicación cuida las habilidades de tus agentes y los archivos que leen sobre ti.
 
 ![Buscar y copiar una clave, definir una contraseña maestra, crear un token y responder a la pregunta de una herramienta](../../docs/images/demo.gif)
 
@@ -34,11 +34,32 @@ Una API de secretos local para tus scripts y agentes de IA. Claves, tokens y con
 <td width="33%" valign="top"><img src="../../docs/images/icons/palette.svg" width="22" alt=""><br><b>Tu propio orden</b><br>Categorías, colores e iconos a tu gusto.</td>
 </tr>
 <tr>
+<td width="33%" valign="top"><img src="../../docs/images/icons/doc.svg" width="22" alt=""><br><b>Tus archivos</b><br>Lo que tus agentes leen sobre ti: quién eres, tus reglas, tu tono. Léelos, cámbialos y añádelos en un solo lugar. Los textos anteriores se conservan.</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/edit.svg" width="22" alt=""><br><b>Escribir una habilidad</b><br>Un nombre, cuándo usarla y los pasos. Se analiza como las demás y va a las herramientas que marques.</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/zap.svg" width="22" alt=""><br><b>Los agentes conocen la bóveda</b><br>Una habilidad lista enseña a un agente a usar tus claves sin mostrarlas.</td>
+</tr>
+<tr>
 <td width="33%" valign="top"><img src="../../docs/images/icons/book.svg" width="22" alt=""><br><b>Habilidades</b><br>Opcional: añade habilidades a Claude Code, Codex, Hermes y otras herramientas de IA. Cada una se analiza primero.</td>
 <td width="33%" valign="top"><img src="../../docs/images/icons/globe.svg" width="22" alt=""><br><b>Siete idiomas</b><br>Inglés, alemán, chino, ucraniano, polaco, francés y español.</td>
 <td width="33%" valign="top"><img src="../../docs/images/icons/user.svg" width="22" alt=""><br><b>Privado</b><br>Sin cuenta ni seguimiento. Solo se conecta a internet cuando añades o actualizas habilidades desde un enlace.</td>
 </tr>
 </table>
+
+## Habilidades y tus archivos
+
+![Ver las habilidades, escribir una, instalarla en varias herramientas y luego leer y cambiar los archivos que los agentes leen sobre ti](../../docs/images/skills.gif)
+
+Activa la página en **Protección**, **Preferencias**.
+
+- **Reúne.** Añade habilidades desde un enlace o un archivo, o elige **Escribir una habilidad**. Cada una se analiza.
+- **Instala.** Marca tus herramientas y pulsa **Importar**. **Sincronizar con mis herramientas** recoge las habilidades que creó un agente y actualiza las copias antiguas.
+- **Di a tus agentes quién eres.** **Mis archivos** muestra `CLAUDE.md`, `AGENTS.md`, `SOUL.md` y tu propia carpeta, por ejemplo con `about-me.md` y `decisions.md`. Nombra la carpeta en una habilidad o en tus reglas, y el agente la lee antes de escribir para ti.
+
+Tu propia carpeta es un ajuste:
+
+```bash
+AGENT_FILES="About me=$HOME/persona" secrets-webui
+```
 
 ## Instalación
 
@@ -110,3 +131,5 @@ Se agradecen informes de errores, ideas y mejores traducciones: [CONTRIBUTING.md
 ## Licencia
 
 Copyright (C) 2026 vasylm1. Software libre bajo la [GNU Affero General Public License v3.0 o posterior](../../LICENSE). Puedes usarlo, estudiarlo, modificarlo y compartirlo. Si lo distribuyes, o dejas que otros usen una versión modificada a través de una red, debes ofrecerles el código fuente bajo la misma licencia. Sin garantía.
+
+Creado por [Vasyl Madei](https://github.com/vasylm1) · [LinkedIn](https://www.linkedin.com/in/vasyl-madei)

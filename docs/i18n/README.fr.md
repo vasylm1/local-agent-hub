@@ -11,7 +11,7 @@
 
 [English](../../README.md) · [Deutsch](README.de.md) · [简体中文](README.zh.md) · [Українська](README.uk.md) · [Polski](README.pl.md) · **Français** · [Español](README.es.md)
 
-Une API de secrets locale pour vos scripts et agents d’IA. Clés, jetons et mots de passe restent dans un coffre chiffré sur votre ordinateur, et chaque outil ne reçoit que ce que vous autorisez.
+Une API de secrets locale pour vos scripts et agents d’IA. Clés, jetons et mots de passe restent dans un coffre chiffré sur votre ordinateur, et chaque outil ne reçoit que ce que vous autorisez. La même application s’occupe des compétences de vos agents et des fichiers qu’ils lisent sur vous.
 
 ![Chercher et copier une clé, définir un mot de passe principal, créer un jeton et répondre à la demande d’un outil](../../docs/images/demo.gif)
 
@@ -34,11 +34,32 @@ Une API de secrets locale pour vos scripts et agents d’IA. Clés, jetons et mo
 <td width="33%" valign="top"><img src="../../docs/images/icons/palette.svg" width="22" alt=""><br><b>Votre classement</b><br>Catégories, couleurs et icônes à votre goût.</td>
 </tr>
 <tr>
+<td width="33%" valign="top"><img src="../../docs/images/icons/doc.svg" width="22" alt=""><br><b>Vos fichiers</b><br>Ce que vos agents lisent sur vous : qui vous êtes, vos règles, votre ton. Lisez, modifiez et ajoutez-les au même endroit. Les textes précédents sont conservés.</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/edit.svg" width="22" alt=""><br><b>Écrire une compétence</b><br>Un nom, quand l’utiliser et les étapes. Elle est analysée comme les autres et va dans les outils cochés.</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/zap.svg" width="22" alt=""><br><b>Les agents connaissent le coffre</b><br>Une compétence prête à l’emploi apprend à un agent à utiliser vos clés sans les montrer.</td>
+</tr>
+<tr>
 <td width="33%" valign="top"><img src="../../docs/images/icons/book.svg" width="22" alt=""><br><b>Compétences</b><br>En option : ajoutez des compétences à Claude Code, Codex, Hermes et d’autres outils d’IA. Chacune est d’abord analysée.</td>
 <td width="33%" valign="top"><img src="../../docs/images/icons/globe.svg" width="22" alt=""><br><b>Sept langues</b><br>Anglais, allemand, chinois, ukrainien, polonais, français et espagnol.</td>
 <td width="33%" valign="top"><img src="../../docs/images/icons/user.svg" width="22" alt=""><br><b>Privé</b><br>Ni compte ni suivi. L’application ne va en ligne que lorsque vous ajoutez ou mettez à jour des compétences par lien.</td>
 </tr>
 </table>
+
+## Compétences et vos fichiers
+
+![Parcourir les compétences, en écrire une, l’installer dans plusieurs outils, puis lire et modifier les fichiers que les agents lisent sur vous](../../docs/images/skills.gif)
+
+Activez la page sous **Protection**, **Préférences**.
+
+- **Rassembler.** Ajoutez des compétences depuis un lien ou un fichier, ou choisissez **Écrire une compétence**. Chacune est analysée.
+- **Installer.** Cochez vos outils et cliquez sur **Importer**. **Synchroniser avec mes outils** récupère les compétences créées par un agent et met à jour les copies plus anciennes.
+- **Dites à vos agents qui vous êtes.** **Mes fichiers** montre `CLAUDE.md`, `AGENTS.md`, `SOUL.md` et votre propre dossier, par exemple avec `about-me.md` et `decisions.md`. Nommez ce dossier dans une compétence ou dans vos règles, et l’agent le lit avant d’écrire pour vous.
+
+Votre propre dossier est un réglage :
+
+```bash
+AGENT_FILES="About me=$HOME/persona" secrets-webui
+```
 
 ## Installation
 
@@ -110,3 +131,5 @@ Rapports d’erreur, idées et meilleures traductions sont les bienvenus : [CONT
 ## Licence
 
 Copyright (C) 2026 vasylm1. Logiciel libre sous [GNU Affero General Public License v3.0 ou ultérieure](../../LICENSE). Vous pouvez l’utiliser, l’étudier, le modifier et le partager. Si vous le distribuez, ou laissez d’autres utiliser une version modifiée par un réseau, vous devez leur proposer le code source sous la même licence. Aucune garantie.
+
+Créé par [Vasyl Madei](https://github.com/vasylm1) · [LinkedIn](https://www.linkedin.com/in/vasyl-madei)

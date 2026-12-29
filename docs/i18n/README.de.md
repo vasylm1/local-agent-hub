@@ -11,7 +11,7 @@
 
 [English](../../README.md) · **Deutsch** · [简体中文](README.zh.md) · [Українська](README.uk.md) · [Polski](README.pl.md) · [Français](README.fr.md) · [Español](README.es.md)
 
-Eine lokale Secrets-API für Ihre Skripte und KI-Agenten. Schlüssel, Tokens und Passwörter bleiben in einem verschlüsselten Tresor auf Ihrem Rechner, und jedes Werkzeug bekommt nur, was Sie erlauben.
+Eine lokale Secrets-API für Ihre Skripte und KI-Agenten. Schlüssel, Tokens und Passwörter bleiben in einem verschlüsselten Tresor auf Ihrem Rechner, und jedes Werkzeug bekommt nur, was Sie erlauben. Dieselbe App verwaltet die Skills Ihrer Agenten und die Dateien, die sie über Sie lesen.
 
 ![Schlüssel suchen und kopieren, Hauptpasswort setzen, Token erstellen und die Rückfrage eines Werkzeugs beantworten](../../docs/images/demo.gif)
 
@@ -34,11 +34,32 @@ Eine lokale Secrets-API für Ihre Skripte und KI-Agenten. Schlüssel, Tokens und
 <td width="33%" valign="top"><img src="../../docs/images/icons/palette.svg" width="22" alt=""><br><b>Eigene Ordnung</b><br>Kategorien, Farben und Symbole nach Wunsch.</td>
 </tr>
 <tr>
+<td width="33%" valign="top"><img src="../../docs/images/icons/doc.svg" width="22" alt=""><br><b>Ihre Dateien</b><br>Was Ihre Agenten über Sie lesen: wer Sie sind, Ihre Regeln, Ihr Ton. An einem Ort lesen, ändern und ergänzen. Frühere Texte bleiben erhalten.</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/edit.svg" width="22" alt=""><br><b>Skill schreiben</b><br>Ein Name, wann er gebraucht wird und die Schritte. Er wird geprüft wie jeder andere und kommt in die gewählten Werkzeuge.</td>
+<td width="33%" valign="top"><img src="../../docs/images/icons/zap.svg" width="22" alt=""><br><b>Agenten kennen den Tresor</b><br>Ein fertiger Skill bringt einem Agenten bei, Ihre Schlüssel zu nutzen, ohne sie zu zeigen.</td>
+</tr>
+<tr>
 <td width="33%" valign="top"><img src="../../docs/images/icons/book.svg" width="22" alt=""><br><b>Skills</b><br>Auf Wunsch: Skills für Claude Code, Codex, Hermes und andere KI-Werkzeuge hinzufügen. Jeder wird zuerst auf Risiken geprüft.</td>
 <td width="33%" valign="top"><img src="../../docs/images/icons/globe.svg" width="22" alt=""><br><b>Sieben Sprachen</b><br>Englisch, Deutsch, Chinesisch, Ukrainisch, Polnisch, Französisch und Spanisch.</td>
 <td width="33%" valign="top"><img src="../../docs/images/icons/user.svg" width="22" alt=""><br><b>Privat</b><br>Kein Konto, kein Tracking. Online geht die App nur, wenn Sie Skills über einen Link hinzufügen oder aktualisieren.</td>
 </tr>
 </table>
+
+## Skills und Ihre Dateien
+
+![Skills ansehen, einen schreiben, in mehrere Werkzeuge installieren, dann die Dateien lesen und ändern, die Agenten über Sie lesen](../../docs/images/skills.gif)
+
+Schalten Sie die Seite unter **Schutz**, **Einstellungen** ein.
+
+- **Sammeln.** Fügen Sie Skills über einen Link oder eine Datei hinzu, oder wählen Sie **Skill schreiben**. Jeder wird auf Risiken geprüft.
+- **Installieren.** Wählen Sie Ihre Werkzeuge und klicken Sie auf **Importieren**. **Mit meinen Tools abgleichen** übernimmt Skills, die ein Agent erstellt hat, und aktualisiert ältere Kopien.
+- **Sagen Sie Ihren Agenten, wer Sie sind.** **Meine Dateien** zeigt `CLAUDE.md`, `AGENTS.md`, `SOUL.md` und Ihren eigenen Ordner, zum Beispiel mit `about-me.md` und `decisions.md`. Nennen Sie den Ordner in einem Skill oder in Ihren Regeln, dann liest der Agent ihn, bevor er für Sie schreibt.
+
+Der eigene Ordner ist eine Einstellung:
+
+```bash
+AGENT_FILES="About me=$HOME/persona" secrets-webui
+```
 
 ## Installation
 
@@ -110,3 +131,5 @@ Fehlerberichte, Ideen und bessere Übersetzungen sind willkommen: [CONTRIBUTING.
 ## Lizenz
 
 Copyright (C) 2026 vasylm1. Freie Software unter der [GNU Affero General Public License v3.0 oder neuer](../../LICENSE). Sie dürfen sie nutzen, untersuchen, ändern und weitergeben. Wenn Sie sie verbreiten oder andere eine geänderte Version über ein Netzwerk nutzen lassen, müssen Sie den Quellcode unter derselben Lizenz anbieten. Es gibt keine Gewährleistung.
+
+Erstellt von [Vasyl Madei](https://github.com/vasylm1) · [LinkedIn](https://www.linkedin.com/in/vasyl-madei)

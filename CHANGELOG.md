@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.2
+
+- The demo shows a made-up person with files about them, and more example skills.
+- The README explains skills and your files, with a second film, in all seven languages.
+
 ## 1.9.1
 
 - On a phone the Skills page no longer gets too wide when a source has a very long name.
